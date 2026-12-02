@@ -1,6 +1,6 @@
 # Mobile Parity Checklist
 
-> **Status note (2026-12-03):** refreshed against the code in `mobile/src` and the tests. A tick means the code or a test shows it (cited inline); it does not mean it was tried on a phone. Items needing a physical device (Android/iOS runs, performance, offline, screen sizes), real services, or an unchecked design match stay open, and items where the shipped design differs from the original wording say so. Real progress is tracked in `docs/TODO.md` (P4).
+> **Status note (2026-12-03):** refreshed against the code in `mobile/src` and the tests. A tick means the code or a test shows it (cited inline); it does not mean it was tried on a phone. Items needing a physical device (Android/iOS runs, performance, offline, screen sizes), real services, or an unchecked design match stay open. Re-check 2026-12-03 (T17, time-boxed): upload progress ticked; request timeout annotated (20 s, not 30 s); remaining open items were not individually re-verified; report pagination is still open here (see T12), and items where the shipped design differs from the original wording say so. Real progress is tracked in `docs/TODO.md` (P4).
 
 This checklist ensures the React Native + Expo mobile app maintains feature and API parity with the web implementation. Update items as features are completed.
 
@@ -89,8 +89,8 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 ### Photo Management
 
 - [x] User can upload photos to vehicle (POST /api/vehicles/:id/photos if endpoint exists) _(mobile/src/lib/upload.ts, mobile/src/components/photos-section.tsx)_
-- [ ] Photos are stored in MinIO S3-compatible storage
-- [ ] Photo upload shows progress indicator
+- [ ] Photos are stored in MinIO S3-compatible storage _(server-side; mobile uploads via presigned PUT in upload.ts, needs a running stack to confirm)_
+- [x] Photo upload shows progress indicator _(mobile/src/lib/upload.ts `xhr.upload.onprogress`; mobile/src/components/photos-section.tsx line 112 shows "Uploading N%")_
 - [x] User can add photo captions _(photos-section.tsx)_
 - [x] User can delete photos they uploaded _(photos-section.tsx `Alert.alert("Delete photo"...)`)_
 - [ ] Photos display with alt-text and captions
@@ -199,7 +199,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Initial app load: < 3 seconds
 - [ ] Vehicle list page: < 1 second after pagination
 - [ ] Vehicle detail page with timeline/photos: < 2 seconds
-- [ ] API request timeout: 30 seconds (configurable)
+- [ ] API request timeout: 30 seconds (configurable) _(implemented as a fixed 20 s `REQUEST_TIMEOUT_MS` in mobile/src/lib/api-client.ts `fetchWithTimeout`; differs from 30 s and is not configurable, decide whether to change the item or the code)_
 - [ ] Images are cached and reused (avoid re-fetching)
 - [ ] Pagination implemented (not infinite scroll for v1)
 
