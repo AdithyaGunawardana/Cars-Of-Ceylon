@@ -69,6 +69,11 @@ USER node
 
 EXPOSE 3000
 
+# Probes GET /api/health (200 only when the database answers). start-period covers `prisma migrate deploy` on boot.
+# Uses node itself, so the image needs no curl/wget.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
 # Run the cleanup job in the same image:
 #   docker run --rm --env-file .env <image> node scripts/storage-cleanup.cjs [--apply]
 CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node server.js"]
