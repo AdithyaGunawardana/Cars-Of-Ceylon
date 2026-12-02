@@ -11,7 +11,7 @@
 ## API Acceptance
 
 - [x] Mobile can authenticate and reuse session state across app restarts
-- [ ] Mobile can create, update, and delete vehicles via shared API contracts _(update/delete exist; **create screen is missing** — tracked in docs/TODO.md P4)_
+- [x] Mobile can create, update, and delete vehicles via shared API contracts _(create screen added in P4: mobile/src/app/vehicles/new.tsx, mobile/src/components/vehicle-form.tsx; update/delete in mobile/src/app/vehicles/[id].tsx)_
 - [x] Mobile can create, edit, and delete timeline events via shared API contracts
 - [x] Mobile can upload photos, retry uploads, and finalize photo metadata via shared API contracts
 - [x] Mobile can submit reports and view moderator queue when role permits
@@ -20,11 +20,11 @@
 
 ## Mobile Acceptance
 
-- [x] Login flow persists and clears auth state correctly _(cookie-based; secure token storage is P4)_
+- [x] Login flow persists and clears auth state correctly _(now token-based: refresh token in expo-secure-store, mobile/src/lib/token-store.ts; works on a device only after phone testing)_
 - [x] Vehicle list supports search/filter/pagination controls
 - [x] Vehicle detail supports full CRUD for owner/moderator/admin actions
 - [x] Timeline UI supports add/edit/delete for authorized users
-- [x] Photo UI supports upload progress, retry, cancel, and caption management _(web: complete after P1; mobile: progress/cancel at upload only, no caption edit/delete yet — P4)_
+- [x] Photo UI supports upload progress, retry, cancel, and caption management _(web: complete after P1; mobile: caption edit/delete added in P4, mobile/src/components/photos-section.tsx; not yet tried on a physical phone)_
 - [x] Report submission and moderation queue screens are fully usable on mobile
 - [x] Profile screen shows user summary, vehicles, and follow state
 - [x] Deep links navigate directly to vehicle and profile screens

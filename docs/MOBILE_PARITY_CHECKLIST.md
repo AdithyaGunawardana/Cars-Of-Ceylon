@@ -1,6 +1,6 @@
 # Mobile Parity Checklist
 
-> **Status note (2026-11-13):** the boxes below were never updated while sprints 5-6 delivered a first mobile pass. Treat them as an acceptance list, not a progress report. Real progress is tracked in `docs/TODO.md` (P4).
+> **Status note (2026-12-03):** refreshed against the code in `mobile/src` and the tests. A tick means the code or a test shows it (cited inline); it does not mean it was tried on a phone. Items needing a physical device (Android/iOS runs, performance, offline, screen sizes), real services, or an unchecked design match stay open, and items where the shipped design differs from the original wording say so. Real progress is tracked in `docs/TODO.md` (P4).
 
 This checklist ensures the React Native + Expo mobile app maintains feature and API parity with the web implementation. Update items as features are completed.
 
@@ -8,45 +8,45 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Authentication & User Management
 
-- [ ] User can create account (POST /api/auth/register if available, or OAuth)
-- [ ] User can log in with email/password (POST /api/auth/signin)
-- [ ] User session persists across app restarts (JWT stored securely)
+- [x] User can create account (POST /api/auth/register if available, or OAuth) _(mobile/src/app/sign-in.tsx register mode, mobile/src/lib/api.ts `registerAndSignIn`, mobile/src/__tests__/sign-in.test.tsx)_
+- [x] User can log in with email/password (POST /api/auth/signin) _(mobile/src/app/sign-in.tsx; the app uses `/api/mobile/auth/login`, not `/api/auth/signin` (design change, see docs/TODO.md P4))_
+- [x] User session persists across app restarts (JWT stored securely) _(mobile/src/lib/token-store.ts (refresh token in expo-secure-store) and session-context.tsx; behaviour on a real phone is still to be confirmed)_
 - [ ] User can view current session (GET /api/auth/session)
-- [ ] User can log out (clear stored token)
-- [ ] User sees role-based UI (show/hide moderator features if role is MODERATOR/ADMIN)
+- [x] User can log out (clear stored token) _(mobile/src/lib/session-context.tsx `signOut`)_
+- [x] User sees role-based UI (show/hide moderator features if role is MODERATOR/ADMIN) _(mobile/src/app/(tabs)/_layout.tsx `isModerator`, (tabs)/reports.tsx)_
 
 ### Vehicle Listing & Search
 
-- [ ] User can view list of public vehicles (GET /api/vehicles with pagination)
-- [ ] Vehicles are paginated (page/pageSize parameters work)
-- [ ] User can search/filter vehicles by manufacturer/model (if backend supports)
-- [ ] User can sort vehicles by date or name (if backend supports)
+- [x] User can view list of public vehicles (GET /api/vehicles with pagination) _(mobile/src/app/(tabs)/index.tsx, mobile/src/lib/api.ts `listVehicles`)_
+- [x] Vehicles are paginated (page/pageSize parameters work) _((tabs)/index.tsx uses `pageSize: 10` and a Pagination state)_
+- [x] User can search/filter vehicles by manufacturer/model (if backend supports) _(mobile/src/lib/vehicle-filters.ts and its test)_
+- [x] User can sort vehicles by date or name (if backend supports) _(mobile/src/lib/vehicle-filters.ts)_
 - [ ] Vehicles show owner information (name, email)
 - [ ] User's own PRIVATE vehicles appear in their list
 
 ### Vehicle Detail
 
-- [ ] User can view vehicle detail page (GET /api/vehicles/:id)
+- [x] User can view vehicle detail page (GET /api/vehicles/:id) _(mobile/src/app/vehicles/[id].tsx)_
 - [ ] Vehicle detail shows all metadata: manufacturer, model, year, license plate, unique identifier
-- [ ] Vehicle detail shows visibility status (PUBLIC or PRIVATE)
+- [x] Vehicle detail shows visibility status (PUBLIC or PRIVATE) _(vehicles/[id].tsx line 99 (private notice))_
 - [ ] Timeline events display in chronological order
 - [ ] Photos display in grid/list with captions and uploader info
 - [ ] Non-owners cannot view PRIVATE vehicles (404 error handled gracefully)
 
 ### Vehicle Management (Owner/Moderator/Admin Only)
 
-- [ ] Vehicle owner can edit vehicle metadata (PATCH /api/vehicles/:id)
-- [ ] Edit form validates data before submission (match web validation rules)
+- [x] Vehicle owner can edit vehicle metadata (PATCH /api/vehicles/:id) _(mobile/src/components/vehicle-form.tsx, api.ts `updateVehicle`)_
+- [x] Edit form validates data before submission (match web validation rules) _(mobile/src/lib/vehicle-form.ts and vehicle-form.test.ts)_
 - [ ] Duplicate uniqueIdentifier/licensePlate errors trigger 409 and show user-friendly message
-- [ ] Vehicle owner can delete vehicle (DELETE /api/vehicles/:id)
-- [ ] Delete requires confirmation dialog with "DELETE" typed exactly
+- [x] Vehicle owner can delete vehicle (DELETE /api/vehicles/:id) _(vehicles/[id].tsx `deleteVehicle`; it is a SOFT delete restorable from mobile/src/app/account/deleted.tsx)_
+- [ ] Delete requires confirmation dialog with "DELETE" typed exactly _(shipped design differs: a native `Alert.alert` confirm, no typed word, because delete is a restorable soft delete; decide whether to match web)_
 - [ ] Moderators/Admins can edit/delete any vehicle
 - [ ] After edit/delete, UI updates/redirects correctly
 
 ### Vehicle Creation
 
-- [ ] User can create new vehicle (POST /api/vehicles)
-- [ ] Form validates all required fields before submission
+- [x] User can create new vehicle (POST /api/vehicles) _(mobile/src/app/vehicles/new.tsx)_
+- [x] Form validates all required fields before submission _(mobile/src/lib/vehicle-form.ts and vehicle-form.test.ts)_
 - [ ] uniqueIdentifier must be globally unique (409 conflict handled)
 - [ ] licensePlate must be globally unique if provided (409 conflict handled)
 - [ ] Visibility defaults to PUBLIC
@@ -56,7 +56,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Report Submission
 
-- [ ] User can submit report from vehicle detail page (POST /api/reports)
+- [x] User can submit report from vehicle detail page (POST /api/reports) _(vehicles/[id].tsx `createReport`)_
 - [ ] Report form requires: vehicleId and reason (5–2000 chars)
 - [ ] Report submission shows success message
 - [ ] Report submission handles validation errors gracefully
@@ -64,23 +64,23 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Moderator Queue (Moderator/Admin Only)
 
-- [ ] Moderator can view report queue (GET /api/reports, requires MODERATOR/ADMIN role)
+- [x] Moderator can view report queue (GET /api/reports, requires MODERATOR/ADMIN role) _(mobile/src/app/(tabs)/reports.tsx)_
 - [ ] Moderator sees all reports or filtered by status (PENDING, REVIEWING, RESOLVED, REJECTED)
 - [ ] Each report shows: vehicle info, reporter, reason, current status
-- [ ] Moderator can filter reports by status (PENDING, REVIEWING, RESOLVED, REJECTED)
-- [ ] Moderator can paginate through reports
-- [ ] Moderator can transition report status (PATCH /api/reports/:id)
-- [ ] Status transitions allowed: PENDING → REVIEWING, REVIEWING → RESOLVED, REVIEWING → REJECTED
-- [ ] UI prevents invalid transitions (no PENDING → REJECTED directly)
+- [x] Moderator can filter reports by status (PENDING, REVIEWING, RESOLVED, REJECTED) _((tabs)/reports.tsx status TabButtons)_
+- [ ] Moderator can paginate through reports _((tabs)/reports.tsx always requests page 1, pageSize 10; no paging control)_
+- [x] Moderator can transition report status (PATCH /api/reports/:id) _((tabs)/reports.tsx `updateStatus`)_
+- [x] Status transitions allowed: PENDING → REVIEWING, REVIEWING → RESOLVED, REVIEWING → REJECTED _((tabs)/reports.tsx lines 100-105 mirror the server workflow)_
+- [x] UI prevents invalid transitions (no PENDING → REJECTED directly) _((tabs)/reports.tsx only offers valid next buttons)_
 - [ ] After status update, UI reflects new status and disables redundant buttons
 
 ### Navigation & Routing
 
 - [ ] Home page lists vehicles and provides search
 - [ ] Navigation includes: Home, Vehicle List, Add Vehicle
-- [ ] Moderators/Admins see additional nav item: Moderation Queue
+- [x] Moderators/Admins see additional nav item: Moderation Queue _((tabs)/_layout.tsx `isModerator`)_
 - [ ] User profile or settings page shows logged-in user info
-- [ ] Deep links work: mobile://vehicles/:id opens vehicle detail
+- [x] Deep links work: mobile://vehicles/:id opens vehicle detail _(app.json scheme is `carsceylon` (carsceylon://vehicles/<id>), not `mobile://`; not tried on a phone)_
 
 ---
 
@@ -88,26 +88,26 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Photo Management
 
-- [ ] User can upload photos to vehicle (POST /api/vehicles/:id/photos if endpoint exists)
+- [x] User can upload photos to vehicle (POST /api/vehicles/:id/photos if endpoint exists) _(mobile/src/lib/upload.ts, mobile/src/components/photos-section.tsx)_
 - [ ] Photos are stored in MinIO S3-compatible storage
 - [ ] Photo upload shows progress indicator
-- [ ] User can add photo captions
-- [ ] User can delete photos they uploaded
+- [x] User can add photo captions _(photos-section.tsx)_
+- [x] User can delete photos they uploaded _(photos-section.tsx `Alert.alert("Delete photo"...)`)_
 - [ ] Photos display with alt-text and captions
 
 ### Timeline Events
 
-- [ ] User can add timeline events to vehicle (POST /api/vehicles/:id/events if endpoint exists)
+- [x] User can add timeline events to vehicle (POST /api/vehicles/:id/events if endpoint exists) _(mobile/src/components/timeline-section.tsx)_
 - [ ] Events show type, title, date, description
 - [ ] Events sort chronologically
-- [ ] User can edit their events
-- [ ] User can delete their events
+- [x] User can edit their events _(timeline-section.tsx)_
+- [x] User can delete their events _(timeline-section.tsx)_
 
 ### Advanced Search
 
-- [ ] Search by manufacturer
+- [x] Search by manufacturer _(mobile/src/lib/vehicle-filters.ts)_
 - [ ] Search by model
-- [ ] Search by year range
+- [x] Search by year range _(mobile/src/lib/vehicle-filters.ts)_
 - [ ] Search by license plate (if public)
 - [ ] Search by unique identifier (if public)
 - [ ] Filters work in combination
@@ -168,7 +168,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Visual Consistency
 
-- [ ] Color scheme matches web (dark theme: zinc/neutral tones)
+- [ ] Color scheme matches web (dark theme: zinc/neutral tones) _(not matched: mobile/src/lib/theme.ts uses the cream/brown palette, which mirrors the current web theme after the P3 retheme; zinc is obsolete, update this item)_
 - [ ] Button styles match web (emerald for success, red for danger)
 - [ ] Form inputs match web styling (border-zinc-700, bg-zinc-950)
 - [ ] Typography hierarchy matches web (headings, body, labels)
@@ -180,8 +180,8 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Buttons show loading state while API call in progress
 - [ ] Error messages appear inline on forms
 - [ ] Success messages appear as toast or modal
-- [ ] Confirmation dialogs used for destructive actions (delete)
-- [ ] Delete confirmation requires typing "DELETE"
+- [x] Confirmation dialogs used for destructive actions (delete) _(vehicles/[id].tsx, photos-section.tsx, timeline-section.tsx use `Alert.alert`)_
+- [ ] Delete confirmation requires typing "DELETE" _(not done on mobile, see above)_
 
 ### Accessibility
 
@@ -223,8 +223,8 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Manual QA
 
-- [ ] Test on iOS device/simulator
-- [ ] Test on Android device/emulator
+- [ ] Test on iOS device/simulator _(needs an iOS device or Mac)_
+- [ ] Test on Android device/emulator _(needs the user's phone, see docs/TODO.md P4 and phone notes)_
 - [ ] Test offline behavior (show cached data or graceful error)
 - [ ] Test with slow network (show loading states)
 - [ ] Test with various screen sizes and orientations
@@ -235,6 +235,16 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 | Feature | Status | Owner | Target Date |
 |---------|--------|-------|-------------|
+| Auth (Login/Register) | Implemented (token auth, secure store); phone test pending | TBD | |
+| Vehicle CRUD | Implemented (create/edit/soft delete/restore); phone test pending | TBD | |
+| Vehicle Listing | Implemented (search, filters, sort, pagination) | TBD | |
+| Vehicle Detail | Implemented (timeline, photos, report, visibility) | TBD | |
+| Report Submission | Implemented | TBD | |
+| Moderator Queue | Implemented; no pagination control | TBD | |
+| Photo Management | Implemented (upload, caption, delete); phone test pending | TBD | |
+| Timeline Events | Implemented (add/edit/delete) | TBD | |
+
+---------|--------|-------|-------------|
 | Auth (Login/Register) | Not Started | TBD | |
 | Vehicle CRUD | Not Started | TBD | |
 | Vehicle Listing | Not Started | TBD | |

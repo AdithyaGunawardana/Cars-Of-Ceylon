@@ -1,5 +1,7 @@
 # Sprint 1 Checklist
 
+> **Status note (2026-12-03):** ticked items are backed by the code or tests cited in brackets. Items left open need a running database (seed) and were not run in this docs pass.
+
 ## Scope
 
 - Public vehicle list with filters
@@ -9,26 +11,26 @@
 
 ## API Acceptance
 
-- [ ] `GET /api/vehicles` returns public records and supports search filters
-- [ ] `GET /api/vehicles/:id` returns vehicle with events and photos
-- [ ] `POST /api/vehicles` requires authentication
-- [ ] `POST /api/vehicles` rejects invalid input with 400
-- [ ] Duplicate unique identifier or license plate is blocked
+- [x] `GET /api/vehicles` returns public records and supports search filters _(web/src/app/api/vehicles/discovery-flow.test.ts, web/tests/integration/discovery.integration.test.ts)_
+- [x] `GET /api/vehicles/:id` returns vehicle with events and photos _(web/src/app/api/vehicles/[id]/route.test.ts, web/tests/integration/vehicles.integration.test.ts)_
+- [x] `POST /api/vehicles` requires authentication _(vehicles.integration.test.ts line 33 expects 401)_
+- [x] `POST /api/vehicles` rejects invalid input with 400 _(web/src/app/api/vehicles/route.test.ts)_
+- [x] Duplicate unique identifier or license plate is blocked _(vehicles.integration.test.ts lines 38-39 expect 409)_
 
 ## Web Acceptance
 
-- [ ] `/vehicles` lists vehicles and allows filtering
-- [ ] `/vehicles/[id]` displays metadata, timeline, and photo placeholders
-- [ ] `/vehicles/new` is gated for signed-in users
-- [ ] Successful create redirects to detail page
-- [ ] Validation and duplicate errors show user-friendly messages
+- [x] `/vehicles` lists vehicles and allows filtering _(web/src/app/vehicles/(list)/page.tsx)_
+- [x] `/vehicles/[id]` displays metadata, timeline, and photos _(web/src/app/vehicles/[id]/page.tsx; placeholders were replaced by real thumbnails and a lightbox in P1)_
+- [x] `/vehicles/new` is gated for signed-in users _(web/src/app/vehicles/new/page.tsx redirects to /login)_
+- [x] Successful create redirects to detail page _(web/tests/e2e/journey.spec.ts)_
+- [x] Validation and duplicate errors show user-friendly messages _(web/src/app/vehicles/new/page.tsx `error=validation|duplicate`)_
 
 ## Data and Tooling Acceptance
 
-- [ ] Initial migration exists in `web/prisma/migrations/202603280001_init/migration.sql`
-- [ ] Seed script creates or updates admin user
-- [ ] Seed script inserts sample vehicles
-- [ ] `npm run prisma:seed` executes successfully
+- [x] Initial migration exists in `web/prisma/migrations/202603280001_init/migration.sql`
+- [x] Seed script creates or updates admin user _(web/prisma/seed.ts `prisma.user.upsert`; production needs `SEED_ADMIN_PASSWORD`)_
+- [x] Seed script inserts sample vehicles _(web/prisma/seed.ts `prisma.vehicle.upsert` loop)_
+- [ ] `npm run prisma:seed` executes successfully _(script exists in web/package.json; not run in this pass, needs a database)_
 
 ## Verification Commands
 

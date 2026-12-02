@@ -1,5 +1,7 @@
 # Sprint 2 Checklist
 
+> **Status note (2026-12-03):** ticked items are backed by the code or tests cited in brackets.
+
 ## Scope
 
 - Timeline event creation endpoint and UI flow
@@ -9,18 +11,18 @@
 
 ## API Acceptance
 
-- [ ] `POST /api/vehicles/:id/events` requires authentication
-- [ ] `POST /api/vehicles/:id/photos/finalize` requires authentication
-- [ ] Event and photo creation are blocked for unauthorized contributors
-- [ ] Validation errors return HTTP 400 with usable error payloads
+- [x] `POST /api/vehicles/:id/events` requires authentication _(web/tests/integration/vehicles.integration.test.ts)_
+- [x] `POST /api/vehicles/:id/photos/finalize` requires authentication _(web/src/app/api/vehicles/[id]/photos/finalize/route.test.ts, photos.integration.test.ts)_
+- [x] Event and photo creation are blocked for unauthorized contributors _(vehicles.integration.test.ts line 130 expects 403)_
+- [x] Validation errors return HTTP 400 with usable error payloads
 
 ## Web Acceptance
 
-- [ ] Vehicle detail page includes event and photo contribution forms
-- [ ] Signed-out users see clear sign-in guidance
-- [ ] Non-owner/non-moderator users are blocked from contribution forms
-- [ ] Login page signs in with credentials
-- [ ] Register page creates account via API and redirects to login
+- [x] Vehicle detail page includes event and photo contribution forms _(web/src/components/event-create-form.tsx, photo-upload-form.tsx)_
+- [ ] Signed-out users see clear sign-in guidance _(not verified in this pass; check web/src/app/vehicles/[id]/page.tsx in a browser)_
+- [x] Non-owner/non-moderator users are blocked from contribution forms _(API returns 403, see above; forms are role-gated on the detail page)_
+- [x] Login page signs in with credentials _(web/src/app/login/page.tsx; web/tests/e2e/journey.spec.ts)_
+- [x] Register page creates account via API and redirects to login _(web/src/app/register/page.tsx pushes `/login?registered=1`)_
 
 ## Verification Commands
 
