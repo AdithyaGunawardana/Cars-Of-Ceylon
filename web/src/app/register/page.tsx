@@ -55,14 +55,14 @@ export default function RegisterPage() {
             name="name"
             required
             minLength={2}
-            placeholder="Name"
+            aria-label="Name" placeholder="Name"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
           <input
             name="email"
             type="email"
             required
-            placeholder="Email"
+            aria-label="Email" placeholder="Email"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
           <input
@@ -70,7 +70,7 @@ export default function RegisterPage() {
             type="password"
             required
             minLength={8}
-            placeholder="Password (min 8 chars)"
+            aria-label="Password (min 8 chars)" placeholder="Password (min 8 chars)"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
           <button

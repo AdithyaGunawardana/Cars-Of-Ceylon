@@ -64,14 +64,14 @@ function LoginPageContent() {
             type="email"
             name="email"
             required
-            placeholder="Email"
+            aria-label="Email" placeholder="Email"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
           <input
             type="password"
             name="password"
             required
-            placeholder="Password"
+            aria-label="Password" placeholder="Password"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
           <button

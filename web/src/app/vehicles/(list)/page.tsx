@@ -66,10 +66,10 @@ export default async function VehiclesPage({
           className={inputClass}
         />
         <div className="grid gap-3 md:grid-cols-5">
-          <input name="search" defaultValue={firstValue(params.search)} placeholder="Plate / Unique ID" className={inputClass} />
-          <input name="manufacturer" defaultValue={firstValue(params.manufacturer)} placeholder="Manufacturer" className={inputClass} />
-          <input name="model" defaultValue={firstValue(params.model)} placeholder="Model" className={inputClass} />
-          <input name="year" defaultValue={firstValue(params.year)} placeholder="Year" className={inputClass} />
+          <input name="search" defaultValue={firstValue(params.search)} aria-label="Plate / Unique ID" placeholder="Plate / Unique ID" className={inputClass} />
+          <input name="manufacturer" defaultValue={firstValue(params.manufacturer)} aria-label="Manufacturer" placeholder="Manufacturer" className={inputClass} />
+          <input name="model" defaultValue={firstValue(params.model)} aria-label="Model" placeholder="Model" className={inputClass} />
+          <input name="year" defaultValue={firstValue(params.year)} aria-label="Year" placeholder="Year" className={inputClass} />
           <label className="grid gap-1 text-xs text-[#504442]">
             Sort by
             <select name="sort" defaultValue={firstValue(params.sort) ?? ""} className={inputClass}>
