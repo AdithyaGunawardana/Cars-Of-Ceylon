@@ -189,7 +189,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Button text is descriptive (not just "OK" or "Cancel")
 - [ ] Color is not sole indicator of status (use text/icons too)
 - [ ] Touch targets are large enough (min 44x44 points)
-- [ ] Images have alt-text
+- [x] Images have alt-text (accessibilityLabel: mobile/src/app/(tabs)/feed.tsx:76, mobile/src/app/account/settings.tsx:121)
 - [ ] Text has sufficient contrast
 
 ---

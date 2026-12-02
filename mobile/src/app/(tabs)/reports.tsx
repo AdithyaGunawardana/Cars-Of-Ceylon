@@ -75,7 +75,7 @@ export default function ReportsScreen() {
         <Text style={styles.sectionTitle}>Submit Report</Text>
         <TextInput value={vehicleId} onChangeText={setVehicleId} placeholder="Vehicle ID" autoCapitalize="none" style={styles.input} placeholderTextColor={palette.muted} />
         <TextInput value={reason} onChangeText={setReason} placeholder="Explain the issue (at least 5 characters)" style={[styles.input, styles.textArea]} multiline maxLength={2000} placeholderTextColor={palette.muted} />
-        <Pressable onPress={submitReport} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Submit Report</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={submitReport} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Submit Report</Text></Pressable>
         {submitMessage ? <Text style={styles.sectionMeta}>{submitMessage}</Text> : null}
       </View>
 
@@ -94,18 +94,18 @@ export default function ReportsScreen() {
               <Text style={styles.cardTitle}>{report.vehicle.manufacturer} {report.vehicle.model}</Text>
               <Text style={styles.cardMeta}>Status: {report.status}</Text>
               <Text style={styles.bodyText}>{report.reason}</Text>
-              <Pressable onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: report.vehicle.id } })}>
+              <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: report.vehicle.id } })}>
                 <Text style={styles.linkText}>Open vehicle</Text>
               </Pressable>
               {/* Mirror server workflow: PENDING -> REVIEWING -> RESOLVED | REJECTED. */}
               <View style={styles.actionRow}>
                 {report.status === "PENDING" ? (
-                  <Pressable onPress={() => updateStatus(report.id, "REVIEWING")} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Review</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Review report" onPress={() => updateStatus(report.id, "REVIEWING")} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Review</Text></Pressable>
                 ) : null}
                 {report.status === "REVIEWING" ? (
                   <>
-                    <Pressable onPress={() => updateStatus(report.id, "RESOLVED")} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Resolve</Text></Pressable>
-                    <Pressable onPress={() => updateStatus(report.id, "REJECTED")} style={styles.dangerButton}><Text style={styles.primaryButtonText}>Reject</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Resolve report" onPress={() => updateStatus(report.id, "RESOLVED")} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Resolve</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Reject report" onPress={() => updateStatus(report.id, "REJECTED")} style={styles.dangerButton}><Text style={styles.primaryButtonText}>Reject</Text></Pressable>
                   </>
                 ) : null}
               </View>

@@ -118,7 +118,7 @@ export default function AccountSettingsScreen() {
     <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <View style={styles.screenCard}>
         <Text style={styles.sectionTitle}>Profile</Text>
-        {account.image ? <Image source={{ uri: mediaUrl(account.image) }} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: palette.surface }} /> : null}
+        {account.image ? <Image accessibilityLabel="Your profile photo" source={{ uri: mediaUrl(account.image) }} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: palette.surface }} /> : null}
         <SecondaryButton label={avatarBusy ? "Uploading..." : "Change photo"} onPress={chooseAvatar} disabled={avatarBusy} />
         <Notice text={avatarMsg?.text ?? null} tone={avatarMsg?.tone} />
         <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={palette.muted} style={styles.input} />
