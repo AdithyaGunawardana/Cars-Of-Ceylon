@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Link } from "expo-router";
 import { changePassword, finalizeAvatar, loadAccount, requestAvatarUpload, sendVerificationEmail, updateAccount } from "@/lib/api";
@@ -8,7 +8,7 @@ import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 import { uploadWithProgress } from "@/lib/upload";
 import type { Account } from "@/lib/types";
-import { DangerButton, Notice, PrimaryButton, SecondaryButton, errorMessage } from "@/components/ui";
+import { DangerButton, KeyboardScroll, Notice, PrimaryButton, SecondaryButton, errorMessage } from "@/components/ui";
 
 type Msg = { text: string; tone: "info" | "error" } | null;
 
@@ -115,7 +115,7 @@ export default function AccountSettingsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll contentContainerStyle={styles.scroll}>
       <View style={styles.screenCard}>
         <Text style={styles.sectionTitle}>Profile</Text>
         {account.image ? <Image source={{ uri: mediaUrl(account.image) }} style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: palette.surface }} /> : null}
@@ -161,6 +161,6 @@ export default function AccountSettingsScreen() {
         ) : null}
         <DangerButton label="Sign out" onPress={() => signOut()} />
       </View>
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
