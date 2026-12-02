@@ -1,5 +1,6 @@
 "use client";
 
+import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, FormEvent, useState } from "react";
 import { inputClass, primaryButtonClass, readApiError, secondaryButtonClass, textareaClass } from "@/lib/client-utils";
@@ -125,8 +126,18 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
       setPasswordNotice({ kind: "error", text: await readApiError(response, "Failed to change password.") });
       return;
     }
+    // Other devices were signed out and so was this browser's old session: sign in again with the new password.
+    const { email } = (await response.json().catch(() => ({}))) as { email?: string };
+    const newPassword = String(form.get("newPassword") ?? "");
+    const renewed = email ? await signIn("credentials", { redirect: false, email, password: newPassword }) : null;
     formElement.reset();
-    setPasswordNotice({ kind: "ok", text: "Password updated." });
+    if (!renewed || renewed.error) {
+      setPasswordNotice({ kind: "error", text: "Password updated, but please sign in again." });
+      router.push("/login");
+      return;
+    }
+    setPasswordNotice({ kind: "ok", text: "Password updated. Your other devices have been signed out." });
+    router.refresh();
   }
 
   return (
