@@ -57,6 +57,7 @@ services:
     build:
       context: ./web
       dockerfile: Dockerfile
+      target: dev
     container_name: coc_web
     restart: unless-stopped
     depends_on:

@@ -78,9 +78,9 @@ Design notes and known limits:
 ## P5 - Production
 - [ ] **Decide the hosting target and buy a domain first** (needed by email DNS records, the bucket's public URL and CORS origin, and `AUTH_URL`). The Dockerfile, rate-limit store, secrets and CSP choices all depend on the host. Candidates: a PaaS with managed Postgres (Railway, Render, Fly.io), Vercel plus a managed Postgres, or a VPS with Docker Compose.
 - [ ] **Stand up a free-tier staging deploy early** (before the rest of P5) to catch host-specific problems, and use it for the real-service checks listed under P3.
-- [ ] Make `storage:cleanup` runnable in the production image (the script runs through `tsx`, a dev dependency).
+- [x] Make `storage:cleanup` runnable in the production image (bundled to `scripts/storage-cleanup.cjs` with esbuild at build time; run `node scripts/storage-cleanup.cjs [--apply]` in the image, see `web/README.md`)
 - [ ] Replace the frozen Bitnami legacy MinIO image used for local dev and CI (the upstream project is archived) with a maintained S3-compatible server.
-- [ ] Multi-stage production Dockerfile (`next build` / `next start`, `prisma migrate deploy`)
+- [x] Multi-stage production Dockerfile (`web/Dockerfile`, target `prod`: Next standalone server, non-root, `prisma migrate deploy` on start)
 - [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN
 - [ ] Move rate limiter store to Redis for multi-instance deploys
 - [ ] Nonce-based CSP with `script-src`
