@@ -1,11 +1,11 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16.13-alpine
     container_name: coc_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: cars_of_ceylon
     ports:
       - "${DB_PORT:-5432}:5432"
@@ -24,6 +24,8 @@ services:
     # - The bucket `cars-of-ceylon` is created on startup (-bucket). Credentials (minioadmin / minioadmin, kept so
     #   existing web/.env files keep working) and anonymous read on the dev and test buckets come from
     #   docker/seaweedfs/s3.json.
+    # - NOTE: the S3 keys are read from docker/seaweedfs/s3.json (a static file, not templated). If you change
+    #   S3_ACCESS_KEY / S3_SECRET_KEY in .env, change them in s3.json too (also used by CI).
     # - Browser CORS: SeaweedFS allows all origins by default (-s3.allowedOrigins), like MinIO did.
     image: chrislusf/seaweedfs:4.54
     container_name: coc_s3
@@ -53,8 +55,8 @@ services:
       s3:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/cars_of_ceylon?schema=public
-      AUTH_SECRET: replace-with-a-long-random-string
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/cars_of_ceylon?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-replace-with-a-long-random-string}
       AUTH_URL: http://localhost:3000
       GOOGLE_CLIENT_ID: ""
       GOOGLE_CLIENT_SECRET: ""
@@ -63,8 +65,8 @@ services:
       UPLOAD_S3_ENDPOINT: http://localhost:9000
       UPLOAD_S3_REGION: us-east-1
       UPLOAD_S3_BUCKET: cars-of-ceylon
-      UPLOAD_S3_ACCESS_KEY_ID: minioadmin
-      UPLOAD_S3_SECRET_ACCESS_KEY: minioadmin
+      UPLOAD_S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-minioadmin}
+      UPLOAD_S3_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-minioadmin}
       UPLOAD_S3_PUBLIC_BASE_URL: http://localhost:9000/cars-of-ceylon
     ports:
       - "3000:3000"

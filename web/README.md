@@ -48,6 +48,11 @@ Local photo storage is [SeaweedFS](https://github.com/seaweedfs/seaweedfs) (`chr
 container `coc_s3`), which replaced the archived MinIO. It creates the `cars-of-ceylon` bucket on startup; credentials and
 anonymous read access for the dev and test buckets are in `docker/seaweedfs/s3.json`.
 
+Compose reads its credentials from the root `.env` (copy `.env.example`; every variable has a local-dev default, so
+nothing is required). Images are pinned to exact versions (`postgres:16.13-alpine`, `chrislusf/seaweedfs:4.54`). The S3
+keys in `docker/seaweedfs/s3.json` are a static file and are not templated: if you change `S3_ACCESS_KEY` /
+`S3_SECRET_KEY`, change them in that file too.
+
 Moving from the old `coc_minio` container: both use host port 9000, so stop it first (`docker stop coc_minio`), then
 `docker compose up -d s3`. Photos uploaded to MinIO stay in the old `minio_data` volume and are not copied; copy them
 with any S3 tool (for example `aws s3 sync`) if you need them, then remove the old container and volume yourself.
