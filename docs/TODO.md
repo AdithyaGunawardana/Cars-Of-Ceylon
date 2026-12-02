@@ -84,7 +84,7 @@ Design notes and known limits:
 - [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN
 - [ ] Move rate limiter store to Redis for multi-instance deploys
 - [ ] Nonce-based CSP with `script-src`
-- [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline
+- [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline (health endpoint done)
 
 ## Known environment notes
 - Node 26 everywhere (`.nvmrc`, `engines`, CI, `web/Dockerfile`); on Windows with nvm: `nvm use 26`.
