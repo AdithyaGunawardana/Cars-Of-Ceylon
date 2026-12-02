@@ -34,6 +34,17 @@ describe("PostgresRateLimitStore", () => {
     expect(await db.rateLimitBucket.findUnique({ where: { key: "burst" } })).toMatchObject({ count: 25 });
   });
 
+  it("restarts an expired window exactly once under concurrent hits", async () => {
+    await store.hit("rollover", 1000, 10_000);
+    // The window ended at 11_000; a burst arriving at 11_000 must reset it once and then keep counting.
+    const other = new PostgresRateLimitStore();
+    const hits = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? store : other).hit("rollover", 1000, 11_000)),
+    );
+    expect(hits.map((hit) => hit.count).sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(new Set(hits.map((hit) => hit.resetAt))).toEqual(new Set([12_000]));
+  });
+
   it("is shared between store instances, like two server instances", async () => {
     const other = new PostgresRateLimitStore();
     await store.hit("shared", 60_000, 10_000);
