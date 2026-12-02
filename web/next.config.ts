@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
-// Baseline hardening headers. Script/style CSP is intentionally omitted until a nonce-based policy is added.
+// Baseline hardening headers for every response (API, static files, images). Pages also get a per-request nonce
+// CSP with script-src from src/proxy.ts; browsers enforce both policies.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },

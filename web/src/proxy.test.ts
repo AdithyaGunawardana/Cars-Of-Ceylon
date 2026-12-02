@@ -1,10 +1,54 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { proxy } from "@/proxy";
+import { buildContentSecurityPolicy, proxy } from "@/proxy";
 
 function req(method: string, headers: Record<string, string> = {}) {
   return new NextRequest("http://localhost:3000/api/vehicles", { method, headers: { host: "localhost:3000", ...headers } });
 }
+
+function pageReq(path = "/vehicles") {
+  return new NextRequest(`http://localhost:3000${path}`, { headers: { host: "localhost:3000" } });
+}
+
+function nonceOf(policy: string | null) {
+  return policy?.match(/'nonce-([^']+)'/)?.[1];
+}
+
+describe("proxy page CSP", () => {
+  it("sets a strict nonce-based script-src on page responses", () => {
+    const policy = proxy(pageReq()).headers.get("content-security-policy");
+    expect(policy).toMatch(/^script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'(?: 'unsafe-eval')?;/);
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("base-uri 'self'");
+    expect(policy).toContain("form-action 'self'");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).not.toContain("unsafe-inline");
+  });
+
+  it("generates a fresh nonce for every request", () => {
+    const nonces = new Set(
+      Array.from({ length: 5 }, () => nonceOf(proxy(pageReq("/")).headers.get("content-security-policy"))),
+    );
+    expect(nonces.size).toBe(5);
+    expect(nonces.has(undefined)).toBe(false);
+  });
+
+  it("forwards the nonce and policy to rendering through request headers", () => {
+    const response = proxy(pageReq());
+    const policy = response.headers.get("content-security-policy");
+    expect(response.headers.get("x-middleware-request-x-nonce")).toBe(nonceOf(policy));
+    expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(policy);
+  });
+
+  it("allows eval only in development", () => {
+    expect(buildContentSecurityPolicy("abc", true)).toContain("'unsafe-eval'");
+    expect(buildContentSecurityPolicy("abc", false)).not.toContain("unsafe-eval");
+  });
+
+  it("does not add the page CSP to API responses", () => {
+    expect(proxy(req("GET")).headers.get("content-security-policy")).toBeNull();
+  });
+});
 
 describe("proxy origin check", () => {
   it("passes safe methods through regardless of origin", () => {
