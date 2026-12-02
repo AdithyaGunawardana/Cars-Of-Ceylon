@@ -154,6 +154,19 @@ Password reset and email verification send mail through `src/lib/mailer.ts`:
 - Without `SMTP_URL`, development prints the message (including the link) to the server log; production logs an error and sends nothing.
 - Links use `AUTH_URL` (or `NEXT_PUBLIC_SITE_URL`) as the site origin.
 
+## Rate Limiting
+
+Rate limits (login, register, password reset, reports, uploads, mobile refresh) are fixed windows kept in a pluggable store.
+`RATE_LIMIT_STORE` selects it:
+
+- `memory` (default): per-process counters. Fine for local development and a single instance; each instance counts separately.
+- `postgres`: counters in the app database (table `RateLimitBucket`, one atomic upsert per request), shared by every instance.
+  Run `npx prisma migrate deploy` first. If the database errors, requests fall back to per-instance memory counters instead of failing.
+
+Expired rows are deleted while serving requests (at most once a minute per instance) and by `npm run storage:cleanup -- --apply`.
+Unknown values are rejected at the first rate-limited request. To add another backend such as Redis, implement `RateLimitStore`
+(`src/lib/rate-limit-store.ts`) and add it to `createRateLimitStore` in `src/lib/rate-limit.ts`.
+
 ## API Smoke Check
 
 With the app stack running, execute:

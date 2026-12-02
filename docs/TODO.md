@@ -82,7 +82,7 @@ Design notes and known limits:
 - [ ] Replace the frozen Bitnami legacy MinIO image used for local dev and CI (the upstream project is archived) with a maintained S3-compatible server.
 - [ ] Multi-stage production Dockerfile (`next build` / `next start`, `prisma migrate deploy`)
 - [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN
-- [ ] Move rate limiter store to Redis for multi-instance deploys
+- [ ] Move rate limiter store to Redis for multi-instance deploys (a shared Postgres store now exists: set `RATE_LIMIT_STORE=postgres`; Redis can plug into the `RateLimitStore` interface in `web/src/lib/rate-limit-store.ts`)
 - [ ] Nonce-based CSP with `script-src`
 - [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline
 
