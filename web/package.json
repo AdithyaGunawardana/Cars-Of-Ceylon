@@ -15,6 +15,8 @@
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
+    "db:backup": "node scripts/db-backup.mjs",
+    "db:restore": "node scripts/db-restore.mjs",
     "smoke:api": "node scripts/api-smoke.mjs",
     "storage:cleanup": "tsx scripts/storage-cleanup.ts",
     "storage:cors": "tsx scripts/storage-cors.ts",
