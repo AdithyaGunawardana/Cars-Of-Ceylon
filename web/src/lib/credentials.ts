@@ -20,7 +20,7 @@ export async function verifyCredentials(rawCredentials: unknown, ip: string): Pr
   if (!parsed.success) return { status: "invalid" };
 
   const windowMs = 15 * 60 * 1000;
-  if (!rateLimit(`login:ip:${ip}`, 30, windowMs).allowed || !rateLimit(`login:${parsed.data.email}:${ip}`, 10, windowMs).allowed) {
+  if (!(await rateLimit(`login:ip:${ip}`, 30, windowMs)).allowed || !(await rateLimit(`login:${parsed.data.email}:${ip}`, 10, windowMs)).allowed) {
     return { status: "throttled" };
   }
 
