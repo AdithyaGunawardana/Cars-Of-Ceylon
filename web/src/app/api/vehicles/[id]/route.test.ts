@@ -61,6 +61,7 @@ describe("/api/vehicles/:id route", () => {
         id: "v1",
         visibility: "PRIVATE",
         createdByUserId: "u-owner",
+        photos: [],
       } as never);
       vi.mocked(getAuthSession).mockResolvedValue({ user: { id: viewer.id } } as never);
       vi.mocked(prisma.user.findUnique).mockResolvedValue(viewer as never);
@@ -76,6 +77,7 @@ describe("/api/vehicles/:id route", () => {
       vi.mocked(prisma.vehicle.findUnique).mockResolvedValue({
         id: "v1",
         visibility: "PUBLIC",
+        photos: [],
       } as never);
 
       const response = await GET(new Request("http://localhost/api/vehicles/v1"), {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAuthSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveReadUrl } from "@/lib/read-url";
 import { publiclyIndexable } from "@/lib/seo";
 
 // Live numbers and recent records: render per request (no database at build time).
@@ -24,11 +25,17 @@ export default async function Home() {
         manufacturer: true,
         model: true,
         year: true,
-        photos: { where: { hiddenAt: null }, orderBy: { createdAt: "asc" }, take: 1, select: { url: true } },
+        photos: { where: { hiddenAt: null }, orderBy: { createdAt: "asc" }, take: 1, select: { url: true, storageKey: true } },
         _count: { select: { events: true } },
       },
     }),
   ]);
+  const recentCards = await Promise.all(
+    recent.map(async (vehicle) => ({
+      ...vehicle,
+      coverUrl: vehicle.photos[0] ? await resolveReadUrl(vehicle.photos[0].storageKey, vehicle.photos[0].url) : null,
+    })),
+  );
   const signedIn = Boolean(session?.user?.id);
 
   return (
@@ -80,15 +87,15 @@ export default async function Home() {
           <p className="mt-4 text-sm text-[#504442]">No vehicles have been published yet. Be the first to add one.</p>
         ) : (
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {recent.map((vehicle) => (
+            {recentCards.map((vehicle) => (
               <li key={vehicle.id}>
                 <Link href={`/vehicles/${vehicle.id}`} className={`${cardClass} block overflow-hidden p-0 hover:ring-[#725a39]`}>
                   <div className="aspect-[16/10] bg-[#f5f4e8]">
-                    {vehicle.photos[0] ? (
+                    {vehicle.coverUrl ? (
                       <>
                         {/* Plain <img>: photos are served from the storage host, not optimized by next/image. */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={vehicle.photos[0].url} alt={`${vehicle.manufacturer} ${vehicle.model}`} className="h-full w-full object-cover" />
+                        <img src={vehicle.coverUrl} alt={`${vehicle.manufacturer} ${vehicle.model}`} className="h-full w-full object-cover" />
                       </>
                     ) : null}
                   </div>

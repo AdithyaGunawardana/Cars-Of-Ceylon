@@ -5,6 +5,7 @@ import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { photoFinalizeRequestSchema, photoVehicleParamsSchema } from "@/lib/contracts/photo-contracts";
 import { prisma } from "@/lib/prisma";
 import { createS3Client, isValidStorageKey } from "@/lib/storage";
+import { resolveReadUrl } from "@/lib/read-url";
 import { buildObjectUrl, getUploadStorageConfig, uploadRules } from "@/lib/upload-config";
 
 // Finalizes an uploaded object by writing photo metadata to the database.
@@ -75,7 +76,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       },
     });
 
-    return NextResponse.json({ photo }, { status: 201 });
+    return NextResponse.json({ photo: { ...photo, url: await resolveReadUrl(photo.storageKey, photo.url) } }, { status: 201 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ error: "This upload has already been finalized" }, { status: 409 });

@@ -81,7 +81,7 @@ Design notes and known limits:
 - [ ] Make `storage:cleanup` runnable in the production image (the script runs through `tsx`, a dev dependency).
 - [ ] Replace the frozen Bitnami legacy MinIO image used for local dev and CI (the upstream project is archived) with a maintained S3-compatible server.
 - [ ] Multi-stage production Dockerfile (`next build` / `next start`, `prisma migrate deploy`)
-- [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN
+- [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN (partly done on branch feat/signed-read-urls: `UPLOAD_S3_READ_MODE=signed` serves presigned photo/profile-avatar URLs, see web/README.md; still open: secrets out of compose, pinned images, signed avatar on settings form and mobile `user.image`, actually making the production bucket private)
 - [ ] Move rate limiter store to Redis for multi-instance deploys
 - [ ] Nonce-based CSP with `script-src`
 - [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline
