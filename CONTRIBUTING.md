@@ -75,4 +75,4 @@ Imperative, present tense, with a type prefix matching the branch types where it
 ## Local checks
 
 From `web/`: `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run test:integration`, `npm run test:e2e` (integration and E2E
-need Postgres and MinIO: `docker compose up -d db minio`). On Windows run tests from an upper-case drive path (`D:\...`).
+need Postgres and S3 storage: `docker compose up -d db s3`). On Windows run tests from an upper-case drive path (`D:\...`).

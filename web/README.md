@@ -41,8 +41,16 @@ docker compose exec web npm run prisma:seed
 Open:
 
 - <http://localhost:3000>
-- MinIO API: <http://localhost:9000>
-- MinIO Console: <http://localhost:9001> (minioadmin / minioadmin)
+- S3 API (SeaweedFS): <http://localhost:9000> (access key `minioadmin` / secret `minioadmin`)
+- SeaweedFS file browser (filer UI): <http://localhost:9001>
+
+Local photo storage is [SeaweedFS](https://github.com/seaweedfs/seaweedfs) (`chrislusf/seaweedfs`, compose service `s3`,
+container `coc_s3`), which replaced the archived MinIO. It creates the `cars-of-ceylon` bucket on startup; credentials and
+anonymous read access for the dev and test buckets are in `docker/seaweedfs/s3.json`.
+
+Moving from the old `coc_minio` container: both use host port 9000, so stop it first (`docker stop coc_minio`), then
+`docker compose up -d s3`. Photos uploaded to MinIO stay in the old `minio_data` volume and are not copied; copy them
+with any S3 tool (for example `aws s3 sync`) if you need them, then remove the old container and volume yourself.
 
 ## Run Locally (Without Docker)
 
@@ -126,19 +134,19 @@ Current upload limits:
 - Allowed types: `image/jpeg`, `image/png`, `image/webp`
 - Max size: 10 MB
 
-For Docker Compose, these variables are already configured to use the local MinIO bucket `cars-of-ceylon`.
+For Docker Compose, these variables are already configured to use the local SeaweedFS bucket `cars-of-ceylon`.
 
 ### Production bucket CORS
 
 Browsers upload straight to the bucket with a presigned `PUT`, so on AWS S3 / Cloudflare R2 the bucket must allow your site origin
-(MinIO allows it by default, which is why local development works without this). Apply the rule with:
+(local SeaweedFS allows all origins by default, which is why local development works without this). Apply the rule with:
 
 ```
 UPLOAD_CORS_ORIGINS=https://cars.example.com npm run storage:cors
 ```
 
-The script refuses wildcard origins and prints the rules the provider reports back. It is not supported by MinIO (set
-`MINIO_API_CORS_ALLOW_ORIGIN` there instead).
+The script refuses wildcard origins and prints the rules the provider reports back. SeaweedFS also supports it, so the
+rule can be tried locally first.
 
 ### Scheduled maintenance
 
