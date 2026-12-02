@@ -1,6 +1,9 @@
 {
   "name": "cars-of-ceylon-mobile",
   "private": true,
+  "engines": {
+    "node": ">=26"
+  },
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start --go",

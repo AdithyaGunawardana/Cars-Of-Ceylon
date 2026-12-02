@@ -87,6 +87,7 @@ Design notes and known limits:
 - [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline
 
 ## Known environment notes
+- Node 26 everywhere (`.nvmrc`, `engines`, CI, `web/Dockerfile`); on Windows with nvm: `nvm use 26`.
 - Windows: run `npm test` from an uppercase-drive path (`D:\...`); lowercase `d:` breaks vitest.
 - A native PostgreSQL on 5432 conflicts with Docker; set `DB_PORT=5433` in the root `.env`.
 - `next dev` can crash with EPERM on a stale `.next`; delete `.next` first.
