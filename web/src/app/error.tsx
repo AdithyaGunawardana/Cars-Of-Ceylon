@@ -7,6 +7,8 @@ import { primaryButtonClass, secondaryButtonClass } from "@/lib/client-utils";
 // In this Next.js version the recovery callback is `retry` (not `reset`).
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
+    // Client component (runs in the browser): the server logger is not usable here, so console.error is intentional.
+    // Server-side errors are logged by onRequestError in src/instrumentation.ts.
     console.error(error);
   }, [error]);
 

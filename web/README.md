@@ -154,6 +154,16 @@ Password reset and email verification send mail through `src/lib/mailer.ts`:
 - Without `SMTP_URL`, development prints the message (including the link) to the server log; production logs an error and sends nothing.
 - Links use `AUTH_URL` (or `NEXT_PUBLIC_SITE_URL`) as the site origin.
 
+## Logging and Error Reporting
+
+Server code logs through `src/lib/logger.ts` (no dependencies): one JSON object per line with `level`, `time`, `msg` and `context`;
+pretty-printed when `NODE_ENV=development`. Values under sensitive keys (password, token, cookie, authorization, secret, email, session...)
+are redacted automatically, but still avoid passing them.
+
+- `LOG_LEVEL` = `debug` | `info` | `warn` | `error` | `silent` (default `info`).
+- Unhandled server errors reach `onRequestError` in `src/instrumentation.ts`, which calls `reportError(error, context)`.
+- `reportError` in `src/lib/logger.ts` is the seam for an error-tracking service: today it only logs; forward to the chosen service at the marked TODO.
+
 ## API Smoke Check
 
 With the app stack running, execute:

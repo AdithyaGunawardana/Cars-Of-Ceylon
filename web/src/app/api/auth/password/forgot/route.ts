@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api-auth";
 import { sendPasswordResetEmail } from "@/lib/account-emails";
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   });
   // Social-login-only and suspended accounts have nothing to reset.
   if (user?.passwordHash && !user.bannedAt) {
-    await sendPasswordResetEmail(user.email).catch((error: unknown) => console.error("Failed to send reset email", error));
+    await sendPasswordResetEmail(user.email).catch((error: unknown) => logger.error("Failed to send reset email", { error }));
   }
 
   return response;
