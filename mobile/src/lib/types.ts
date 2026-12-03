@@ -68,6 +68,8 @@ export type VehiclePhoto = {
 export type VehicleDetail = VehicleListItem & {
   description?: string | null;
   hiddenAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
   createdBy: { id: string; name?: string | null; email?: string | null };
   events: VehicleEvent[];
   photos: VehiclePhoto[];
@@ -95,6 +97,8 @@ export type Profile = {
 
 export type ReportItem = {
   id: string;
+  vehicleId?: string;
+  moderatedAt?: string | null;
   reason: string;
   status: "PENDING" | "REVIEWING" | "RESOLVED" | "REJECTED";
   vehicle: {
