@@ -57,12 +57,31 @@ function escapeLike(value: string) {
 // Ranked full-text search over public vehicles. Combines Postgres full-text matching (stemming-free "simple"
 // config, so plates and model codes tokenize predictably) with substring matching so partial words such as
 // "coro" still find "Corolla". Timeline titles/details are searchable too.
+// Every WHERE arm is backed by a GIN index (migration search_gin_indexes); keep the expressions identical to it.
+// Matching is per field group (vehicle fields, or a single event), `d.doc` is only used for ranking.
 export async function searchPublicVehicleIds(q: string): Promise<string[]> {
   const like = `%${escapeLike(q)}%`;
   // `d.doc` is one search document per vehicle: its own fields plus the text of its visible timeline events.
   const rows = await prisma.$queryRaw<{ id: string }[]>`
+    WITH hits AS (
+      SELECT v."id" FROM "Vehicle" v
+      WHERE to_tsvector(
+          'simple',
+          v."manufacturer" || ' ' || v."model" || ' ' || v."uniqueIdentifier" || ' ' || coalesce(v."licensePlate", '') || ' ' || coalesce(v."description", '')
+        ) @@ websearch_to_tsquery('simple', ${q})
+        OR v."manufacturer" ILIKE ${like} OR v."model" ILIKE ${like} OR v."uniqueIdentifier" ILIKE ${like}
+        OR v."licensePlate" ILIKE ${like} OR v."description" ILIKE ${like}
+      UNION
+      SELECT e."vehicleId" FROM "VehicleEvent" e
+      WHERE e."hiddenAt" IS NULL
+        AND (
+          to_tsvector('simple', e."title" || ' ' || coalesce(e."details", '')) @@ websearch_to_tsquery('simple', ${q})
+          OR e."title" ILIKE ${like} OR e."details" ILIKE ${like}
+        )
+    )
     SELECT v."id"
     FROM "Vehicle" v
+    JOIN hits ON hits."id" = v."id"
     CROSS JOIN LATERAL (
       SELECT to_tsvector(
         'simple',
@@ -71,15 +90,6 @@ export async function searchPublicVehicleIds(q: string): Promise<string[]> {
       ) AS doc
     ) d
     WHERE v."visibility" = 'PUBLIC' AND v."deletedAt" IS NULL AND v."hiddenAt" IS NULL
-      AND (
-        d.doc @@ websearch_to_tsquery('simple', ${q})
-        OR v."manufacturer" ILIKE ${like} OR v."model" ILIKE ${like} OR v."uniqueIdentifier" ILIKE ${like}
-        OR v."licensePlate" ILIKE ${like} OR v."description" ILIKE ${like}
-        OR EXISTS (
-          SELECT 1 FROM "VehicleEvent" e
-          WHERE e."vehicleId" = v."id" AND e."hiddenAt" IS NULL AND (e."title" ILIKE ${like} OR e."details" ILIKE ${like})
-        )
-      )
     ORDER BY
       ts_rank(d.doc, websearch_to_tsquery('simple', ${q})) DESC,
       (v."manufacturer" ILIKE ${like} OR v."model" ILIKE ${like}) DESC,

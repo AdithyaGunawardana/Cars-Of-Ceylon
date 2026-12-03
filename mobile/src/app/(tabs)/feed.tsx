@@ -66,14 +66,14 @@ export default function FeedScreen() {
         </View>
       }
       renderItem={({ item }) => (
-        <Pressable style={styles.listCard} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: item.vehicle.id } })}>
+        <Pressable accessibilityRole="button" style={styles.listCard} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: item.vehicle.id } })}>
           <Text style={styles.cardTitle}>
             {item.vehicle.manufacturer} {item.vehicle.model} ({item.vehicle.year})
           </Text>
           <Text style={styles.bodyText}>
             <Text style={{ fontWeight: "700" }}>{item.actor.name ?? "Someone"}</Text> {describe(item)}
           </Text>
-          {item.kind === "PHOTO" ? <Image source={{ uri: mediaUrl(item.url) }} style={styles.photoImage} /> : null}
+          {item.kind === "PHOTO" ? <Image source={{ uri: mediaUrl(item.url) }} style={styles.photoImage} accessibilityLabel={`Photo of ${item.vehicle.manufacturer} ${item.vehicle.model}`} /> : null}
           <Text style={styles.cardMeta}>{formatDate(item.createdAt)}</Text>
         </Pressable>
       )}
