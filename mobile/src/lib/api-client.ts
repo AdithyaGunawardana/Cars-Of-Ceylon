@@ -1,5 +1,6 @@
 import * as Device from "expo-device";
 import { API_BASE_URL } from "./config";
+import { networkErrorMessage } from "./network-error";
 import { clearStoredAuth, loadStoredAuth, saveStoredAuth } from "./token-store";
 import type { SessionUser } from "./types";
 
@@ -51,10 +52,7 @@ async function fetchWithTimeout(url: string, init: RequestInit) {
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new ApiError("The server took too long to respond.", 0);
-    }
-    throw new ApiError("Could not reach the server. Check your connection.", 0);
+    throw new ApiError(networkErrorMessage(error), 0);
   } finally {
     clearTimeout(timer);
   }

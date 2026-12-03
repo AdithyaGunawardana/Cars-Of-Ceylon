@@ -225,7 +225,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 - [ ] Test on iOS device/simulator
 - [ ] Test on Android device/emulator
-- [ ] Test offline behavior (show cached data or graceful error)
+- [ ] Test offline behavior (show cached data or graceful error) (code: clear "No connection" / "Server took too long" messages with jest coverage; needs a device to tick)
 - [ ] Test with slow network (show loading states)
 - [ ] Test with various screen sizes and orientations
 
