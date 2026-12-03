@@ -57,6 +57,15 @@ write the compose command out in full (or put these in a small script).
 30 2 * * * cd /srv/cars-of-ceylon && docker compose --env-file .env.production -f docker-compose.prod.yml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > /var/backups/coc/coc-$(date +\%F).dump
 ```
 
+Optional, needs branch `feat/db-backup-scripts` (`web/package.json:18`, `web/scripts/db-backup.mjs`, `docs/BACKUPS.md:6`): the same dump via
+`npm run db:backup -- --dir /var/backups/coc --docker <db container>`, run from a `web/` checkout with Node on the host (the
+production image does not ship it). Until that branch merges, keep the `pg_dump` line above.
+
+New variables (each also in `.env.production.example`; they are inert until the named branch is merged): `RATE_LIMIT_STORE=postgres`
+(`refactor/rate-limit-store`), `LOG_LEVEL` and the `reportError` seam in `web/src/lib/logger.ts`, a place to forward errors to a
+tracking service (`feat/structured-logging`), `UPLOAD_S3_READ_MODE=signed` (`feat/signed-read-urls`). `feat/csp-storage-origins`
+adds no variables; it reuses the `UPLOAD_S3_*` origins.
+
 Create `/var/backups/coc` first. Add retention (for example a weekly job that prunes dumps older than 14 days) and copy dumps off
 the VPS (rsync / object storage): a backup on the same disk is not a backup. Restore test:
 `pg_restore -U <user> -d <db> --clean < coc-YYYY-MM-DD.dump` into a scratch database.
