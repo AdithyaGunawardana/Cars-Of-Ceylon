@@ -63,7 +63,7 @@ Design notes and known limits:
 - Email verification does not gate any feature yet (existing accounts are unverified); the account page shows a notice and a resend button.
 - Changing your password while signed in does not sign out your other sessions (a password *reset* does).
 - A soft-deleted vehicle keeps its unique identifier and plate until purged, so re-adding the same plate gives 409 for up to 30 days.
-- Full-text search matches with ILIKE as well as `tsvector`, so it scans the public vehicle table; fine for thousands of rows, add a GIN index/materialized document before it reaches hundreds of thousands.
+- Full-text search is backed by GIN indexes (tsvector expressions plus `pg_trgm` for ILIKE, migration `search_gin_indexes`); on 50k vehicles / 100k events a rare-term search dropped from ~1.2 s (seq scan) to ~14 ms. Matching is now per field group (vehicle fields or a single event), so a multi-word query whose words sit in different events or split between vehicle and events no longer matches. Common terms that match most rows still scan; add a materialized document/cap if that becomes a problem.
 
 ## P4 - Mobile
 - [x] Upgrade to Expo SDK 58 (RN 0.88, React 19.3, TS 6), tsconfig extends `expo/tsconfig.base`, ESLint 9 flat config (`eslint-config-expo`), `typecheck` script; verified with `expo-doctor` (20/20), `expo install --check`, and real Android + iOS Metro bundles. Three moderate audit findings remain in Expo build tooling (`@expo/fingerprint` / `minimatch`, no non-breaking fix; they do not ship in the app)
