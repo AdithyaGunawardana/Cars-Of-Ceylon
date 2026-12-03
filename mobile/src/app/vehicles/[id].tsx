@@ -110,7 +110,7 @@ export default function VehicleDetailScreen() {
           </View>
         ) : null}
         <Text style={styles.bodyText}>{vehicle.description ?? "No description added yet."}</Text>
-        <Pressable onPress={() => router.push({ pathname: "/users/[id]", params: { id: vehicle.createdBy.id } })}>
+        <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/users/[id]", params: { id: vehicle.createdBy.id } })}>
           <Text style={styles.linkText}>Added by {vehicle.createdBy.name ?? vehicle.createdBy.email ?? "Unknown"}</Text>
         </Pressable>
       </View>
