@@ -126,41 +126,41 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 ### Request/Response Shape Matching
 
 - [ ] All request payloads match `web/src/lib/contracts/*` schemas
-  - [ ] Vehicle create/update payloads match `createVehicleRequestSchema` and `updateVehicleRequestSchema`
-  - [ ] Report create/update payloads match `createReportRequestSchema` and `updateReportStatusRequestSchema`
-  - [ ] All optional fields can be null or omitted
+  - [x] Vehicle create/update payloads match `createVehicleRequestSchema` and `updateVehicleRequestSchema`
+  - [x] Report create/update payloads match `createReportRequestSchema` and `updateReportStatusRequestSchema`
+  - [x] All optional fields can be null or omitted
 
 - [ ] All response shapes match contract expectations
-  - [ ] Vehicle responses include all expected fields (id, uniqueIdentifier, manufacturer, model, year, visibility, createdBy, createdAt, updatedAt, events, photos)
-  - [ ] Report responses include all fields (id, vehicleId, creator, reason, status, moderator, moderatedAt)
-  - [ ] List responses include pagination info (total, page, pageSize, totalPages)
+  - [ ] Vehicle responses include all expected fields (id, uniqueIdentifier, manufacturer, model, year, visibility, createdBy, createdAt, updatedAt, events, photos) _(open: mobile VehicleDetail type lacks createdAt/updatedAt, mobile/src/lib/types.ts:33-74)_
+  - [ ] Report responses include all fields (id, vehicleId, creator, reason, status, moderator, moderatedAt) _(open: mobile ReportItem lacks vehicleId and moderatedAt, types.ts:96-109)_
+  - [x] List responses include pagination info (total, page, pageSize, totalPages)
 
 - [ ] Error responses follow standard format
-  - [ ] `{ error: "message", details: { field1: ["error1"], field2: ["error2"] } }`
-  - [ ] Form validation errors are extracted from `details` object
+  - [x] `{ error: "message", details: { field1: ["error1"], field2: ["error2"] } }`
+  - [ ] Form validation errors are extracted from `details` object _(open: no mobile code reads ApiError.details; errorMessage in ui.tsx:70 uses message only)_
 
 ### Permission Model Consistency
 
-- [ ] Owner can edit/delete their own vehicle (PATCH/DELETE succeed)
-- [ ] Non-owner cannot edit/delete vehicle (403 Forbidden)
-- [ ] Moderators can edit/delete any vehicle
-- [ ] Admins can edit/delete any vehicle
-- [ ] Only Moderator/Admin can view report queue
-- [ ] Only Moderator/Admin can update report status
-- [ ] Any authenticated user can submit report
-- [ ] Non-authenticated users see 401 on protected routes
+- [x] Owner can edit/delete their own vehicle (PATCH/DELETE succeed)
+- [x] Non-owner cannot edit/delete vehicle (403 Forbidden)
+- [x] Moderators can edit/delete any vehicle
+- [ ] Admins can edit/delete any vehicle _(open: no web integration test covers ADMIN editing or deleting a vehicle)_
+- [x] Only Moderator/Admin can view report queue
+- [x] Only Moderator/Admin can update report status
+- [x] Any authenticated user can submit report
+- [x] Non-authenticated users see 401 on protected routes
 
 ### HTTP Status Codes
 
-- [ ] 200 OK: Successful GET and PATCH
-- [ ] 201 Created: Successful POST
-- [ ] 204 No Content: Successful DELETE
-- [ ] 400 Bad Request: Validation failures show details
-- [ ] 401 Unauthorized: Missing/invalid auth handled (redirect to login)
-- [ ] 403 Forbidden: Permission denied shows user-friendly message
-- [ ] 404 Not Found: Missing resources handled gracefully
-- [ ] 409 Conflict: Duplicate identifier/plate errors show clear message
-- [ ] 500 Internal Server Error: Generic error message to user, logging on backend
+- [x] 200 OK: Successful GET and PATCH
+- [x] 201 Created: Successful POST
+- [x] 204 No Content: Successful DELETE
+- [ ] 400 Bad Request: Validation failures show details _(open: server returns 400 with details, vehicles.integration.test.ts:63,137, but mobile shows only the message)_
+- [x] 401 Unauthorized: Missing/invalid auth handled (redirect to login)
+- [x] 403 Forbidden: Permission denied shows user-friendly message
+- [ ] 404 Not Found: Missing resources handled gracefully _(open: no mobile not-found handling confirmed; only the generic server message is shown)_
+- [x] 409 Conflict: Duplicate identifier/plate errors show clear message
+- [ ] 500 Internal Server Error: Generic error message to user, logging on backend _(open: mobile falls back to "Request failed (500)", api-client.ts:168, not a generic message; backend logging not verified)_
 
 ---
 
