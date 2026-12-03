@@ -68,7 +68,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Moderator sees all reports or filtered by status (PENDING, REVIEWING, RESOLVED, REJECTED)
 - [ ] Each report shows: vehicle info, reporter, reason, current status
 - [ ] Moderator can filter reports by status (PENDING, REVIEWING, RESOLVED, REJECTED)
-- [ ] Moderator can paginate through reports
+- [x] Moderator can paginate through reports (`mobile/src/app/(tabs)/reports.tsx`, `mobile/src/lib/report-queue.ts`)
 - [ ] Moderator can transition report status (PATCH /api/reports/:id)
 - [ ] Status transitions allowed: PENDING → REVIEWING, REVIEWING → RESOLVED, REVIEWING → REJECTED
 - [ ] UI prevents invalid transitions (no PENDING → REJECTED directly)
