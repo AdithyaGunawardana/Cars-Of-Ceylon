@@ -121,6 +121,12 @@ export async function revokeFamily(familyId: string) {
   await prisma.mobileRefreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: new Date() } });
 }
 
+// True when the account was signed out everywhere (password reset or change) after this family started.
+async function familySignedOut(userId: string, familyStartedAt: Date) {
+  const account = await prisma.user.findUnique({ where: { id: userId }, select: { sessionsValidAfter: true } });
+  return Boolean(account?.sessionsValidAfter && familyStartedAt.getTime() < account.sessionsValidAfter.getTime());
+}
+
 export type RefreshResult = { ok: true; pair: TokenPair } | { ok: false; reason: "invalid" | "reuse" };
 
 // Exchanges a refresh token for a new pair. The old token becomes unusable.
@@ -144,9 +150,8 @@ export async function rotateRefreshToken(presented: string): Promise<RefreshResu
     return { ok: false, reason: "reuse" };
   }
 
-  const account = await prisma.user.findUnique({ where: { id: record.userId }, select: { sessionsValidAfter: true } });
-  // A password reset signs out every earlier session, mobile included.
-  if (account?.sessionsValidAfter && record.familyStartedAt.getTime() < account.sessionsValidAfter.getTime()) {
+  // A password reset or change signs out every earlier session, mobile included.
+  if (await familySignedOut(record.userId, record.familyStartedAt)) {
     await revokeFamily(record.familyId);
     return { ok: false, reason: "invalid" };
   }
@@ -169,6 +174,14 @@ export async function rotateRefreshToken(presented: string): Promise<RefreshResu
       expiresAt,
     },
   });
+
+  // A password change can commit between the check above and the create: its sweep revokes only tokens that existed
+  // then, so the new token would survive. Check again now that it exists; if the account was signed out in the
+  // meantime, revoke the family (new token included) and issue nothing.
+  if (await familySignedOut(record.userId, record.familyStartedAt)) {
+    await revokeFamily(record.familyId);
+    return { ok: false, reason: "invalid" };
+  }
   return { ok: true, pair: await buildPair(user, refreshToken, expiresAt) };
 }
 

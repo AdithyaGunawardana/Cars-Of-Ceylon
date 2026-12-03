@@ -143,7 +143,7 @@ describe("email verification (real Postgres)", () => {
     await call(sendVerification, { json: {} });
     expect((await call(sendVerification, { json: {} })).status).toBe(429);
 
-    resetRateLimits();
+    await resetRateLimits();
     await db.user.update({ where: { id: user.id }, data: { emailVerified: new Date() } });
     expect((await call(sendVerification, { json: {} })).status).toBe(409);
   });

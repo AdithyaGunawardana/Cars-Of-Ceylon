@@ -104,8 +104,8 @@ docker compose exec web npm run prisma:seed
 
 - App: <http://localhost:3000>
 - PostgreSQL: localhost:5432
-- MinIO S3 API: <http://localhost:9000>
-- MinIO Console: <http://localhost:9001>
+- S3 API (SeaweedFS): <http://localhost:9000>
+- SeaweedFS file browser: <http://localhost:9001>
 
 ## Local (Non-Docker) Run
 
@@ -130,7 +130,7 @@ For signed photo uploads, also configure in `web/.env`:
 - `UPLOAD_S3_SECRET_ACCESS_KEY`
 - `UPLOAD_S3_PUBLIC_BASE_URL` (optional; defaults to endpoint-based URL)
 
-When using Docker Compose in this repository, these upload variables are pre-wired to the local MinIO service.
+When using Docker Compose in this repository, these upload variables are pre-wired to the local SeaweedFS S3 service (`s3`).
 
 Upload constraints currently enforced server-side:
 
@@ -188,10 +188,10 @@ Web route handlers and API tests should import these directly so mobile can reus
 
 ## Local Infra Quickstart (Windows-friendly)
 
-Run Postgres + MinIO in Docker and the app on the host:
+Run Postgres + S3 storage (SeaweedFS) in Docker and the app on the host:
 
 ```bash
-docker compose up -d db minio minio-init
+docker compose up -d db s3
 cd web
 npx prisma migrate deploy      # NOT `migrate dev --name init` — migrations already exist
 npm run prisma:seed
@@ -202,13 +202,13 @@ If a native PostgreSQL already uses port 5432, create a root `.env` with `DB_POR
 
 ## Testing
 
-From `web/` (Docker `db` + `minio` must be running for the last two):
+From `web/` (Docker `db` + `s3` must be running for the last two):
 
 | Command | What it covers |
 |---|---|
 | `npm run lint` / `npx tsc --noEmit` | Static checks |
 | `npm test` | Unit/contract tests with mocked Prisma (no services needed) |
-| `npm run test:integration` | Route handlers against real Postgres + MinIO (dedicated `cars_of_ceylon_test` DB and bucket, created automatically) |
+| `npm run test:integration` | Route handlers against real Postgres + S3 (SeaweedFS; dedicated `cars_of_ceylon_test` DB and bucket, created automatically) |
 | `npm run test:e2e` | Playwright browser tests against a production build on port 3100 (first run: `npx playwright install chromium`) |
 
 CI (`.github/workflows/web-ci.yml`) runs all of them. Set `INTEGRATION_DATABASE_URL` / `INTEGRATION_S3_ENDPOINT` to point the integration/E2E suites at other services.

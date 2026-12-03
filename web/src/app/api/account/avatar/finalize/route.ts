@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { errorResponse, requireSession } from "@/lib/api-auth";
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   if (previous?.avatarKey && previous.avatarKey !== parsed.data.storageKey) {
     await client
       .send(new DeleteObjectCommand({ Bucket: config.bucket, Key: previous.avatarKey }))
-      .catch((error: unknown) => console.error("Failed to delete old avatar", previous.avatarKey, error));
+      .catch((error: unknown) => logger.error("Failed to delete old avatar", { avatarKey: previous.avatarKey, error }));
   }
 
   return NextResponse.json({ image: await resolveReadUrl(parsed.data.storageKey, image) });
