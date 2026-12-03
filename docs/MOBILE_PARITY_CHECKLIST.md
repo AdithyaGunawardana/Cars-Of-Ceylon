@@ -89,17 +89,17 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 ### Photo Management
 
 - [x] User can upload photos to vehicle (POST /api/vehicles/:id/photos if endpoint exists) _(mobile/src/lib/upload.ts, mobile/src/components/photos-section.tsx)_
-- [ ] Photos are stored in MinIO S3-compatible storage _(server-side; mobile uploads via presigned PUT in upload.ts, needs a running stack to confirm)_
+- [ ] Photos are stored in MinIO S3-compatible storage _(open: web uses S3Client, web/src/lib/storage.ts:1,13; mobile uses presigned PUT in upload.ts; needs a running stack to confirm)_
 - [x] Photo upload shows progress indicator _(mobile/src/lib/upload.ts `xhr.upload.onprogress`; mobile/src/components/photos-section.tsx line 112 shows "Uploading N%")_
 - [x] User can add photo captions _(photos-section.tsx)_
 - [x] User can delete photos they uploaded _(photos-section.tsx `Alert.alert("Delete photo"...)`)_
-- [ ] Photos display with alt-text and captions
+- [ ] Photos display with alt-text and captions _(open: captions shown, photos-section.tsx:136; no alt-text anywhere in the component)_
 
 ### Timeline Events
 
 - [x] User can add timeline events to vehicle (POST /api/vehicles/:id/events if endpoint exists) _(mobile/src/components/timeline-section.tsx)_
-- [ ] Events show type, title, date, description
-- [ ] Events sort chronologically
+- [x] Events show type, title, date, description _(timeline-section.tsx:118-124)_
+- [ ] Events sort chronologically _(open, user decision: API returns newest-first, web/src/lib/vehicle-queries.ts:146-149)_
 - [x] User can edit their events _(timeline-section.tsx)_
 - [x] User can delete their events _(timeline-section.tsx)_
 
@@ -108,16 +108,16 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [x] Search by manufacturer _(mobile/src/lib/vehicle-filters.ts)_
 - [x] Search by model _(mobile/src/lib/vehicle-filters.ts:7,53)_
 - [x] Search by year range _(mobile/src/lib/vehicle-filters.ts)_
-- [ ] Search by license plate (if public) _(open: filters.q is free text (vehicle-filters.ts:5); whether the API matches plate/identifier is unverified)_
-- [ ] Search by unique identifier (if public)
-- [ ] Filters work in combination
+- [x] Search by license plate (if public) _(mobile sends q, vehicle-filters.ts:51; API matches licensePlate, web/src/lib/vehicle-queries.ts:35-39 and the ranked search SQL; q needs 2+ chars)_
+- [x] Search by unique identifier (if public) _(same q path; uniqueIdentifier matched in vehicle-queries.ts:35-39)_
+- [x] Filters work in combination _(web/src/lib/vehicle-queries.ts: q ids are ANDed with the attribute/year/manufacturer where, `scopedWhere`; mobile sends all filters, vehicle-filters.ts:45-60)_
 
 ### Social Features (If applicable)
 
 - [ ] User profile page shows user's vehicles and reports _(open: components/profile-view.tsx:98 lists vehicles but not reports)_
-- [ ] User can follow other users' vehicles (if Follow feature added) _(open: a Following tab exists, (tabs)/feed.tsx; web follow semantics not compared)_
+- [x] User can follow other users' vehicles (if Follow feature added) _(follows users, not vehicles: profile-view.tsx:44-51 followUser/unfollowUser; Following tab (tabs)/feed.tsx)_
 - [ ] User receives notifications for report status updates _(open: no notification code found in mobile/src; needs a user decision)_
-- [ ] User can view full history of their submissions
+- [ ] User can view full history of their submissions _(open: no submission-history screen found; (tabs)/me.tsx not confirmed to list it)_
 
 ---
 
