@@ -101,6 +101,7 @@ Every route file under `web/src/app/api` (verified against the handlers on `deve
 | POST | `/api/account/avatar/upload-url` | Required | 20 / hour / user | `account/avatar/upload-url/route.ts` |
 | POST | `/api/account/avatar/finalize` | Required | none | `account/avatar/finalize/route.ts` |
 | GET | `/api/account/deleted-vehicles` | Required | none | `account/deleted-vehicles/route.ts` |
+| GET | `/api/account/reports` | Required | none | `account/reports/route.ts` |
 | GET | `/api/feed` | Required (401 no/invalid session, 403 suspended) | none | `feed/route.ts` |
 | GET | `/api/users/:id` | Optional | none | `users/[id]/route.ts` |
 | POST, DELETE | `/api/users/:id/follow` | Required | none | `users/[id]/follow/route.ts` |
@@ -456,6 +457,40 @@ Authorization: Required (Moderator | Admin role)
 - `401 Unauthorized`: Not authenticated
 - `403 Forbidden`: User role is not Moderator or Admin
 - `400`: Invalid query parameters
+
+---
+
+### List My Reports
+
+```
+GET /api/account/reports?page=1&pageSize=20&status=PENDING
+Authorization: Required (session cookie or Bearer; 401 signed out, 403 suspended)
+```
+
+The signed-in user's own reports, newest first (`createdAt desc`, `id desc`). Route: `web/src/app/api/account/reports/route.ts`. No rate limit (like the other session-gated GETs).
+
+**Query Parameters** (`listReportsQuerySchema`, same offset pagination as `GET /api/reports` and `GET /api/vehicles`): `page` (default 1), `pageSize` (1-50, default 20), optional `status`. Invalid values return `400`.
+
+**Response (200 OK)** (`ownReportListWireSchema`, strict, `web/src/lib/contracts/response-schemas.ts`):
+
+```json
+{
+  "items": [
+    {
+      "id": "cl...",
+      "vehicleId": "cl...",
+      "vehicle": { "id": "cl...", "manufacturer": "Austin", "model": "A40", "year": 1960 },
+      "reason": "Looks fake to me",
+      "status": "PENDING",
+      "createdAt": "2026-01-02T00:00:00.000Z",
+      "moderatedAt": null
+    }
+  ],
+  "pagination": { "page": 1, "pageSize": 20, "total": 1, "totalPages": 1 }
+}
+```
+
+Privacy rules: the moderator's identity is never returned (only `moderatedAt`). `vehicle` is `null` when the caller can no longer view the vehicle (soft-deleted, hidden by moderation, or private and not theirs); `vehicleId` is always present.
 
 ---
 

@@ -120,6 +120,27 @@ export const reportListWireSchema = z
 
 export const reportResponseWireSchema = z.object({ report: reportWireSchema }).strict();
 
+// GET /api/account/reports: the caller's own reports. No moderator identity; `vehicle` is null when the caller can
+// no longer view the vehicle (deleted/hidden).
+export const ownReportWireSchema = z
+  .object({
+    id: idString,
+    vehicleId: idString,
+    vehicle: z
+      .object({ id: idString, manufacturer: z.string(), model: z.string(), year: z.number().int() })
+      .strict()
+      .nullable(),
+    reason: z.string(),
+    status: z.enum(["PENDING", "REVIEWING", "RESOLVED", "REJECTED"]),
+    createdAt: isoDate,
+    moderatedAt: isoDate.nullable(),
+  })
+  .strict();
+
+export const ownReportListWireSchema = z
+  .object({ items: z.array(ownReportWireSchema), pagination: paginationWireSchema })
+  .strict();
+
 export const profileWireSchema = z
   .object({
     user: z
