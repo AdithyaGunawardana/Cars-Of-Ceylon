@@ -98,7 +98,7 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
   }
 
   if (events.length === 0) {
-    return <p className="text-sm text-[#504442]">No events yet.</p>;
+    return <p className="text-sm text-on-surface-variant">No events yet.</p>;
   }
 
   return (
@@ -109,7 +109,7 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
         const when = event.occurredAt ?? event.createdAt;
 
         return (
-          <li key={event.id} className="rounded-2xl bg-[#f5f4e8] p-4 ring-1 ring-[#d3c3c0]/70">
+          <li key={event.id} className="rounded-2xl bg-surface-low p-4 ring-1 ring-outline-variant/70">
             {isEditing ? (
               <form onSubmit={(e) => handleSave(e, event.id)} className="grid gap-3">
                 <select name="type" defaultValue={event.type} aria-label="Event type" className={inputClass}>
@@ -153,7 +153,7 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
                   className={inputClass}
                 />
                 {error?.id === event.id ? (
-                  <p role="alert" className="rounded-full bg-[#fff0ef] px-3 py-2 text-xs text-[#9e2a2b]">
+                  <p role="alert" className="rounded-full bg-tertiary-surface px-3 py-2 text-xs text-tertiary">
                     {error.message}
                   </p>
                 ) : null}
@@ -178,8 +178,8 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
               <>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-[#271310]">{event.title}</p>
-                    <p className="text-xs text-[#765f5c]">
+                    <p className="text-sm font-semibold text-primary">{event.title}</p>
+                    <p className="text-xs text-muted">
                       {typeLabels[event.type] ?? event.type} •{" "}
                       <time dateTime={when}>{new Date(when).toLocaleString()}</time>
                       {event.occurredAt ? "" : " (date added)"}
@@ -210,11 +210,11 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
                   ) : null}
                 </div>
                 {event.hiddenAt ? (
-                  <p className="mt-2 w-fit rounded-full bg-[#fff7e6] px-3 py-1 text-xs text-[#725a39] ring-1 ring-[#d3c3c0]/70">
+                  <p className="mt-2 w-fit rounded-full bg-warning-surface px-3 py-1 text-xs text-secondary ring-1 ring-outline-variant/70">
                     Hidden from the public
                   </p>
                 ) : null}
-                <p className="mt-2 text-sm text-[#504442]">{event.details ?? "No details provided."}</p>
+                <p className="mt-2 text-sm text-on-surface-variant">{event.details ?? "No details provided."}</p>
                 {canModerate ? (
                   <div className="mt-2">
                     <HideContentControl targetType="EVENT" targetId={event.id} hidden={Boolean(event.hiddenAt)} />
@@ -225,13 +225,13 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
                     href={event.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer nofollow"
-                    className="mt-2 inline-block text-xs font-semibold text-[#725a39] hover:text-[#271310]"
+                    className="mt-2 inline-block text-xs font-semibold text-secondary hover:text-primary"
                   >
                     Source
                   </a>
                 ) : null}
                 {error?.id === event.id ? (
-                  <p role="alert" className="mt-2 text-xs text-[#9e2a2b]">
+                  <p role="alert" className="mt-2 text-xs text-tertiary">
                     {error.message}
                   </p>
                 ) : null}

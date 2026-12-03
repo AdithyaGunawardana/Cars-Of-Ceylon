@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { createReport, deleteVehicle, getVehicle, updateVehicle } from "@/lib/api";
 import { attributeRows } from "@/lib/format";
@@ -7,7 +7,7 @@ import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 import { fieldsFromVehicle } from "@/lib/vehicle-form";
 import type { VehicleDetail } from "@/lib/types";
-import { DangerButton, Notice, SecondaryButton, TabButton, errorMessage } from "@/components/ui";
+import { DangerButton, KeyboardScroll, Notice, SecondaryButton, TabButton, errorMessage } from "@/components/ui";
 import { HideControl } from "@/components/hide-control";
 import { PhotosSection } from "@/components/photos-section";
 import { TimelineSection } from "@/components/timeline-section";
@@ -87,7 +87,7 @@ export default function VehicleDetailScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
       <View style={styles.screenCard}>
         <Text style={styles.kicker}>Vehicle record</Text>
         <Text style={styles.heroTitle}>
@@ -178,6 +178,6 @@ export default function VehicleDetailScreen() {
           <HideControl targetType="VEHICLE" targetId={vehicle.id} hidden={Boolean(vehicle.hiddenAt)} onChanged={refresh} />
         </View>
       ) : null}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
