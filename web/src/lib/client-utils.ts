@@ -1,15 +1,15 @@
 // Small browser-side helpers shared by interactive components.
 
 export const inputClass =
-  "w-full rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]";
+  "w-full rounded-full border border-outline-variant bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted";
 export const textareaClass =
-  "w-full rounded-2xl border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]";
+  "w-full rounded-2xl border border-outline-variant bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted";
 export const primaryButtonClass =
-  "rounded-full bg-[#271310] px-4 py-2 text-sm font-semibold text-[#fbfaee] hover:bg-[#3e2723] disabled:opacity-60";
+  "rounded-full bg-primary px-4 py-2 text-sm font-semibold text-surface hover:bg-primary-container disabled:opacity-60";
 export const secondaryButtonClass =
-  "rounded-full border border-[#d3c3c0] px-4 py-2 text-sm font-semibold text-[#271310] hover:bg-[#f5f4e8] disabled:opacity-60";
+  "rounded-full border border-outline-variant px-4 py-2 text-sm font-semibold text-primary hover:bg-surface-low disabled:opacity-60";
 export const dangerButtonClass =
-  "rounded-full border border-[#9e2a2b]/40 px-4 py-2 text-sm font-semibold text-[#9e2a2b] hover:bg-[#fff0ef] disabled:opacity-60";
+  "rounded-full border border-tertiary/40 px-4 py-2 text-sm font-semibold text-tertiary hover:bg-tertiary-surface disabled:opacity-60";
 
 export const EVENT_TYPE_OPTIONS = [
   { value: "NOTE", label: "Note" },
