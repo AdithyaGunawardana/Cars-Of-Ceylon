@@ -168,7 +168,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Visual Consistency
 
-- [ ] Color scheme matches web (dark theme: zinc/neutral tones) _(not matched: mobile/src/lib/theme.ts uses the cream/brown palette, which mirrors the current web theme after the P3 retheme; zinc is obsolete, update this item)_
+- [ ] Color scheme matches web (dark theme: zinc/neutral tones) _(wording outdated, left unticked as a design decision; not matched: mobile/src/lib/theme.ts uses the cream/brown palette, which mirrors the current web theme after the P3 retheme; zinc is obsolete, update this item)_
 - [ ] Button styles match web (emerald for success, red for danger)
 - [ ] Form inputs match web styling (border-zinc-700, bg-zinc-950)
 - [ ] Typography hierarchy matches web (headings, body, labels)
@@ -176,32 +176,32 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Interaction Patterns
 
-- [ ] Forms validate on blur/submit (match web behavior)
-- [ ] Buttons show loading state while API call in progress
-- [ ] Error messages appear inline on forms
-- [ ] Success messages appear as toast or modal
+- [ ] Forms validate on blur/submit (match web behavior) _(not re-verified in this pass; no onBlur handlers found in mobile/src, submit validation unconfirmed)_
+- [x] Buttons show loading state while API call in progress _(mobile/src/components/vehicle-form.tsx:80 "Saving..." + disabled; mobile/src/app/(tabs)/feed.tsx:92 "Loading...")_
+- [x] Error messages appear inline on forms _(mobile/src/components/ui.tsx:66 `Message` error tone; profile-view.tsx:64, reports.tsx:91)_
+- [ ] Success messages appear as toast or modal _(not met: success shown as inline text via ui.tsx:66, no toast/modal)_
 - [x] Confirmation dialogs used for destructive actions (delete) _(vehicles/[id].tsx, photos-section.tsx, timeline-section.tsx use `Alert.alert`)_
 - [ ] Delete confirmation requires typing "DELETE" _(not done on mobile, see above)_
 
 ### Accessibility
 
-- [ ] Form labels are associated with inputs
+- [ ] Form labels are associated with inputs _(only vehicle-form.tsx:47 has accessibilityLabel; full coverage depends on fix/mobile-a11y-labels, not ticked)_
 - [ ] Button text is descriptive (not just "OK" or "Cancel")
 - [ ] Color is not sole indicator of status (use text/icons too)
-- [ ] Touch targets are large enough (min 44x44 points)
-- [ ] Images have alt-text
-- [ ] Text has sufficient contrast
+- [ ] Touch targets are large enough (min 44x44 points) _(needs device check)_
+- [ ] Images have alt-text _(no accessibilityLabel on Image in mobile/src; depends on fix/mobile-a11y-labels, not ticked)_
+- [ ] Text has sufficient contrast _(tied to palette, user's redesign; left open)_
 
 ---
 
 ## Performance Targets
 
-- [ ] Initial app load: < 3 seconds
-- [ ] Vehicle list page: < 1 second after pagination
-- [ ] Vehicle detail page with timeline/photos: < 2 seconds
+- [ ] Initial app load: < 3 seconds _(needs device measurement)_
+- [ ] Vehicle list page: < 1 second after pagination _(needs device measurement)_
+- [ ] Vehicle detail page with timeline/photos: < 2 seconds _(needs device measurement)_
 - [ ] API request timeout: 30 seconds (configurable) _(implemented as a fixed 20 s `REQUEST_TIMEOUT_MS` in mobile/src/lib/api-client.ts `fetchWithTimeout`; differs from 30 s and is not configurable, decide whether to change the item or the code)_
-- [ ] Images are cached and reused (avoid re-fetching)
-- [ ] Pagination implemented (not infinite scroll for v1)
+- [ ] Images are cached and reused (avoid re-fetching) _(unverified: plain RN `Image` with no cache policy, e.g. feed.tsx:76, photos-section.tsx:124; needs device check)_
+- [x] Pagination implemented (not infinite scroll for v1) _(mobile/src/app/(tabs)/index.tsx:160-165 Prev/Next; feed.tsx:92 explicit Load more button; moderation/log.tsx:67-72)_
 
 ---
 
