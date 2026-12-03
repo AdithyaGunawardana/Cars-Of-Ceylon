@@ -209,7 +209,7 @@ export function PhotoUploadForm({ vehicleId, canContribute, isSignedIn }: Props)
       </label>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         Caption (optional)
-        <input name="caption" disabled={active} maxLength={500} placeholder="Caption" className={inputClass} />
+        <input name="caption" disabled={active} maxLength={500} aria-label="Caption" placeholder="Caption" className={inputClass} />
       </label>
 
       <div aria-live="polite" className="grid gap-2">

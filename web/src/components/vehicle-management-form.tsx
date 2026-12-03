@@ -116,16 +116,16 @@ export function VehicleManagementForm({ vehicleId, initialValues }: Props) {
       <p className="mt-1 text-sm text-on-surface-variant">Edit vehicle metadata or remove this entry.</p>
 
       <form onSubmit={handleSave} className="mt-4 grid gap-3">
-        <input name="uniqueIdentifier" required defaultValue={initialValues.uniqueIdentifier} placeholder="Unique Identifier" className={inputClass} />
-        <input name="licensePlate" defaultValue={initialValues.licensePlate ?? ""} placeholder="License Plate" className={inputClass} />
-        <input name="manufacturer" required defaultValue={initialValues.manufacturer} placeholder="Manufacturer" className={inputClass} />
-        <input name="model" required defaultValue={initialValues.model} placeholder="Model" className={inputClass} />
-        <input name="year" type="number" required min={1886} max={2100} defaultValue={initialValues.year} placeholder="Year" className={inputClass} />
+        <input name="uniqueIdentifier" required defaultValue={initialValues.uniqueIdentifier} aria-label="Unique Identifier" placeholder="Unique Identifier" className={inputClass} />
+        <input name="licensePlate" defaultValue={initialValues.licensePlate ?? ""} aria-label="License Plate" placeholder="License Plate" className={inputClass} />
+        <input name="manufacturer" required defaultValue={initialValues.manufacturer} aria-label="Manufacturer" placeholder="Manufacturer" className={inputClass} />
+        <input name="model" required defaultValue={initialValues.model} aria-label="Model" placeholder="Model" className={inputClass} />
+        <input name="year" type="number" required min={1886} max={2100} defaultValue={initialValues.year} aria-label="Year" placeholder="Year" className={inputClass} />
         <select name="visibility" defaultValue={initialValues.visibility} aria-label="Visibility" className={inputClass}>
           <option value="PUBLIC">PUBLIC</option>
           <option value="PRIVATE">PRIVATE</option>
         </select>
-        <textarea name="description" rows={4} defaultValue={initialValues.description ?? ""} placeholder="Vehicle description" className={textareaClass} />
+        <textarea name="description" rows={4} defaultValue={initialValues.description ?? ""} aria-label="Vehicle description" placeholder="Vehicle description" className={textareaClass} />
         <VehicleAttributeFields values={initialValues.attributes} />
 
         {saveError ? <p role="alert" className="text-sm text-tertiary">{saveError}</p> : null}
@@ -157,7 +157,7 @@ export function VehicleManagementForm({ vehicleId, initialValues }: Props) {
               type="text"
               value={deleteConfirmation}
               onChange={(e) => setDeleteConfirmation(e.target.value)}
-              placeholder="Type DELETE"
+              aria-label="Type DELETE" placeholder="Type DELETE"
               className={`${inputClass} mt-2`}
             />
             <div className="mt-3 flex flex-wrap gap-2">

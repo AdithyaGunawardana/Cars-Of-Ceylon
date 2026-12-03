@@ -49,6 +49,7 @@ function ReasonAction({ label, submitLabel, requireReason, onSubmit }: ReasonFor
         required={requireReason}
         minLength={requireReason ? 3 : undefined}
         maxLength={1000}
+        aria-label={requireReason ? "Reason (recorded in the audit log)" : "Reason (optional)"}
         placeholder={requireReason ? "Reason (recorded in the audit log)" : "Reason (optional)"}
         className={inputClass}
       />

@@ -57,7 +57,7 @@ export function VehicleReportForm({ vehicleId, isSignedIn }: Props) {
       <p className="text-xs text-muted">Use this when timeline, ownership claims, or photos look inaccurate.</p>
       <textarea
         name="reason"
-        placeholder="Explain the issue (minimum 5 characters)"
+        aria-label="Explain the issue (minimum 5 characters)" placeholder="Explain the issue (minimum 5 characters)"
         required
         minLength={5}
         maxLength={2000}

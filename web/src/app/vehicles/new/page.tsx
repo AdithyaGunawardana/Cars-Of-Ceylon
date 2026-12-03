@@ -125,12 +125,12 @@ export default async function NewVehiclePage({
       ) : null}
 
       <form action={createVehicle} className="grid gap-3 rounded-[1.5rem] bg-white p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
-        <input name="uniqueIdentifier" placeholder="Unique Identifier (required)" required className={inputClass} />
-        <input name="licensePlate" placeholder="License Plate" className={inputClass} />
-        <input name="manufacturer" placeholder="Manufacturer" required className={inputClass} />
-        <input name="model" placeholder="Model" required className={inputClass} />
-        <input name="year" placeholder="Year" type="number" required min={1886} max={2100} className={inputClass} />
-        <textarea name="description" placeholder="Vehicle description/history" rows={5} className={textareaClass} />
+        <input name="uniqueIdentifier" aria-label="Unique Identifier (required)" placeholder="Unique Identifier (required)" required className={inputClass} />
+        <input name="licensePlate" aria-label="License Plate" placeholder="License Plate" className={inputClass} />
+        <input name="manufacturer" aria-label="Manufacturer" placeholder="Manufacturer" required className={inputClass} />
+        <input name="model" aria-label="Model" placeholder="Model" required className={inputClass} />
+        <input name="year" aria-label="Year" placeholder="Year" type="number" required min={1886} max={2100} className={inputClass} />
+        <textarea name="description" aria-label="Vehicle description/history" placeholder="Vehicle description/history" rows={5} className={textareaClass} />
         <VehicleAttributeFields />
         <div className="flex gap-3 pt-2">
           <button type="submit" className={primaryButtonClass}>

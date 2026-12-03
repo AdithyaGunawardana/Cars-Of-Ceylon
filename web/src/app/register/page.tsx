@@ -47,7 +47,7 @@ export default function RegisterPage() {
         <p className="mt-2 text-sm text-on-surface-variant">Register to contribute vehicle history and photo records.</p>
 
         {error ? (
-          <p className="mt-4 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">{error}</p>
+          <p id="form-error" role="alert" className="mt-4 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">{error}</p>
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-5 grid gap-3">
@@ -55,14 +55,18 @@ export default function RegisterPage() {
             name="name"
             required
             minLength={2}
-            placeholder="Name"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
+            aria-label="Name" placeholder="Name"
             className="rounded-full border border-outline-variant bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted"
           />
           <input
             name="email"
             type="email"
             required
-            placeholder="Email"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
+            aria-label="Email" placeholder="Email"
             className="rounded-full border border-outline-variant bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted"
           />
           <input
@@ -70,7 +74,9 @@ export default function RegisterPage() {
             type="password"
             required
             minLength={8}
-            placeholder="Password (min 8 chars)"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
+            aria-label="Password (min 8 chars)" placeholder="Password (min 8 chars)"
             className="rounded-full border border-outline-variant bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted"
           />
           <button

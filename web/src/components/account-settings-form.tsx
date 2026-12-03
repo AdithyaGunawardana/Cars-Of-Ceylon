@@ -202,8 +202,8 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
       <form onSubmit={changePassword} className="grid gap-3 rounded-[1.5rem] bg-white p-6 ring-1 ring-outline-variant/70">
         <h2 className="font-serif text-xl text-primary">Change password</h2>
         <NoticeBox notice={passwordNotice} />
-        <input name="currentPassword" type="password" required autoComplete="current-password" placeholder="Current password" className={inputClass} />
-        <input name="newPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="New password (min 8 chars)" className={inputClass} />
+        <input name="currentPassword" type="password" required autoComplete="current-password" aria-label="Current password" placeholder="Current password" className={inputClass} />
+        <input name="newPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label="New password (min 8 chars)" placeholder="New password (min 8 chars)" className={inputClass} />
         <button type="submit" disabled={savingPassword} className={`${primaryButtonClass} justify-self-start`}>
           {savingPassword ? "Updating..." : "Update password"}
         </button>

@@ -32,7 +32,7 @@ export function VehicleAttributeFields({ values = {} }: { values?: VehicleAttrib
       <legend className="px-2 text-xs uppercase tracking-[0.2em] text-secondary">Specifications (optional)</legend>
       <label className="grid gap-1 text-sm text-on-surface-variant">
         {ATTRIBUTE_LABELS.color}
-        <input name="attr_color" maxLength={40} defaultValue={values.color ?? ""} placeholder="e.g. Pearl white" className={inputClass} />
+        <input name="attr_color" maxLength={40} defaultValue={values.color ?? ""} aria-label="e.g. Pearl white" placeholder="e.g. Pearl white" className={inputClass} />
       </label>
       <SelectField name="fuelType" label={ATTRIBUTE_LABELS.fuelType} options={FUEL_TYPES} value={values.fuelType} />
       <SelectField name="transmission" label={ATTRIBUTE_LABELS.transmission} options={TRANSMISSIONS} value={values.transmission} />
