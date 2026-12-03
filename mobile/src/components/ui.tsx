@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewProps, Text, View } from "react-native";
+import { describeApiError } from "@/lib/errors";
 import { labelForOption } from "@/lib/format";
 import { palette, styles } from "@/lib/theme";
 
@@ -69,5 +70,16 @@ export function Notice({ text, tone = "info" }: { text: string | null; tone?: "i
 }
 
 export function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
+  return describeApiError(error, fallback);
+}
+
+// Scrolling form container that lifts its content above the on-screen keyboard.
+export function KeyboardScroll({ children, ...props }: ScrollViewProps) {
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets {...props}>
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
 }

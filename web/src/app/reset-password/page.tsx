@@ -36,24 +36,24 @@ function ResetPasswordContent() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-6 py-12">
-      <div className="rounded-[1.75rem] bg-white p-8 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
-        <p className="text-xs uppercase tracking-[0.28em] text-[#725a39]">Account recovery</p>
-        <h1 className="mt-2 font-serif text-3xl text-[#271310]">Choose a new password</h1>
+      <div className="rounded-[1.75rem] bg-white p-8 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+        <p className="text-xs uppercase tracking-[0.28em] text-secondary">Account recovery</p>
+        <h1 className="mt-2 font-serif text-3xl text-primary">Choose a new password</h1>
 
         {done ? (
           <>
-            <p role="status" className="mt-4 rounded-2xl bg-[#f0f7ee] px-4 py-3 text-sm text-[#2f5d2a]">
+            <p role="status" className="mt-4 rounded-2xl bg-success-surface px-4 py-3 text-sm text-success">
               Your password has been updated. Other devices have been signed out.
             </p>
             <Link href="/login" className={`${primaryButtonClass} mt-4 inline-block`}>Sign in</Link>
           </>
         ) : !token ? (
-          <p role="alert" className="mt-4 text-sm text-[#9e2a2b]">
+          <p role="alert" className="mt-4 text-sm text-tertiary">
             This link is missing its token. <Link href="/forgot-password" className="font-semibold underline">Request a new one</Link>.
           </p>
         ) : (
           <>
-            {error ? <p role="alert" className="mt-4 rounded-full bg-[#fff0ef] px-3 py-2 text-sm text-[#9e2a2b]">{error}</p> : null}
+            {error ? <p role="alert" className="mt-4 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary">{error}</p> : null}
             <form onSubmit={handleSubmit} className="mt-5 grid gap-3">
               <input name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="New password (min 8 chars)" className={inputClass} />
               <input name="confirm" type="password" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="Repeat new password" className={inputClass} />
@@ -70,7 +70,7 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-md px-6 py-10 text-sm text-[#504442]">Loading...</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-md px-6 py-10 text-sm text-on-surface-variant">Loading...</main>}>
       <ResetPasswordContent />
     </Suspense>
   );

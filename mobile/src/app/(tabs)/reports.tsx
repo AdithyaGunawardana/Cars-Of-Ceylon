@@ -4,8 +4,9 @@ import { useRouter } from "expo-router";
 import { createReport, listReports, updateReportStatus } from "@/lib/api";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
-import { TabButton, errorMessage } from "@/components/ui";
-import type { ReportItem } from "@/lib/types";
+import { SecondaryButton, TabButton, errorMessage } from "@/components/ui";
+import { REPORT_PAGE_SIZE, canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState } from "@/lib/report-queue";
+import type { Pagination, ReportItem } from "@/lib/types";
 
 export default function ReportsScreen() {
   const router = useRouter();
@@ -14,7 +15,10 @@ export default function ReportsScreen() {
   const [reason, setReason] = useState("");
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [reports, setReports] = useState<ReportItem[]>([]);
-  const [status, setStatus] = useState<string>("");
+  const [queue, setQueue] = useState(initialQueueState);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const { status, page } = queue;
   // Role comes from the web session (UI hint only; the API re-checks permissions on every call).
   const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
   // Only moderators load the queue, so everyone else starts out "not loading" (no state change needed in the effect).
@@ -29,8 +33,13 @@ export default function ReportsScreen() {
       try {
         setLoading(true);
         setQueueMessage(null);
-        const payload = await listReports({ status: status || undefined, page: 1, pageSize: 10 });
-        if (active) setReports(payload.items);
+        const payload = await listReports({ status: status || undefined, page, pageSize: REPORT_PAGE_SIZE });
+        if (!active) return;
+        setReports(payload.items);
+        setPagination(payload.pagination);
+        // The last page may vanish after a status update; step back to the new last page.
+        const clamped = clampPage(page, payload.pagination.totalPages);
+        if (clamped !== page) setQueue((q) => ({ ...q, page: clamped }));
       } catch (err) {
         if (active) setQueueMessage(errorMessage(err, "Failed to load report queue."));
       } finally {
@@ -42,7 +51,7 @@ export default function ReportsScreen() {
     return () => {
       active = false;
     };
-  }, [status, isModerator]);
+  }, [status, page, reloadKey, isModerator]);
 
   async function submitReport() {
     if (!vehicleId.trim() || reason.trim().length < 5) {
@@ -62,8 +71,7 @@ export default function ReportsScreen() {
   async function updateStatus(reportId: string, nextStatus: "REVIEWING" | "RESOLVED" | "REJECTED") {
     try {
       await updateReportStatus(reportId, nextStatus);
-      const payload = await listReports({ status: status || undefined, page: 1, pageSize: 10 });
-      setReports(payload.items);
+      setReloadKey((k) => k + 1);
     } catch (err) {
       setQueueMessage(errorMessage(err, "Failed to update report."));
     }
@@ -83,9 +91,9 @@ export default function ReportsScreen() {
         <View style={styles.screenCard}>
           <Text style={styles.sectionTitle}>Moderator Queue</Text>
           <View style={styles.modeRow}>
-            <TabButton active={!status} label="All" onPress={() => setStatus("")} />
-            <TabButton active={status === "PENDING"} label="Pending" onPress={() => setStatus("PENDING")} />
-            <TabButton active={status === "REVIEWING"} label="Reviewing" onPress={() => setStatus("REVIEWING")} />
+            <TabButton active={!status} label="All" onPress={() => setQueue((q) => changeStatus(q, ""))} />
+            <TabButton active={status === "PENDING"} label="Pending" onPress={() => setQueue((q) => changeStatus(q, "PENDING"))} />
+            <TabButton active={status === "REVIEWING"} label="Reviewing" onPress={() => setQueue((q) => changeStatus(q, "REVIEWING"))} />
           </View>
           {loading ? <ActivityIndicator color={palette.primary} /> : null}
           {queueMessage ? <Text style={styles.errorText}>{queueMessage}</Text> : null}
@@ -111,6 +119,13 @@ export default function ReportsScreen() {
               </View>
             </View>
           ))}
+          {pagination ? (
+            <View style={styles.paginationRow}>
+              <SecondaryButton label="Prev" onPress={() => setQueue((q) => goToPage(q, q.page - 1, pagination.totalPages))} disabled={loading || !canGoPrev(pagination.page)} />
+              <Text style={styles.sectionMeta}>Page {pagination.page} of {pagination.totalPages || 1}</Text>
+              <SecondaryButton label="Next" onPress={() => setQueue((q) => goToPage(q, q.page + 1, pagination.totalPages))} disabled={loading || !canGoNext(pagination.page, pagination.totalPages)} />
+            </View>
+          ) : null}
         </View>
       ) : null}
     </ScrollView>
