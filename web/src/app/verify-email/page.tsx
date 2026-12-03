@@ -42,8 +42,8 @@ function VerifyEmailContent() {
           <p role="alert" className="mt-4 text-sm text-tertiary">This link is missing its token. Request a new one from your account settings.</p>
         ) : (
           <>
-            {error ? <p role="alert" className="mt-4 text-sm text-tertiary">{error}</p> : null}
-            <button type="button" onClick={confirm} disabled={state === "working"} className={`${primaryButtonClass} mt-5`}>
+            {error ? <p id="form-error" role="alert" className="mt-4 text-sm text-tertiary">{error}</p> : null}
+            <button type="button" onClick={confirm} disabled={state === "working"} aria-describedby={error ? "form-error" : undefined} className={`${primaryButtonClass} mt-5`}>
               {state === "working" ? "Confirming..." : "Confirm email address"}
             </button>
           </>

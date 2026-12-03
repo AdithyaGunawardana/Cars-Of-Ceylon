@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useId, useState } from "react";
 import { dangerButtonClass, inputClass, readApiError, secondaryButtonClass } from "@/lib/client-utils";
 
 // Small moderator-only controls. Each action needs a written reason, which is stored in the audit log.
@@ -18,6 +18,7 @@ function ReasonAction({ label, submitLabel, requireReason, onSubmit }: ReasonFor
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,10 +51,10 @@ function ReasonAction({ label, submitLabel, requireReason, onSubmit }: ReasonFor
         minLength={requireReason ? 3 : undefined}
         maxLength={1000}
         aria-label={requireReason ? "Reason (recorded in the audit log)" : "Reason (optional)"}
-        placeholder={requireReason ? "Reason (recorded in the audit log)" : "Reason (optional)"}
+        placeholder={requireReason ? "Reason (recorded in the audit log)" : "Reason (optional)"} aria-describedby={error ? errorId : undefined} aria-invalid={error ? true : undefined}
         className={inputClass}
       />
-      {error ? <p role="alert" className="text-sm text-tertiary">{error}</p> : null}
+      {error ? <p id={errorId} role="alert" className="text-sm text-tertiary">{error}</p> : null}
       <div className="flex gap-2">
         <button type="submit" disabled={busy} className={dangerButtonClass}>
           {busy ? "Working..." : submitLabel}
@@ -114,6 +115,7 @@ export function RestoreVehicleButton({ vehicleId }: { vehicleId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorId = useId();
 
   async function restore() {
     setBusy(true);
@@ -129,10 +131,10 @@ export function RestoreVehicleButton({ vehicleId }: { vehicleId: string }) {
 
   return (
     <div className="grid gap-1">
-      <button type="button" onClick={restore} disabled={busy} className={secondaryButtonClass}>
+      <button type="button" onClick={restore} disabled={busy} aria-describedby={error ? errorId : undefined} className={secondaryButtonClass}>
         {busy ? "Restoring..." : "Restore vehicle"}
       </button>
-      {error ? <p role="alert" className="text-sm text-tertiary">{error}</p> : null}
+      {error ? <p id={errorId} role="alert" className="text-sm text-tertiary">{error}</p> : null}
     </div>
   );
 }
