@@ -4,6 +4,7 @@ import {
   RATE_LIMIT_BREAKER_FAILURE_THRESHOLD,
   createRateLimitStore,
   getClientIp,
+  getRateLimitBreakerStatus,
   getRateLimitStore,
   rateLimit,
   resetRateLimits,
@@ -226,5 +227,16 @@ describe("circuit breaker around a shared store", () => {
     for (let i = 0; i < RATE_LIMIT_BREAKER_FAILURE_THRESHOLD * 2; i += 1) await rateLimit("m", 1000, 1000);
     expect((await rateLimit("m", 1000, 1000)).allowed).toBe(true);
     expect(vi.mocked(console.error)).not.toHaveBeenCalled();
+  });
+  it("reports the breaker status read-only: memory has none, shared store is closed then open", async () => {
+    setRateLimitStore(null);
+    expect(getRateLimitBreakerStatus()).toEqual({ store: "memory", breaker: null });
+
+    failingStore();
+    expect(getRateLimitBreakerStatus()).toEqual({ store: "custom", breaker: "closed" });
+    for (let i = 0; i < RATE_LIMIT_BREAKER_FAILURE_THRESHOLD; i += 1) await rateLimit("k", 100, 1000);
+    expect(getRateLimitBreakerStatus()).toEqual({ store: "custom", breaker: "open" });
+    vi.advanceTimersByTime(RATE_LIMIT_BREAKER_COOLDOWN_MS);
+    expect(getRateLimitBreakerStatus()).toEqual({ store: "custom", breaker: "half-open" });
   });
 });

@@ -4,7 +4,7 @@
 //   memory   (default) per-process counters; state is not shared between server instances.
 //   postgres counters in the app's Postgres database, shared by every instance.
 // To add another backend (for example Redis), implement RateLimitStore and add a case to `createRateLimitStore`.
-import { CircuitBreaker } from "@/lib/circuit-breaker";
+import { CircuitBreaker, type CircuitState } from "@/lib/circuit-breaker";
 import { logger } from "@/lib/logger";
 import { PostgresRateLimitStore } from "@/lib/rate-limit-postgres-store";
 import { MemoryRateLimitStore, type RateLimitHit, type RateLimitStore } from "@/lib/rate-limit-store";
@@ -71,6 +71,24 @@ export function getRateLimitStore(): RateLimitStore {
 // Replace the store (tests, or custom wiring). Pass null to go back to the env-selected store.
 export function setRateLimitStore(store: RateLimitStore | null) {
   override = store;
+}
+
+export type RateLimitBreakerStatus = {
+  store: RateLimitStoreName | "custom";
+  // null for the memory store, which is never wrapped by a breaker.
+  breaker: CircuitState | null;
+};
+
+// Read-only view for health checks. Never throws, creates no breaker and exposes no errors or connection details.
+export function getRateLimitBreakerStatus(): RateLimitBreakerStatus {
+  try {
+    const store = getRateLimitStore();
+    const name: RateLimitBreakerStatus["store"] = override ? "custom" : (active?.name ?? "custom");
+    if (store === memoryStore) return { store: override ? "custom" : "memory", breaker: null };
+    return { store: name, breaker: breakers.get(store)?.state ?? "closed" };
+  } catch {
+    return { store: "custom", breaker: null };
+  }
 }
 
 export async function rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {

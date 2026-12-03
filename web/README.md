@@ -272,6 +272,10 @@ After `RATE_LIMIT_BREAKER_FAILURE_THRESHOLD` (5) consecutive failures the store 
 and memory counters are used; then a single probe request tries the store again (success closes the breaker, failure re-opens it).
 Opening and recovery are each logged once. Both constants live in `src/lib/rate-limit.ts`; the memory store is never wrapped.
 
+`GET /api/health` reports the store and breaker state: `rateLimit: { store: "memory" | "postgres" | "custom", breaker: "closed" | "open" | "half-open" | null, degraded: boolean }`
+(`breaker` is `null` for the memory store; `degraded` is true only while the breaker is open). An open breaker never changes the HTTP status
+(still 200 while the database answers, 503 only when it does not); no errors, URLs or secrets are included.
+
 Expired rows are deleted while serving requests (at most once a minute per instance) and by `npm run storage:cleanup -- --apply`.
 Unknown values are rejected at the first rate-limited request. To add another backend such as Redis, implement `RateLimitStore`
 (`src/lib/rate-limit-store.ts`) and add it to `createRateLimitStore` in `src/lib/rate-limit.ts`.
