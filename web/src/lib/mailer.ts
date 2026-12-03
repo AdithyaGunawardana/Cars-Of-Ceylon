@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import nodemailer from "nodemailer";
 
 // Outbound email behind one function. Transport is chosen by environment:
@@ -38,7 +39,7 @@ export async function sendMail(message: MailMessage) {
 
   // Never print message bodies in production: they contain single-use account links.
   if (process.env.NODE_ENV === "production") {
-    console.error("Email not sent: configure SMTP_URL (and MAIL_FROM) to deliver account emails.");
+    logger.error("Email not sent: configure SMTP_URL (and MAIL_FROM) to deliver account emails.");
     return;
   }
   console.log(`\n--- email to ${message.to} ---\n${message.subject}\n\n${message.text}\n---`);

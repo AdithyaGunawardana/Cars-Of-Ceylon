@@ -249,6 +249,16 @@ Expired rows are deleted while serving requests (at most once a minute per insta
 Unknown values are rejected at the first rate-limited request. To add another backend such as Redis, implement `RateLimitStore`
 (`src/lib/rate-limit-store.ts`) and add it to `createRateLimitStore` in `src/lib/rate-limit.ts`.
 
+## Logging and Error Reporting
+
+Server code logs through `src/lib/logger.ts` (no dependencies): one JSON object per line with `level`, `time`, `msg` and `context`;
+pretty-printed when `NODE_ENV=development`. Values under sensitive keys (password, token, cookie, authorization, secret, email, session...)
+are redacted automatically, but still avoid passing them.
+
+- `LOG_LEVEL` = `debug` | `info` | `warn` | `error` | `silent` (default `info`).
+- Unhandled server errors reach `onRequestError` in `src/instrumentation.ts`, which calls `reportError(error, context)`.
+- `reportError` in `src/lib/logger.ts` is the seam for an error-tracking service: today it only logs; forward to the chosen service at the marked TODO.
+
 ## API Smoke Check
 
 With the app stack running, execute:
