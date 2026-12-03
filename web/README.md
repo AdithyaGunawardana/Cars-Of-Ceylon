@@ -268,7 +268,7 @@ Rate limits (login, register, password reset, reports, uploads, mobile refresh) 
   Run `npx prisma migrate deploy` first. If the database errors, requests fall back to per-instance memory counters instead of failing.
 
 Expired rows are deleted while serving requests (at most once a minute per instance) and by `npm run storage:cleanup -- --apply`.
-Unknown values are rejected at the first rate-limited request. To add another backend such as Redis, implement `RateLimitStore`
+Unknown values are rejected at server start (`register` in `src/instrumentation.ts`), so a typo fails fast instead of on the first rate-limited request. To add another backend such as Redis, implement `RateLimitStore`
 (`src/lib/rate-limit-store.ts`) and add it to `createRateLimitStore` in `src/lib/rate-limit.ts`.
 
 ## Logging and Error Reporting
