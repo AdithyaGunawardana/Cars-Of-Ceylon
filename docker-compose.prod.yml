@@ -1,0 +1,66 @@
+# Production stack for a single VPS (host-neutral). Not for local development: see docker-compose.yml for that.
+#   cp .env.production.example .env.production   (then fill in real values)
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+# Photos live in an external S3-compatible bucket (S3 / R2), so there is no object-storage container here.
+# The web port is bound to loopback only; put a TLS reverse proxy in front (see docs/DEPLOY_VPS.md).
+name: cars-of-ceylon-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      target: prod
+    image: cars-of-ceylon-web:prod
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
+      AUTH_URL: ${AUTH_URL:?set AUTH_URL}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      AUTH_APPLE_ID: ${AUTH_APPLE_ID:-}
+      AUTH_APPLE_SECRET: ${AUTH_APPLE_SECRET:-}
+      UPLOAD_S3_ENDPOINT: ${UPLOAD_S3_ENDPOINT:-}
+      UPLOAD_S3_REGION: ${UPLOAD_S3_REGION:?set UPLOAD_S3_REGION}
+      UPLOAD_S3_BUCKET: ${UPLOAD_S3_BUCKET:?set UPLOAD_S3_BUCKET}
+      UPLOAD_S3_ACCESS_KEY_ID: ${UPLOAD_S3_ACCESS_KEY_ID:?set UPLOAD_S3_ACCESS_KEY_ID}
+      UPLOAD_S3_SECRET_ACCESS_KEY: ${UPLOAD_S3_SECRET_ACCESS_KEY:?set UPLOAD_S3_SECRET_ACCESS_KEY}
+      UPLOAD_S3_PUBLIC_BASE_URL: ${UPLOAD_S3_PUBLIC_BASE_URL:?set UPLOAD_S3_PUBLIC_BASE_URL}
+      UPLOAD_S3_READ_MODE: ${UPLOAD_S3_READ_MODE:-public}
+      RATE_LIMIT_STORE: ${RATE_LIMIT_STORE:-memory}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      UPLOAD_CORS_ORIGINS: ${UPLOAD_CORS_ORIGINS:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    # The image already defines a HEALTHCHECK (GET /api/health); repeated here so the stack does not depend on it.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  pg_data:
