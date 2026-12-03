@@ -49,6 +49,8 @@ export async function POST(request: Request) {
   const fromApp = /^Bearer\s/i.test(request.headers.get("authorization") ?? "");
   if (fromApp) {
     const session = await issueSession(auth.userId);
+    // issueSession returns null when the account is banned: do not answer ok with no session.
+    if (!session) return errorResponse("Account suspended", 403);
     return NextResponse.json({ ok: true, email: account.email, session });
   }
   return NextResponse.json({ ok: true, email: account.email });
