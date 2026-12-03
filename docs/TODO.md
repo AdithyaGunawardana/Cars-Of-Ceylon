@@ -61,7 +61,7 @@ Still to do against real services (cannot be done without accounts, a domain and
 Design notes and known limits:
 - `loading.tsx` exists only for the vehicle list (route group `vehicles/(list)`). A `loading.tsx` above a page that can call `notFound()` makes Next stream a 200 first, which turns missing or hidden vehicles into soft 404s.
 - Email verification does not gate any feature yet (existing accounts are unverified); the account page shows a notice and a resend button.
-- Changing your password while signed in does not sign out your other sessions (a password *reset* does).
+- Changing your password while signed in signs out your other web sessions and revokes every mobile refresh-token family, like a password reset; the caller keeps working (the browser re-signs in with the new password, the app is handed a fresh token pair). Sessions started in the same second as the change are not signed out.
 - A soft-deleted vehicle keeps its unique identifier and plate until purged, so re-adding the same plate gives 409 for up to 30 days.
 - Full-text search is backed by GIN indexes (tsvector expressions plus `pg_trgm` for ILIKE, migration `search_gin_indexes`); on 50k vehicles / 100k events a rare-term search dropped from ~1.2 s (seq scan) to ~14 ms. Matching is now per field group (vehicle fields or a single event), so a multi-word query whose words sit in different events or split between vehicle and events no longer matches. Common terms that match most rows still scan; add a materialized document/cap if that becomes a problem.
 

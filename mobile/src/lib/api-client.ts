@@ -68,6 +68,11 @@ async function applyTokenPair(pair: TokenPair) {
   await saveStoredAuth({ refreshToken: pair.refreshToken, refreshTokenExpiresAt: pair.refreshTokenExpiresAt, user: pair.user });
 }
 
+/** Adopt a token pair the server handed back outside the login/refresh endpoints (for example after a password change). */
+export async function adoptTokenPair(pair: TokenPair) {
+  await applyTokenPair(pair);
+}
+
 async function postJson(path: string, body: unknown) {
   return fetchWithTimeout(`${API_BASE_URL}${path}`, {
     method: "POST",

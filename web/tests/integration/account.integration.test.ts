@@ -2,6 +2,8 @@ import bcrypt from "bcryptjs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { GET as getAccount, PATCH as patchAccount } from "@/app/api/account/route";
 import { POST as changePassword } from "@/app/api/account/password/route";
+import { POST as refresh } from "@/app/api/mobile/auth/refresh/route";
+import { issueSession } from "@/lib/mobile-tokens";
 import { GET as getProfile } from "@/app/api/users/[id]/route";
 import { accountResponseSchema } from "@/lib/contracts/user-contracts";
 import { actAs, call, createUser, db, expectSchema, resetState } from "../support/harness";
@@ -67,6 +69,49 @@ describe("account self-service (real Postgres)", () => {
     expect((await call(changePassword, { json: { currentPassword: "old-password", newPassword: "new-password" } })).status).toBe(200);
     const stored = await db.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(await bcrypt.compare("new-password", stored.passwordHash!)).toBe(true);
+  });
+
+  it("signs out other web sessions and mobile devices but keeps the caller signed in", async () => {
+    const user = await createUser();
+    await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash("old-password", 4) } });
+    const otherDevice = await issueSession(user.id, "Other phone");
+    const thisDevice = await issueSession(user.id, "This phone");
+    expect(otherDevice && thisDevice).toBeTruthy();
+
+    const before = Date.now() - 60_000;
+    actAs(user, before);
+    const changed = await call(changePassword, {
+      json: { currentPassword: "old-password", newPassword: "new-password" },
+      headers: { authorization: `Bearer ${thisDevice!.accessToken}` },
+    });
+    expect(changed.status).toBe(200);
+    expect(changed.body.email).toBe(user.email);
+
+    // Sessions issued before the change are rejected (web cookie and bearer access tokens use the same check).
+    expect((await call(patchAccount, { method: "PATCH", json: { name: "Stale" } })).status).toBe(401);
+    // A session issued afterwards works.
+    actAs(user, Date.now());
+    expect((await call(patchAccount, { method: "PATCH", json: { name: "Fresh" } })).status).toBe(200);
+
+    // Mobile: every old family is revoked, so neither old refresh token works any more.
+    expect((await call(refresh, { json: { refreshToken: otherDevice!.refreshToken } })).status).toBe(401);
+    expect((await call(refresh, { json: { refreshToken: thisDevice!.refreshToken } })).status).toBe(401);
+
+    // The calling app was handed a new session whose refresh token keeps working.
+    const next = changed.body.session as { refreshToken: string };
+    expect(next.refreshToken).toBeTruthy();
+    const rotated = await call(refresh, { json: { refreshToken: next.refreshToken } });
+    expect(rotated.status).toBe(200);
+  });
+
+  it("does not hand out a mobile session to a browser caller", async () => {
+    const user = await createUser();
+    await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash("old-password", 4) } });
+    actAs(user);
+    const changed = await call(changePassword, { json: { currentPassword: "old-password", newPassword: "new-password" } });
+    expect(changed.status).toBe(200);
+    expect(changed.body.session).toBeUndefined();
+    expect(await db.mobileRefreshToken.count({ where: { userId: user.id } })).toBe(0);
   });
 
   it("rate limits password attempts", async () => {
