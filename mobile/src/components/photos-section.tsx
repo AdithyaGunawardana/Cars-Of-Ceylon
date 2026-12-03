@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { deletePhoto, finalizePhoto, requestPhotoUpload, updatePhotoCaption } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
 import { photoAccessibilityLabel } from "@/lib/photo-label";
+import { photoUploaderLabel } from "@/lib/photo-uploader";
 import { palette, styles } from "@/lib/theme";
 import { uploadWithProgress } from "@/lib/upload";
 import type { VehiclePhoto } from "@/lib/types";
@@ -138,6 +139,7 @@ export function PhotosSection({ vehicleId, vehicle, photos, canManage, isModerat
                 {photo.caption ?? "No caption"}
                 {photo.hiddenAt ? " • Hidden" : ""}
               </Text>
+              {photoUploaderLabel(photo.uploader) ? <Text style={styles.sectionMeta}>{photoUploaderLabel(photo.uploader)}</Text> : null}
               {canManage ? (
                 <View style={styles.actionRow}>
                   <SecondaryButton
