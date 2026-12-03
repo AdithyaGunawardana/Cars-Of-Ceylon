@@ -58,21 +58,21 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 - [x] User can submit report from vehicle detail page (POST /api/reports) _(vehicles/[id].tsx `createReport`)_
 - [x] Report form requires: vehicleId and reason (5–2000 chars) _(mobile/src/app/vehicles/[id].tsx:169-170 maxLength 2000, submit disabled under 5 chars)_
-- [ ] Report submission shows success message
-- [ ] Report submission handles validation errors gracefully
-- [ ] Only authenticated users can submit reports (401 if not logged in) _(needs a signed-out check; reports tab exists for all users)_
+- [x] Report submission shows success message _(mobile/src/app/vehicles/[id].tsx:83, (tabs)/reports.tsx:54)_
+- [x] Report submission handles validation errors gracefully _(client check (tabs)/reports.tsx:48-51; server 400 "Invalid report data" and 409/404 shown via errorMessage, vehicles/[id].tsx:85; not per field)_
+- [x] Only authenticated users can submit reports (401 if not logged in) _(web/src/app/api/reports/route.ts:31-32 requireSession; mobile api-client.ts:100 throws 401 "Not signed in.")_
 
 ### Moderator Queue (Moderator/Admin Only)
 
 - [x] Moderator can view report queue (GET /api/reports, requires MODERATOR/ADMIN role) _(mobile/src/app/(tabs)/reports.tsx)_
 - [ ] Moderator sees all reports or filtered by status (PENDING, REVIEWING, RESOLVED, REJECTED)
-- [ ] Each report shows: vehicle info, reporter, reason, current status
-- [x] Moderator can filter reports by status (PENDING, REVIEWING, RESOLVED, REJECTED) _((tabs)/reports.tsx status TabButtons)_
+- [ ] Each report shows: vehicle info, reporter, reason, current status _(open: (tabs)/reports.tsx:94-96 shows vehicle, reason, status; reporter missing)_
+- [ ] Moderator can filter reports by status (PENDING, REVIEWING, RESOLVED, REJECTED) _(open: (tabs)/reports.tsx:86-88 only has All, Pending, Reviewing; no Resolved/Rejected)_
 - [ ] Moderator can paginate through reports _((tabs)/reports.tsx always requests page 1, pageSize 10; no paging control)_ _(branch feat/mobile-report-pagination would satisfy this; not ticked)_
 - [x] Moderator can transition report status (PATCH /api/reports/:id) _((tabs)/reports.tsx `updateStatus`)_
 - [x] Status transitions allowed: PENDING → REVIEWING, REVIEWING → RESOLVED, REVIEWING → REJECTED _((tabs)/reports.tsx lines 100-105 mirror the server workflow)_
 - [x] UI prevents invalid transitions (no PENDING → REJECTED directly) _((tabs)/reports.tsx only offers valid next buttons)_
-- [ ] After status update, UI reflects new status and disables redundant buttons
+- [x] After status update, UI reflects new status and disables redundant buttons _((tabs)/reports.tsx:64-66 refetches; buttons conditional on status, lines 102-110)_
 
 ### Navigation & Routing
 
