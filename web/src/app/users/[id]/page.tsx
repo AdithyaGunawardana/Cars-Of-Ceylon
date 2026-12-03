@@ -54,22 +54,22 @@ export default async function UserProfilePage({
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10 md:px-10">
-      <Link href="/vehicles" className="text-sm font-semibold text-[#725a39] hover:text-[#271310]">
+      <Link href="/vehicles" className="text-sm font-semibold text-secondary hover:text-primary">
         Back to vehicles
       </Link>
 
-      <section className="rounded-[1.5rem] bg-[#ffffff] p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
+      <section className="rounded-[1.5rem] bg-surface-lowest p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.28em] text-[#725a39]">Community profile</p>
-            <h1 className="font-serif text-3xl text-[#271310]">{profile.user.name ?? "User profile"}</h1>
-            {profile.user.email ? <p className="mt-2 text-sm text-[#504442]">{profile.user.email}</p> : null}
+            <p className="text-xs uppercase tracking-[0.28em] text-secondary">Community profile</p>
+            <h1 className="font-serif text-3xl text-primary">{profile.user.name ?? "User profile"}</h1>
+            {profile.user.email ? <p className="mt-2 text-sm text-on-surface-variant">{profile.user.email}</p> : null}
             {profile.user.profile && typeof profile.user.profile === "object" ? (
-              <p className="mt-3 text-sm text-[#271310]">
+              <p className="mt-3 text-sm text-primary">
                 {(profile.user.profile as { bio?: string }).bio ?? "No bio added yet."}
               </p>
             ) : (
-              <p className="mt-3 text-sm text-[#271310]">No bio added yet.</p>
+              <p className="mt-3 text-sm text-primary">No bio added yet.</p>
             )}
           </div>
           <FollowButton
@@ -81,7 +81,7 @@ export default async function UserProfilePage({
         </div>
 
         {bannedAt ? (
-          <p role="status" className="mt-4 rounded-2xl bg-[#fff0ef] px-4 py-2 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">
+          <p role="status" className="mt-4 rounded-2xl bg-tertiary-surface px-4 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">
             This account is suspended.
           </p>
         ) : null}
@@ -91,37 +91,37 @@ export default async function UserProfilePage({
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap gap-2 text-xs text-[#504442]">
-          <span className="rounded-full bg-[#f5f4e8] px-3 py-1 ring-1 ring-[#d3c3c0]/70">Vehicles: {profile.stats.vehicleCount}</span>
-          <span className="rounded-full bg-[#f5f4e8] px-3 py-1 ring-1 ring-[#d3c3c0]/70">Followers: {profile.stats.followerCount}</span>
-          <span className="rounded-full bg-[#f5f4e8] px-3 py-1 ring-1 ring-[#d3c3c0]/70">Following: {profile.stats.followingCount}</span>
+        <div className="mt-4 flex flex-wrap gap-2 text-xs text-on-surface-variant">
+          <span className="rounded-full bg-surface-low px-3 py-1 ring-1 ring-outline-variant/70">Vehicles: {profile.stats.vehicleCount}</span>
+          <span className="rounded-full bg-surface-low px-3 py-1 ring-1 ring-outline-variant/70">Followers: {profile.stats.followerCount}</span>
+          <span className="rounded-full bg-surface-low px-3 py-1 ring-1 ring-outline-variant/70">Following: {profile.stats.followingCount}</span>
         </div>
       </section>
 
-      <section className="rounded-[1.5rem] bg-[#ffffff] p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
-        <h2 className="font-serif text-xl text-[#271310]">Vehicles</h2>
+      <section className="rounded-[1.5rem] bg-surface-lowest p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+        <h2 className="font-serif text-xl text-primary">Vehicles</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {profile.vehicles.length === 0 ? <p className="text-sm text-[#504442]">No vehicles available yet.</p> : null}
+          {profile.vehicles.length === 0 ? <p className="text-sm text-on-surface-variant">No vehicles available yet.</p> : null}
           {profile.vehicles.map((vehicle) => (
-            <article key={vehicle.id} className="rounded-2xl bg-[#f5f4e8] p-5 ring-1 ring-[#d3c3c0]/70">
+            <article key={vehicle.id} className="rounded-2xl bg-surface-low p-5 ring-1 ring-outline-variant/70">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-serif text-lg text-[#271310]">
+                  <h3 className="font-serif text-lg text-primary">
                     {vehicle.manufacturer} {vehicle.model}
                   </h3>
-                  <p className="mt-1 text-sm text-[#504442]">Unique ID: {vehicle.uniqueIdentifier}</p>
-                  <p className="text-sm text-[#504442]">Plate: {vehicle.licensePlate ?? "Not set"}</p>
+                  <p className="mt-1 text-sm text-on-surface-variant">Unique ID: {vehicle.uniqueIdentifier}</p>
+                  <p className="text-sm text-on-surface-variant">Plate: {vehicle.licensePlate ?? "Not set"}</p>
                 </div>
-                <span className="rounded-full bg-[#ffffff] px-2 py-1 text-xs text-[#725a39] ring-1 ring-[#d3c3c0]/70">
+                <span className="rounded-full bg-surface-lowest px-2 py-1 text-xs text-secondary ring-1 ring-outline-variant/70">
                   {vehicle.visibility}
                 </span>
               </div>
 
-              <p className="mt-2 text-xs text-[#765f5c]">
+              <p className="mt-2 text-xs text-muted">
                 Events: {vehicle._count.events} • Photos: {vehicle._count.photos}
               </p>
 
-              <Link href={`/vehicles/${vehicle.id}`} className="mt-4 inline-block text-sm font-semibold text-[#725a39] hover:text-[#271310]">
+              <Link href={`/vehicles/${vehicle.id}`} className="mt-4 inline-block text-sm font-semibold text-secondary hover:text-primary">
                 View Vehicle
               </Link>
             </article>

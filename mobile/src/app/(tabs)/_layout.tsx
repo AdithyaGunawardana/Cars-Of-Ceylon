@@ -17,7 +17,7 @@ function Header() {
           <Text style={{ fontSize: 12, color: palette.text, textAlign: "right" }} numberOfLines={1}>
             {session?.user.name ?? session?.user.email ?? "Signed in"}
           </Text>
-          <Pressable onPress={() => signOut()} style={styles.secondaryButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={8} onPress={() => signOut()} style={styles.secondaryButton}>
             <Text style={styles.secondaryButtonText}>Sign Out</Text>
           </Pressable>
         </View>

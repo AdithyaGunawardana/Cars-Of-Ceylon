@@ -36,8 +36,8 @@ export default async function ModerationLogPage({
   if (!isModerator(viewer)) {
     return (
       <main className="mx-auto w-full max-w-4xl px-6 py-10 md:px-10">
-        <h1 className="font-serif text-3xl text-[#271310]">Moderation log</h1>
-        <p className="mt-2 text-sm text-[#504442]">Only moderators and admins can view the audit log.</p>
+        <h1 className="font-serif text-3xl text-primary">Moderation log</h1>
+        <p className="mt-2 text-sm text-on-surface-variant">Only moderators and admins can view the audit log.</p>
       </main>
     );
   }
@@ -64,51 +64,51 @@ export default async function ModerationLogPage({
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10 md:px-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.28em] text-[#725a39]">Moderation</p>
-          <h1 className="font-serif text-3xl text-[#271310]">Audit log</h1>
+          <p className="text-xs uppercase tracking-[0.28em] text-secondary">Moderation</p>
+          <h1 className="font-serif text-3xl text-primary">Audit log</h1>
         </div>
-        <Link href="/moderation/reports" className="text-sm font-semibold text-[#725a39] hover:text-[#271310]">
+        <Link href="/moderation/reports" className="text-sm font-semibold text-secondary hover:text-primary">
           Back to reports
         </Link>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-3 text-sm text-[#504442]">
+      <form method="get" className="flex flex-wrap items-end gap-3 text-sm text-on-surface-variant">
         <label className="grid gap-1">
           Action
-          <select name="action" defaultValue={query.action ?? ""} className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2">
+          <select name="action" defaultValue={query.action ?? ""} className="rounded-full border border-outline-variant bg-surface px-3 py-2">
             <option value="">All</option>
             {Object.entries(ACTION_LABELS).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
         </label>
-        <button type="submit" className="rounded-full bg-[#271310] px-4 py-2 text-sm font-semibold text-[#fbfaee] hover:bg-[#3e2723]">
+        <button type="submit" className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-surface hover:bg-primary-container">
           Filter
         </button>
       </form>
 
-      <section className="rounded-[1.5rem] bg-white p-2 ring-1 ring-[#d3c3c0]/70">
-        {items.length === 0 ? <p className="p-4 text-sm text-[#504442]">No moderation activity yet.</p> : null}
-        <ul className="divide-y divide-[#d3c3c0]/60">
+      <section className="rounded-[1.5rem] bg-white p-2 ring-1 ring-outline-variant/70">
+        {items.length === 0 ? <p className="p-4 text-sm text-on-surface-variant">No moderation activity yet.</p> : null}
+        <ul className="divide-y divide-outline-variant/60">
           {items.map((entry) => {
             const href = targetHref(entry.targetType, entry.targetId);
             return (
               <li key={entry.id} className="grid gap-1 p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#271310]">{ACTION_LABELS[entry.action] ?? entry.action}</span>
-                  <time dateTime={entry.createdAt.toISOString()} className="text-xs text-[#765f5c]">
+                  <span className="font-semibold text-primary">{ACTION_LABELS[entry.action] ?? entry.action}</span>
+                  <time dateTime={entry.createdAt.toISOString()} className="text-xs text-muted">
                     {entry.createdAt.toISOString().replace("T", " ").slice(0, 16)} UTC
                   </time>
                 </div>
-                <p className="text-[#504442]">
+                <p className="text-on-surface-variant">
                   By {entry.actor?.name ?? "a removed account"} on {entry.targetType.toLowerCase()}{" "}
                   {href ? (
-                    <Link href={href} className="text-[#725a39] hover:text-[#271310]">{entry.targetId}</Link>
+                    <Link href={href} className="text-secondary hover:text-primary">{entry.targetId}</Link>
                   ) : (
                     <span>{entry.targetId}</span>
                   )}
                 </p>
-                {entry.reason ? <p className="text-[#271310]">Reason: {entry.reason}</p> : null}
+                {entry.reason ? <p className="text-primary">Reason: {entry.reason}</p> : null}
               </li>
             );
           })}
@@ -117,9 +117,9 @@ export default async function ModerationLogPage({
 
       {pagination.totalPages > 1 ? (
         <nav className="flex items-center justify-between text-sm" aria-label="Pagination">
-          {pagination.page > 1 ? <Link href={pageHref(pagination.page - 1)} className="text-[#725a39]">Previous</Link> : <span />}
-          <span className="text-[#504442]">Page {pagination.page} of {pagination.totalPages}</span>
-          {pagination.page < pagination.totalPages ? <Link href={pageHref(pagination.page + 1)} className="text-[#725a39]">Next</Link> : <span />}
+          {pagination.page > 1 ? <Link href={pageHref(pagination.page - 1)} className="text-secondary">Previous</Link> : <span />}
+          <span className="text-on-surface-variant">Page {pagination.page} of {pagination.totalPages}</span>
+          {pagination.page < pagination.totalPages ? <Link href={pageHref(pagination.page + 1)} className="text-secondary">Next</Link> : <span />}
         </nav>
       ) : null}
     </main>

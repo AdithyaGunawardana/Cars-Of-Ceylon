@@ -33,14 +33,14 @@ export function MobileMenu({ children }: { children: ReactNode }) {
         aria-expanded={open}
         aria-controls="mobile-nav-menu"
         onClick={() => setOpen((value) => !value)}
-        className="rounded-full border border-[#d3c3c0] px-3 py-1.5 text-xs font-semibold text-[#271310] hover:bg-[#f5f4e8]"
+        className="rounded-full border border-outline-variant px-3 py-1.5 text-xs font-semibold text-primary hover:bg-surface-low"
       >
         {open ? "Close" : "Menu"}
       </button>
       {open ? (
         <div
           id="mobile-nav-menu"
-          className="absolute right-0 z-20 mt-2 grid min-w-48 gap-1 rounded-2xl bg-white p-2 shadow-[0_20px_50px_rgba(27,28,21,0.12)] ring-1 ring-[#d3c3c0]/70"
+          className="absolute right-0 z-20 mt-2 grid min-w-48 gap-1 rounded-2xl bg-white p-2 shadow-[0_20px_50px_rgba(27,28,21,0.12)] ring-1 ring-outline-variant/70"
         >
           {children}
         </div>

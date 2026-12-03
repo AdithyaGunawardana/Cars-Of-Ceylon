@@ -68,7 +68,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Moderator sees all reports or filtered by status (PENDING, REVIEWING, RESOLVED, REJECTED)
 - [ ] Each report shows: vehicle info, reporter, reason, current status
 - [ ] Moderator can filter reports by status (PENDING, REVIEWING, RESOLVED, REJECTED)
-- [ ] Moderator can paginate through reports
+- [x] Moderator can paginate through reports (`mobile/src/app/(tabs)/reports.tsx`, `mobile/src/lib/report-queue.ts`)
 - [ ] Moderator can transition report status (PATCH /api/reports/:id)
 - [ ] Status transitions allowed: PENDING → REVIEWING, REVIEWING → RESOLVED, REVIEWING → REJECTED
 - [ ] UI prevents invalid transitions (no PENDING → REJECTED directly)
@@ -189,7 +189,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Button text is descriptive (not just "OK" or "Cancel")
 - [ ] Color is not sole indicator of status (use text/icons too)
 - [ ] Touch targets are large enough (min 44x44 points)
-- [ ] Images have alt-text
+- [x] Images have alt-text (accessibilityLabel: mobile/src/app/(tabs)/feed.tsx:76, mobile/src/app/account/settings.tsx:121)
 - [ ] Text has sufficient contrast
 
 ---
@@ -225,7 +225,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 - [ ] Test on iOS device/simulator
 - [ ] Test on Android device/emulator
-- [ ] Test offline behavior (show cached data or graceful error)
+- [ ] Test offline behavior (show cached data or graceful error) (code: clear "No connection" / "Server took too long" messages with jest coverage; needs a device to tick)
 - [ ] Test with slow network (show loading states)
 - [ ] Test with various screen sizes and orientations
 
