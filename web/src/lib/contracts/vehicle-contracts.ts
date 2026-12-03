@@ -45,6 +45,8 @@ export const createVehicleRequestSchema = z.object({
   model: z.string().trim().min(1).max(80),
   year: z.number().int().min(1886).max(2100),
   description: z.string().trim().max(5000).optional().nullable(),
+  // Omitted means PUBLIC so existing clients keep today's behaviour.
+  visibility: z.enum(["PUBLIC", "PRIVATE"]).default("PUBLIC"),
   attributes: vehicleAttributesSchema.optional().nullable(),
 });
 

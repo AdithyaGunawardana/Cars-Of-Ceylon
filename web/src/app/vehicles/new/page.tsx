@@ -40,6 +40,7 @@ async function createVehicle(formData: FormData) {
     model: formData.get("model"),
     year: formData.get("year"),
     description: formData.get("description") || null,
+    visibility: formData.get("visibility") ?? undefined,
     attributes: attributesFromFormData(formData),
   };
 
@@ -130,6 +131,10 @@ export default async function NewVehiclePage({
         <input name="manufacturer" aria-label="Manufacturer" placeholder="Manufacturer" required className={inputClass} />
         <input name="model" aria-label="Model" placeholder="Model" required className={inputClass} />
         <input name="year" aria-label="Year" placeholder="Year" type="number" required min={1886} max={2100} className={inputClass} />
+        <select name="visibility" defaultValue="PUBLIC" aria-label="Visibility" className={inputClass}>
+          <option value="PUBLIC">PUBLIC</option>
+          <option value="PRIVATE">PRIVATE</option>
+        </select>
         <textarea name="description" aria-label="Vehicle description/history" placeholder="Vehicle description/history" rows={5} className={textareaClass} />
         <VehicleAttributeFields />
         <div className="flex gap-3 pt-2">
