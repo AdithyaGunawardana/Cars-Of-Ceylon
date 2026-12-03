@@ -4,6 +4,7 @@
 //   memory   (default) per-process counters; state is not shared between server instances.
 //   postgres counters in the app's Postgres database, shared by every instance.
 // To add another backend (for example Redis), implement RateLimitStore and add a case to `createRateLimitStore`.
+import { logger } from "@/lib/logger";
 import { PostgresRateLimitStore } from "@/lib/rate-limit-postgres-store";
 import { MemoryRateLimitStore, type RateLimitStore } from "@/lib/rate-limit-store";
 
@@ -62,7 +63,7 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
   } catch (error) {
     if (store === memoryStore) throw error;
     // A broken shared store must not take the endpoint down or disable throttling: degrade to per-instance counters.
-    console.error("Rate limit store failed, falling back to in-memory counters", error);
+    logger.error("Rate limit store failed, falling back to in-memory counters", { error });
     hit = await memoryStore.hit(key, windowMs, now);
   }
 

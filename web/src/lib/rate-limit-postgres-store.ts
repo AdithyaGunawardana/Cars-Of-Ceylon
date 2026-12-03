@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { logger } from "@/lib/logger";
 import { prisma as defaultPrisma } from "@/lib/prisma";
 import type { RateLimitHit, RateLimitStore } from "@/lib/rate-limit-store";
 
@@ -49,6 +50,6 @@ export class PostgresRateLimitStore implements RateLimitStore {
   private maybePurge(now: number) {
     if (now - this.lastPurge <= PURGE_INTERVAL_MS) return;
     this.lastPurge = now;
-    this.purgeExpired(now).catch((error) => console.error("Rate limit purge failed", error));
+    this.purgeExpired(now).catch((error) => logger.error("Rate limit purge failed", { error }));
   }
 }
