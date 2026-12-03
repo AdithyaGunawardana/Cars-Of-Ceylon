@@ -1,10 +1,49 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { storageCspDirectives, type StorageEnv } from "@/lib/csp";
 
 // Block cross-site state-changing API calls. Native mobile clients send no Origin header and pass through.
 // NextAuth endpoints (callback, signin, signout, session, csrf, ...) have their own CSRF token and are excluded.
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-export function proxy(request: NextRequest) {
+// Per-request nonce CSP for pages (see node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md).
+// Next reads the nonce from the request's CSP header and stamps it on its own scripts; 'strict-dynamic' lets those
+// scripts load the rest of the bundle. img-src/connect-src/default-src are limited to 'self' plus the origins of
+// UPLOAD_S3_PUBLIC_BASE_URL and UPLOAD_S3_ENDPOINT (see lib/csp.ts); when neither is a valid URL they stay open.
+// Inline styles stay allowed because React style props and Next's font CSS need them.
+export function buildContentSecurityPolicy(
+  nonce: string,
+  isDev = process.env.NODE_ENV === "development",
+  env: StorageEnv = process.env,
+) {
+  return [
+    // React needs eval in development only, for server error stack reconstruction.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...storageCspDirectives(env),
+  ].join("; ");
+}
+
+function createNonce() {
+  return Buffer.from(crypto.randomUUID()).toString("base64");
+}
+
+function withContentSecurityPolicy(request: NextRequest) {
+  const nonce = createNonce();
+  const policy = buildContentSecurityPolicy(nonce);
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", policy);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
+}
+
+function checkApiOrigin(request: NextRequest) {
   if (SAFE_METHODS.has(request.method)) {
     return NextResponse.next();
   }
@@ -39,7 +78,25 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
+export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return checkApiOrigin(request);
+  }
+  return withContentSecurityPolicy(request);
+}
+
 export const config = {
-  // Only NextAuth's own routes are exempt; our /api/auth/register, /password/* and /verify/* endpoints are guarded.
-  matcher: ["/api/((?!auth/(?:callback|signin|signout|session|csrf|providers|error|_log)).*)"],
+  matcher: [
+    // API origin check. Only NextAuth's own routes are exempt; our /api/auth/register, /password/* and /verify/*
+    // endpoints are guarded.
+    "/api/((?!auth/(?:callback|signin|signout|session|csrf|providers|error|_log)).*)",
+    // Page CSP. Static assets and link prefetches do not need a nonce.
+    {
+      source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
 };

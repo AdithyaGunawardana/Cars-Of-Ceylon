@@ -259,3 +259,13 @@ model MobileRefreshToken {
   @@index([userId])
   @@index([familyId])
 }
+
+// Shared fixed-window rate-limit counters, used when RATE_LIMIT_STORE=postgres. `resetAt` is epoch milliseconds
+// and expired rows are purged on write (and by `npm run storage:cleanup -- --apply`).
+model RateLimitBucket {
+  key     String @id
+  count   Int
+  resetAt BigInt
+
+  @@index([resetAt])
+}

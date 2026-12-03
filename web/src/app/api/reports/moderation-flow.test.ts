@@ -132,12 +132,12 @@ async function patchStatus(status: Status) {
 }
 
 describe("Moderation flow integration-style test", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // Reset in-memory report state and all mocked behavior between runs.
     reportsStore.length = 0;
     vi.clearAllMocks();
     vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: unknown) => unknown) => fn(prisma)) as never);
-    resetRateLimits();
+    await resetRateLimits();
   });
 
   it("creates report as user, then moderator reviews and resolves it", async () => {

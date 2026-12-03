@@ -26,10 +26,10 @@ import { resetRateLimits } from "@/lib/rate-limit";
 import { GET, POST } from "./route";
 
 describe("/api/reports route", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // Keep every scenario isolated by clearing mock state.
     vi.clearAllMocks();
-    resetRateLimits();
+    await resetRateLimits();
   });
 
   describe("GET /api/reports", () => {

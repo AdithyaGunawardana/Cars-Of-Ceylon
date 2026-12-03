@@ -1,4 +1,4 @@
-import { request, signInWithPassword, signOutDevice, refreshSession } from "./api-client";
+import { adoptTokenPair, request, signInWithPassword, signOutDevice, refreshSession } from "./api-client";
 import type {
   Account,
   DeletedVehicle,
@@ -175,8 +175,13 @@ export async function updateAccount(payload: { name?: string; bio?: string; imag
   return (await request<{ user: Account }>("/api/account", { method: "PATCH", json: payload })).user;
 }
 
-export function changePassword(currentPassword: string, newPassword: string) {
-  return request<{ ok: boolean }>("/api/account/password", { json: { currentPassword, newPassword } });
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const result = await request<{ ok: boolean; session?: Parameters<typeof adoptTokenPair>[0] }>("/api/account/password", {
+    json: { currentPassword, newPassword },
+  });
+  // The server signs out every other device and gives this one a fresh session; keep using that one.
+  if (result.session) await adoptTokenPair(result.session);
+  return { ok: result.ok };
 }
 
 export function requestAvatarUpload(payload: { fileType: string; fileSize: number }) {
