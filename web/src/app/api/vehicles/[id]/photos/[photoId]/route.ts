@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { photoIdParamsSchema, updatePhotoRequestSchema } from "@/lib/contracts/photo-contracts";
 import { prisma } from "@/lib/prisma";
+import { photoUploaderInclude, withUploader } from "@/lib/vehicle-queries";
 import { createS3Client } from "@/lib/storage";
 import { getUploadStorageConfig } from "@/lib/upload-config";
 
@@ -49,9 +50,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   const photo = await prisma.vehiclePhoto.update({
     where: { id: auth.photo.id },
     data: { caption: parsedBody.data.caption || null },
+    include: photoUploaderInclude,
   });
 
-  return NextResponse.json({ photo });
+  return NextResponse.json({ photo: withUploader(photo) });
 }
 
 // Delete a photo record and, best-effort, its stored object (owner/moderator/admin).

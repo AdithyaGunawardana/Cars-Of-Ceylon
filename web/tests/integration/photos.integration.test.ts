@@ -57,7 +57,10 @@ describe("photo upload lifecycle (real Postgres + MinIO)", () => {
 
     const detail = await call(getVehicle, { params });
     const parsed = expectSchema(vehicleDetailResponseWireSchema, detail.body);
-    expect(parsed.vehicle.photos[0]).toMatchObject({ id: photoId, caption: "Front" });
+    expect(parsed.vehicle.photos[0]).toMatchObject({ id: photoId, caption: "Front", userId: owner.id });
+    // Uploader is a public { id, name } reference; the strict wire schema above already rejects an email.
+    expect(parsed.vehicle.photos[0].uploader).toEqual({ id: owner.id, name: owner.name });
+    expect(finalized.body.photo.uploader).toEqual({ id: owner.id, name: owner.name });
 
     const photoParams = { id: vehicle.id, photoId };
     const edited = await call(patchPhoto, { method: "PATCH", json: { caption: "Front quarter" }, params: photoParams });

@@ -286,7 +286,9 @@ Authorization: Optional (Permissions enforced)
       "createdAt": "ISO datetime", "updatedAt": "ISO datetime" }
   ],
   "photos": [
-    { "id": "string", "vehicleId": "string", "userId": "string", "storageKey": "string",
+    { "id": "string", "vehicleId": "string", "userId": "string",
+      "uploader": { "id": "string", "name": "string or null" },
+      "storageKey": "string",
       "url": "string (URL)", "caption": "string or null", "hiddenAt": "ISO datetime or null",
       "createdAt": "ISO datetime" }
   ]
@@ -382,14 +384,14 @@ Allowed types: `image/jpeg`, `image/png`, `image/webp`. Max 10 MB. Response (200
 POST /api/vehicles/:id/photos/finalize
 { "storageKey": "<from step 1>", "caption": "optional" }
 ```
-`201 { photo }`. `400` if the key was not issued to this user for this vehicle, the object is missing, or it violates size/type rules. `409` if already finalized.
+`201 { photo }` (same photo shape as in vehicle detail, including `uploader`). `400` if the key was not issued to this user for this vehicle, the object is missing, or it violates size/type rules. `409` if already finalized.
 
 ### Edit caption / delete
 ```
-PATCH  /api/vehicles/:id/photos/:photoId   { "caption": "string | null" }   -> 200 { photo }
+PATCH  /api/vehicles/:id/photos/:photoId   { "caption": "string | null" }   -> 200 { photo }  (includes `uploader`)
 DELETE /api/vehicles/:id/photos/:photoId                                    -> 204
 ```
-`404` if the photo does not belong to the vehicle in the URL. Delete also removes the stored object (best effort).
+`uploader` is `{ id, name }` only (never email), the same public reference as `createdBy`; `userId` is kept for backward compatibility. Name is shown even for a banned uploader, as for `createdBy`. `404` if the photo does not belong to the vehicle in the URL. Delete also removes the stored object (best effort).
 
 ---
 
