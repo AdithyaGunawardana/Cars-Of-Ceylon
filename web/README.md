@@ -160,6 +160,28 @@ Vehicle detail now includes owner/moderator/admin controls to update metadata an
 - Add or update API contracts before building cross-platform UI.
 - Use feature flags when a feature is not fully ready on both clients.
 
+### Content Security Policy: storage origins
+
+`default-src`, `img-src` and `connect-src` are derived at runtime (`src/lib/csp.ts`) from two env vars: the origin of
+`UPLOAD_S3_PUBLIC_BASE_URL` (photo display) and the origin of `UPLOAD_S3_ENDPOINT` (presigned PUT uploads and
+signed-read GET URLs). `img-src` is `'self' data: blob:` plus those origins; `connect-src` is `'self'` plus them;
+`default-src` is `'self'` (with `style-src 'self' 'unsafe-inline'` and `font-src 'self' data:`). Invalid or non-http(s)
+values are ignored. If neither yields an origin, these directives are omitted and images and connections stay
+unrestricted. The values are read per request, so set them in the server environment.
+
+### Content Security Policy: known gap on the static 500 page
+
+`src/proxy.ts` sends a per-request nonce CSP with a strict `script-src`. Next can only stamp the nonce on pages
+rendered per request (`node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`, "Static vs Dynamic
+Rendering with CSP"). Next's own `/_global-error` route is always prerendered at build time, and the build copies its
+HTML to `.next/server/pages/500.html` (`moveExportedAppGlobalErrorTo500` in `node_modules/next/dist/build/index.js`).
+That file contains `<script>` tags with no `nonce` attribute, so when Next falls back to it the browser blocks those
+scripts: the error text still shows, but the page does not hydrate.
+
+Tried and rejected: an `app/global-error.tsx` with `export const dynamic = "force-dynamic"` still built as a static
+`/_global-error.html`. Accepted risk for now: the page is a last-resort fallback, and errors thrown inside the app are
+handled by `src/app/error.tsx`, which renders inside the dynamic request and gets the nonce.
+
 ## Shared API Contracts
 
 The backend now centralizes request/response schemas so web and mobile can stay aligned on stable payload shapes.

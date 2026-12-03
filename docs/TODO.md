@@ -85,8 +85,8 @@ Design notes and known limits:
 - [x] Multi-stage production Dockerfile (`web/Dockerfile`, target `prod`: Next standalone server, non-root, `prisma migrate deploy` on start)
 - [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN *(Done so far: compose reads Postgres password, AUTH_SECRET and S3 keys from root `.env` with dev defaults, see `.env.example`, and images are pinned to exact tags. S3 keys in `docker/seaweedfs/s3.json` stay static. Still open: private bucket + signed URLs or CDN.)*
 - [ ] Move rate limiter store to Redis for multi-instance deploys (a shared Postgres store now exists: set `RATE_LIMIT_STORE=postgres`; Redis can plug into the `RateLimitStore` interface in `web/src/lib/rate-limit-store.ts`)
-- [ ] Nonce-based CSP with `script-src`
-  (`feat/csp-storage-origins`; the static `/_global-error` page cannot carry a nonce, accepted risk noted in `web/README.md`; browser run of the CSP E2E not done; unpushed)
+- [x] Nonce-based CSP with `script-src` (per-request nonce in `web/src/proxy.ts`) Exception: the static `/_global-error` page cannot carry a nonce (accepted risk, see `web/README.md`). The CSP E2E has not been run in a browser.
+- [x] CSP `img-src`/`connect-src`/`default-src` derived from `UPLOAD_S3_PUBLIC_BASE_URL` and `UPLOAD_S3_ENDPOINT` (`web/src/lib/csp.ts`)
 - [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline (health endpoint done; VPS kit merged; host pending)
   (structured logging: `feat/structured-logging`; backup/restore scripts: `feat/db-backup-scripts`; no error-tracking service or deploy pipeline yet; unpushed)
 
