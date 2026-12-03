@@ -73,6 +73,7 @@ Design notes and known limits:
 - [x] Mobile feature parity: create/edit vehicle with attributes, search + filters + sort, timeline with event types and source links, photo caption edit/delete, follow feed, account settings (profile, avatar, password, email verification), deleted-vehicle restore, forgot password, moderator tools (hide/unhide, suspend users, audit log), configurable/auto-detected API URL
 - [x] Mobile tests (jest-expo: 61 tests) + `mobile-quality` CI job (lint, typecheck, jest, Android bundle) + EAS profiles (`mobile/eas.json`); guide in `docs/MOBILE_DEV.md`
 - [x] `mobile-quality` is a required check on the `main` and `development` rulesets (added 2026-11-17)
+- [x] Phone-test fixes (S23): API field errors shown by name and rule, sign-in/forgot-password card width, Me tab links to Account settings and Deleted vehicles, keyboard no longer covers form fields (UI redesign still pending)
 - [ ] Try the app on a physical phone (Samsung S23) and note anything to improve; EAS builds need an Expo account (`eas login`) and, once a host exists, the real API URL in `eas.json`
   - 2026-12-02 USB test (sign-in, browse, create/edit): works. Findings: vague validation errors on register, no way to reach account settings or deleted vehicles, keyboard covers bottom of forms, sign-in card clipped. Fixes exist on local branch `fix/mobile-phone-test-fixes` (not pushed; see the Late-Shift section). Still to test: photos (port 9000 is taken on the phone, `adb reverse` fails), admin and moderation, the fixes themselves.
 
