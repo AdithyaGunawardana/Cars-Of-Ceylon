@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { createReport, deleteVehicle, getVehicle, updateVehicle } from "@/lib/api";
+import { vehiclePermissions } from "@/lib/permissions";
+import { isValidReportReason } from "@/lib/report-form";
 import { attributeRows } from "@/lib/format";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
@@ -52,10 +54,7 @@ export default function VehicleDetailScreen() {
   }
 
   // UI hints only; the API re-checks ownership/role on every write.
-  const role = session?.user.role;
-  const isModerator = role === "MODERATOR" || role === "ADMIN";
-  const isOwner = session?.user.id === vehicle.createdBy.id;
-  const canManage = isOwner || isModerator;
+  const { isOwner, isModerator, canManage } = vehiclePermissions(session?.user, vehicle.createdBy.id);
   const rows = attributeRows(vehicle.attributes);
 
   function confirmDelete() {
@@ -167,7 +166,7 @@ export default function VehicleDetailScreen() {
         <View style={styles.screenCard}>
           <Text style={styles.sectionTitle}>Report this vehicle</Text>
           <TextInput value={reportReason} onChangeText={setReportReason} placeholder="Explain the issue (at least 5 characters)" placeholderTextColor={palette.muted} style={[styles.input, styles.textArea]} multiline maxLength={2000} />
-          <SecondaryButton label="Submit report" onPress={submitReport} disabled={reportReason.trim().length < 5} />
+          <SecondaryButton label="Submit report" onPress={submitReport} disabled={!isValidReportReason(reportReason)} />
           <Notice text={reportMessage?.text ?? null} tone={reportMessage?.tone} />
         </View>
       ) : null}

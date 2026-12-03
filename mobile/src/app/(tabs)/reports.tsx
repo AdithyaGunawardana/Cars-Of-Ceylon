@@ -5,6 +5,8 @@ import { createReport, listReports, updateReportStatus } from "@/lib/api";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 import { SecondaryButton, TabButton, errorMessage } from "@/components/ui";
+import { isValidReportReason } from "@/lib/report-form";
+import { isModeratorRole } from "@/lib/permissions";
 import { REPORT_PAGE_SIZE, canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState } from "@/lib/report-queue";
 import type { Pagination, ReportItem } from "@/lib/types";
 
@@ -20,7 +22,7 @@ export default function ReportsScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const { status, page } = queue;
   // Role comes from the web session (UI hint only; the API re-checks permissions on every call).
-  const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
+  const isModerator = isModeratorRole(session?.user.role);
   // Only moderators load the queue, so everyone else starts out "not loading" (no state change needed in the effect).
   const [loading, setLoading] = useState(isModerator);
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export default function ReportsScreen() {
   }, [status, page, reloadKey, isModerator]);
 
   async function submitReport() {
-    if (!vehicleId.trim() || reason.trim().length < 5) {
+    if (!vehicleId.trim() || !isValidReportReason(reason)) {
       setSubmitMessage("Enter the vehicle ID and a reason of at least 5 characters. Tip: you can also report from a vehicle's page.");
       return;
     }

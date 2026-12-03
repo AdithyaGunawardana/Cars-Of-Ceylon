@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Link } from "expo-router";
+import { isModeratorRole } from "@/lib/permissions";
 import { changePassword, finalizeAvatar, loadAccount, requestAvatarUpload, sendVerificationEmail, updateAccount } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
 import { useSession } from "@/lib/session-context";
@@ -53,7 +54,7 @@ export default function AccountSettingsScreen() {
     );
   }
 
-  const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
+  const isModerator = isModeratorRole(session?.user.role);
 
   async function saveProfile() {
     try {

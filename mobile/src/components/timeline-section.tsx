@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { createVehicleEvent, deleteVehicleEvent, updateVehicleEvent } from "@/lib/api";
+import { validateEventDraft } from "@/lib/event-form";
 import { formatDate, isHttpUrl, labelForOption } from "@/lib/format";
 import { palette, styles } from "@/lib/theme";
 import { EVENT_TYPES, type VehicleEvent } from "@/lib/types";
@@ -11,14 +12,6 @@ const SELECTABLE_TYPES = EVENT_TYPES.filter((type) => type !== "CREATED");
 
 type Draft = { type: string; title: string; details: string; sourceUrl: string };
 const emptyDraft: Draft = { type: "NOTE", title: "", details: "", sourceUrl: "" };
-
-function validateDraft(draft: Draft): string | null {
-  const title = draft.title.trim();
-  if (title.length < 2 || title.length > 140) return "Title must be 2-140 characters.";
-  if (draft.details.trim().length > 5000) return "Details are too long.";
-  if (draft.sourceUrl.trim() && !isHttpUrl(draft.sourceUrl)) return "Source link must start with http:// or https://";
-  return null;
-}
 
 function DraftFields({ draft, onChange }: { draft: Draft; onChange: (draft: Draft) => void }) {
   return (
@@ -56,7 +49,7 @@ export function TimelineSection({ vehicleId, events, canManage, isModerator, onC
   }
 
   function addEvent() {
-    const problem = validateDraft(draft);
+    const problem = validateEventDraft(draft);
     if (problem) return setMessage({ text: problem, tone: "error" });
     run(async () => {
       await createVehicleEvent(vehicleId, {
@@ -70,7 +63,7 @@ export function TimelineSection({ vehicleId, events, canManage, isModerator, onC
   }
 
   function saveEdit(event: VehicleEvent) {
-    const problem = validateDraft(editDraft);
+    const problem = validateEventDraft(editDraft);
     if (problem) return setMessage({ text: problem, tone: "error" });
     run(async () => {
       await updateVehicleEvent(vehicleId, event.id, {
