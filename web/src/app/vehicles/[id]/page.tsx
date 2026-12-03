@@ -13,6 +13,7 @@ import { canManageVehicle as userCanManageVehicle, canViewVehicle, isModerator }
 import { prisma } from "@/lib/prisma";
 import { getPublicVehicleSeo, truncate } from "@/lib/seo";
 import { ATTRIBUTE_LABELS, labelForOption, readAttributes, type VehicleAttributes } from "@/lib/vehicle-attributes";
+import { withReadUrls } from "@/lib/read-url";
 import { getVehicleDetail, redactHiddenContent } from "@/lib/vehicle-queries";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -64,7 +65,8 @@ export default async function VehicleDetailPage({
 
   const canContribute = userCanManageVehicle(currentUser, found);
   // Hidden photos/events are filtered out for everyone who cannot manage the vehicle.
-  const vehicle = redactHiddenContent(found, canContribute);
+  const redacted = redactHiddenContent(found, canContribute);
+  const vehicle = { ...redacted, photos: await withReadUrls(redacted.photos) };
 
   // Same policy as contribution actions: owner/moderator/admin can manage metadata.
   const canManageVehicle = canContribute;

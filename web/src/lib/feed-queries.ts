@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { withReadUrls } from "@/lib/read-url";
 import { publiclyIndexable } from "@/lib/seo";
 
 export type FeedItem =
@@ -42,12 +43,14 @@ export async function listFollowFeed(userId: string, page: number, pageSize: num
       where: { userId: author, hiddenAt: null, vehicle: publiclyIndexable, ...authorFilter },
       orderBy: { createdAt: "desc" },
       take,
-      select: { id: true, url: true, caption: true, createdAt: true, user: { select: actorSelect }, vehicle: { select: vehicleSelect } },
+      select: { id: true, url: true, storageKey: true, caption: true, createdAt: true, user: { select: actorSelect }, vehicle: { select: vehicleSelect } },
     }),
     prisma.vehicle.count({ where: { ...publiclyIndexable, createdByUserId: author, createdBy: { bannedAt: null } } }),
     prisma.vehicleEvent.count({ where: { userId: author, hiddenAt: null, type: { not: "CREATED" }, vehicle: publiclyIndexable, ...authorFilter } }),
     prisma.vehiclePhoto.count({ where: { userId: author, hiddenAt: null, vehicle: publiclyIndexable, ...authorFilter } }),
   ]);
+
+  const signedPhotos = await withReadUrls(photos);
 
   const merged: FeedItem[] = [
     ...vehicles.map((v): FeedItem => ({
@@ -66,7 +69,7 @@ export async function listFollowFeed(userId: string, page: number, pageSize: num
       title: e.title,
       eventType: e.type,
     })),
-    ...photos.map((p): FeedItem => ({
+    ...signedPhotos.map((p): FeedItem => ({
       kind: "PHOTO",
       id: p.id,
       createdAt: p.createdAt,

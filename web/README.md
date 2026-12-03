@@ -210,6 +210,28 @@ Current upload limits:
 
 For Docker Compose, these variables are already configured to use the local SeaweedFS bucket `cars-of-ceylon`.
 
+### Private bucket: signed read URLs (optional)
+
+By default (`UPLOAD_S3_READ_MODE=public`) photo and avatar URLs are the stored `UPLOAD_S3_PUBLIC_BASE_URL` links, so the bucket must allow
+public reads. Set `UPLOAD_S3_READ_MODE=signed` to keep the bucket private: the app then serves short-lived presigned GET URLs instead.
+All read URLs are produced by `resolveReadUrl` in `src/lib/read-url.ts`; `buildObjectUrl` (`src/lib/upload-config.ts`) only builds the
+URL stored in the database at upload time.
+
+- `UPLOAD_S3_READ_URL_TTL_SECONDS` (default `3600`, clamped to 60..604800): URL lifetime. Signing time is snapped to half-TTL windows, so a
+  URL stays valid for at least half the TTL and repeated requests in a window return the identical URL (browser caching keeps working).
+- Trade-offs: every page or API response that shows a photo signs one URL per photo (local, no network call), but responses are no longer
+  stable across windows, so CDN or shared caching of HTML/JSON is weaker and a copied image link stops working after the TTL. Presigned URLs
+  are signed for `UPLOAD_S3_ENDPOINT`, so that host must be reachable by browsers and phones. Links copied into external clients
+  (for example link previews) expire too.
+- CDN alternative: keep `public` mode, put a CDN (CloudFront with origin access control, Cloudflare in front of R2) in front of the bucket,
+  and set `UPLOAD_S3_PUBLIC_BASE_URL` to the CDN origin. Better cache hit rates and stable URLs, at the cost of publicly readable objects.
+- Avatars are signed everywhere they are read: public profile pages, `GET/PATCH /api/account`, the account settings form preview, the
+  mobile `user.image` (login/refresh) and the Bearer-session image. Only the object key (`avatarKey`) and the public URL are stored; a signed
+  URL is never written. If a client sends one back in `PATCH /api/account` `image` (the settings form does), the server recognises it by its
+  key and treats it as "unchanged". The `publicUrl` in the vehicle photo `upload-url` response is a presigned read URL in signed mode (clients
+  use `storageKey` to finalize and do not depend on it). The NextAuth cookie session still carries the stored URL from sign-in; the web app
+  does not display it. Existing data is unchanged; switching mode needs no migration.
+
 ### Production bucket CORS
 
 Browsers upload straight to the bucket with a presigned `PUT`, so on AWS S3 / Cloudflare R2 the bucket must allow your site origin

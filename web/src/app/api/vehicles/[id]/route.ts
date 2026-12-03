@@ -11,6 +11,7 @@ import {
 import { canManageVehicle, canViewVehicle } from "@/lib/authz";
 import { writeModerationLog } from "@/lib/moderation-log";
 import { prisma } from "@/lib/prisma";
+import { withReadUrls } from "@/lib/read-url";
 import { getVehicleDetail, redactHiddenContent } from "@/lib/vehicle-queries";
 
 // Returns one vehicle with timeline/photos and enforces private visibility rules.
@@ -38,7 +39,8 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
     return NextResponse.json({ error: "Vehicle not found" }, { status: 404 });
   }
 
-  const vehicle = redactHiddenContent(found, canManageVehicle(viewer, found));
+  const redacted = redactHiddenContent(found, canManageVehicle(viewer, found));
+  const vehicle = { ...redacted, photos: await withReadUrls(redacted.photos) };
 
   // Keep response aligned with shared contract expectations.
   vehicleDetailSuccessSchema.parse({ vehicle });

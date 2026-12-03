@@ -372,7 +372,7 @@ Upload flow: **upload-url -> PUT to storage -> finalize**.
 POST /api/vehicles/:id/photos/upload-url
 { "fileName": "front.jpg", "fileType": "image/jpeg", "fileSize": 123456 }
 ```
-Allowed types: `image/jpeg`, `image/png`, `image/webp`. Max 10 MB. Response (200): `{ uploadUrl, storageKey, publicUrl, expiresInSeconds, maxBytes }`.
+Allowed types: `image/jpeg`, `image/png`, `image/webp`. Max 10 MB. Response (200): `{ uploadUrl, storageKey, publicUrl, expiresInSeconds, maxBytes }`. In `UPLOAD_S3_READ_MODE=signed`, `publicUrl` is a presigned read URL (informational; use `storageKey` to finalize).
 
 ### 2. Upload the file
 `PUT <uploadUrl>` with the raw bytes. The request **must** send `Content-Type` equal to `fileType`, and the body length must equal `fileSize`, otherwise storage rejects it (403). The URL expires after 5 minutes; request a new one to retry.
