@@ -27,32 +27,32 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 ### Vehicle Detail
 
 - [x] User can view vehicle detail page (GET /api/vehicles/:id) _(mobile/src/app/vehicles/[id].tsx)_
-- [ ] Vehicle detail shows all metadata: manufacturer, model, year, license plate, unique identifier
+- [x] Vehicle detail shows all metadata: manufacturer, model, year, license plate, unique identifier _(mobile/src/app/vehicles/[id].tsx:93-98)_
 - [x] Vehicle detail shows visibility status (PUBLIC or PRIVATE) _(vehicles/[id].tsx line 99 (private notice))_
-- [ ] Timeline events display in chronological order
-- [ ] Photos display in grid/list with captions and uploader info
-- [ ] Non-owners cannot view PRIVATE vehicles (404 error handled gracefully)
+- [x] Timeline events display in chronological order _(timeline-section.tsx:106 renders `events` as the API returns them; order comes from `eventOrderBy` in web/src/lib/vehicle-queries.ts:157; no client re-sort)_
+- [ ] Photos display in grid/list with captions and uploader info _(open: list with caption is done, photos-section.tsx:122-136; uploader is not shown and `VehiclePhoto` in lib/types.ts has no user field)_
+- [x] Non-owners cannot view PRIVATE vehicles (404 error handled gracefully) _(web returns 404 for unauthorized, [id]/route.ts:36-38; mobile shows the error text via errorMessage in vehicles/[id].tsx:38,49; not tested on a device)_
 
 ### Vehicle Management (Owner/Moderator/Admin Only)
 
 - [x] Vehicle owner can edit vehicle metadata (PATCH /api/vehicles/:id) _(mobile/src/components/vehicle-form.tsx, api.ts `updateVehicle`)_
 - [x] Edit form validates data before submission (match web validation rules) _(mobile/src/lib/vehicle-form.ts and vehicle-form.test.ts)_
-- [ ] Duplicate uniqueIdentifier/licensePlate errors trigger 409 and show user-friendly message
+- [x] Duplicate uniqueIdentifier/licensePlate errors trigger 409 and show user-friendly message _(web api/vehicles/route.ts:65 and [id]/route.ts:92 return the message; api-client.ts:168 throws it and vehicle-form.tsx:34 shows it)_
 - [x] Vehicle owner can delete vehicle (DELETE /api/vehicles/:id) _(vehicles/[id].tsx `deleteVehicle`; it is a SOFT delete restorable from mobile/src/app/account/deleted.tsx)_
 - [ ] Delete requires confirmation dialog with "DELETE" typed exactly _(shipped design differs: a native `Alert.alert` confirm, no typed word, because delete is a restorable soft delete; decide whether to match web)_
-- [ ] Moderators/Admins can edit/delete any vehicle
-- [ ] After edit/delete, UI updates/redirects correctly
+- [x] Moderators/Admins can edit/delete any vehicle _(vehicles/[id].tsx:56-58 `canManage` = owner or moderator/admin gates the Manage card; API re-checks)_
+- [x] After edit/delete, UI updates/redirects correctly _(edit: refresh() then close form, [id].tsx:127-130; delete: router.back(), :70)_
 
 ### Vehicle Creation
 
 - [x] User can create new vehicle (POST /api/vehicles) _(mobile/src/app/vehicles/new.tsx)_
 - [x] Form validates all required fields before submission _(mobile/src/lib/vehicle-form.ts and vehicle-form.test.ts)_
-- [ ] uniqueIdentifier must be globally unique (409 conflict handled)
-- [ ] licensePlate must be globally unique if provided (409 conflict handled)
-- [ ] Visibility defaults to PUBLIC _(open: new-vehicle form sets visibility in components/vehicle-form.tsx? not confirmed)_
-- [ ] User can set vehicle to PRIVATE on creation
+- [x] uniqueIdentifier must be globally unique (409 conflict handled) _(same 409 path as above; vehicle-form.tsx:34 shows server message)_
+- [x] licensePlate must be globally unique if provided (409 conflict handled) _(same 409 path; the web message covers both fields)_
+- [x] Visibility defaults to PUBLIC _(create payload has no visibility, vehicle-form.ts:115-126; DB default PUBLIC, web/prisma/schema.prisma:99)_
+- [ ] User can set vehicle to PRIVATE on creation _(open: the web create schema has no visibility field, vehicle-contracts.ts:41-49, so web cannot either; mobile can only switch to Private after creation, [id].tsx:145-151)_
 - [x] After creation, user redirected to vehicle detail page _(mobile/src/app/vehicles/new.tsx:22 router.replace to vehicles/[id])_
-- [ ] Create form show field-level validation errors (required, min/max length, etc.)
+- [ ] Create form show field-level validation errors (required, min/max length, etc.) _(open: mobile shows one form-level message for the first problem, vehicle-form.tsx:25-27, not per field)_
 
 ### Report Submission
 
