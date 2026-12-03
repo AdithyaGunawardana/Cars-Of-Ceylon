@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
@@ -65,7 +66,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
   if (storageConfig) {
     await createS3Client(storageConfig)
       .send(new DeleteObjectCommand({ Bucket: storageConfig.bucket, Key: auth.photo.storageKey }))
-      .catch((error: unknown) => console.error("Failed to delete photo object", auth.photo.storageKey, error));
+      .catch((error: unknown) => logger.error("Failed to delete photo object", { storageKey: auth.photo.storageKey, error }));
   }
 
   return new NextResponse(null, { status: 204 });

@@ -111,9 +111,9 @@ export function VehicleManagementForm({ vehicleId, initialValues }: Props) {
   }
 
   return (
-    <section className="rounded-[1.5rem] bg-white p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
-      <h2 className="font-serif text-xl text-[#271310]">Manage Vehicle</h2>
-      <p className="mt-1 text-sm text-[#504442]">Edit vehicle metadata or remove this entry.</p>
+    <section className="rounded-[1.5rem] bg-white p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+      <h2 className="font-serif text-xl text-primary">Manage Vehicle</h2>
+      <p className="mt-1 text-sm text-on-surface-variant">Edit vehicle metadata or remove this entry.</p>
 
       <form onSubmit={handleSave} className="mt-4 grid gap-3">
         <input name="uniqueIdentifier" required defaultValue={initialValues.uniqueIdentifier} aria-label="Unique Identifier" placeholder="Unique Identifier" className={inputClass} />
@@ -128,9 +128,9 @@ export function VehicleManagementForm({ vehicleId, initialValues }: Props) {
         <textarea name="description" rows={4} defaultValue={initialValues.description ?? ""} aria-label="Vehicle description" placeholder="Vehicle description" className={textareaClass} />
         <VehicleAttributeFields values={initialValues.attributes} />
 
-        {saveError ? <p role="alert" className="text-sm text-[#9e2a2b]">{saveError}</p> : null}
-        {deleteError ? <p role="alert" className="text-sm text-[#9e2a2b]">{deleteError}</p> : null}
-        {success ? <p role="status" className="text-sm text-[#2f5d2a]">{success}</p> : null}
+        {saveError ? <p role="alert" className="text-sm text-tertiary">{saveError}</p> : null}
+        {deleteError ? <p role="alert" className="text-sm text-tertiary">{deleteError}</p> : null}
+        {success ? <p role="status" className="text-sm text-success">{success}</p> : null}
 
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="submit" disabled={saving} className={primaryButtonClass}>
@@ -145,12 +145,12 @@ export function VehicleManagementForm({ vehicleId, initialValues }: Props) {
 
         {/* Delete confirmation prompt */}
         {showDeleteConfirm ? (
-          <div className="mt-3 rounded-2xl bg-[#fff0ef] p-4 ring-1 ring-[#9e2a2b]/30">
-            <p className="text-sm font-semibold text-[#9e2a2b]">
+          <div className="mt-3 rounded-2xl bg-tertiary-surface p-4 ring-1 ring-tertiary/30">
+            <p className="text-sm font-semibold text-tertiary">
               This removes the vehicle from the archive. You can restore it from your deleted vehicles for 30 days, after
               which it and its timeline and photos are permanently erased.
             </p>
-            <p className="mt-2 text-sm text-[#271310]">
+            <p className="mt-2 text-sm text-primary">
               To confirm, type <code className="rounded bg-white px-1">DELETE</code> below:
             </p>
             <input

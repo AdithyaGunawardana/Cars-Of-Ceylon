@@ -1,7 +1,7 @@
 import { GetBucketCorsCommand, PutBucketCorsCommand, type CORSRule, type S3Client } from "@aws-sdk/client-s3";
 
 // Browsers upload photos straight to the bucket with a presigned PUT, so the bucket must allow the site origin.
-// (MinIO allows this by default, which is why local development and the E2E suite work without it.)
+// (Local SeaweedFS allows all origins by default, which is why local development and the E2E suite work without it.)
 
 export function parseOrigins(raw: string | undefined) {
   const origins = (raw ?? "")

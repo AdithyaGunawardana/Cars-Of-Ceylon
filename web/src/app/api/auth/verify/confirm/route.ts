@@ -7,7 +7,7 @@ import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 // Confirms an email address from the emailed token. POST (not GET) so link prefetchers cannot consume the token.
 export async function POST(request: Request) {
-  const limit = rateLimit(`verify-confirm:ip:${getClientIp(request.headers)}`, 30, 60 * 60 * 1000);
+  const limit = await rateLimit(`verify-confirm:ip:${getClientIp(request.headers)}`, 30, 60 * 60 * 1000);
   if (!limit.allowed) {
     return errorResponse("Too many attempts. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },

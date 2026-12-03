@@ -182,21 +182,21 @@ export function PhotoUploadForm({ vehicleId, canContribute, isSignedIn }: Props)
   }
 
   if (!isSignedIn) {
-    return <p className="text-sm text-[#504442]">Sign in to upload photos.</p>;
+    return <p className="text-sm text-on-surface-variant">Sign in to upload photos.</p>;
   }
 
   if (!canContribute) {
-    return <p className="text-sm text-[#504442]">Only the owner or moderators can upload photos.</p>;
+    return <p className="text-sm text-on-surface-variant">Only the owner or moderators can upload photos.</p>;
   }
 
   return (
     <form
       ref={formRef}
       onSubmit={handleSubmit}
-      className="grid gap-3 rounded-2xl bg-[#f5f4e8] p-4 ring-1 ring-[#d3c3c0]/70"
+      className="grid gap-3 rounded-2xl bg-surface-low p-4 ring-1 ring-outline-variant/70"
     >
-      <h3 className="font-serif text-lg text-[#271310]">Upload photo</h3>
-      <label className="grid gap-1 text-xs text-[#504442]">
+      <h3 className="font-serif text-lg text-primary">Upload photo</h3>
+      <label className="grid gap-1 text-xs text-on-surface-variant">
         Image (JPEG, PNG or WebP, up to 10 MB)
         <input
           name="file"
@@ -207,13 +207,13 @@ export function PhotoUploadForm({ vehicleId, canContribute, isSignedIn }: Props)
           className={inputClass}
         />
       </label>
-      <label className="grid gap-1 text-xs text-[#504442]">
+      <label className="grid gap-1 text-xs text-on-surface-variant">
         Caption (optional)
         <input name="caption" disabled={active} maxLength={500} aria-label="Caption" placeholder="Caption" className={inputClass} />
       </label>
 
       <div aria-live="polite" className="grid gap-2">
-        {stageLabels[stage] ? <p className="text-xs text-[#504442]">{stageLabels[stage]}</p> : null}
+        {stageLabels[stage] ? <p className="text-xs text-on-surface-variant">{stageLabels[stage]}</p> : null}
         {stage === "uploading" ? (
           <div
             role="progressbar"
@@ -221,13 +221,13 @@ export function PhotoUploadForm({ vehicleId, canContribute, isSignedIn }: Props)
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress}
-            className="h-2 w-full overflow-hidden rounded-full bg-[#d3c3c0]/60"
+            className="h-2 w-full overflow-hidden rounded-full bg-outline-variant/60"
           >
-            <div className="h-full bg-[#725a39] transition-[width]" style={{ width: `${progress}%` }} />
+            <div className="h-full bg-secondary transition-[width]" style={{ width: `${progress}%` }} />
           </div>
         ) : null}
         {error ? (
-          <p role="alert" className="rounded-full bg-[#fff0ef] px-3 py-2 text-xs text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">
+          <p role="alert" className="rounded-full bg-tertiary-surface px-3 py-2 text-xs text-tertiary ring-1 ring-outline-variant/70">
             {error}
           </p>
         ) : null}

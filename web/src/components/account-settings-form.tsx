@@ -1,5 +1,6 @@
 "use client";
 
+import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, FormEvent, useState } from "react";
 import { inputClass, primaryButtonClass, readApiError, secondaryButtonClass, textareaClass } from "@/lib/client-utils";
@@ -9,9 +10,9 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
 
 function NoticeBox({ notice }: { notice: Notice }) {
   if (!notice) return null;
-  const tone = notice.kind === "ok" ? "bg-[#f0f7ee] text-[#2f5d2a]" : "bg-[#fff0ef] text-[#9e2a2b]";
+  const tone = notice.kind === "ok" ? "bg-success-surface text-success" : "bg-tertiary-surface text-tertiary";
   return (
-    <p role="status" className={`rounded-full px-3 py-2 text-sm ring-1 ring-[#d3c3c0]/70 ${tone}`}>
+    <p role="status" className={`rounded-full px-3 py-2 text-sm ring-1 ring-outline-variant/70 ${tone}`}>
       {notice.text}
     </p>
   );
@@ -125,35 +126,45 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
       setPasswordNotice({ kind: "error", text: await readApiError(response, "Failed to change password.") });
       return;
     }
+    // Other devices were signed out and so was this browser's old session: sign in again with the new password.
+    const { email } = (await response.json().catch(() => ({}))) as { email?: string };
+    const newPassword = String(form.get("newPassword") ?? "");
+    const renewed = email ? await signIn("credentials", { redirect: false, email, password: newPassword }) : null;
     formElement.reset();
-    setPasswordNotice({ kind: "ok", text: "Password updated." });
+    if (!renewed || renewed.error) {
+      setPasswordNotice({ kind: "error", text: "Password updated, but please sign in again." });
+      router.push("/login");
+      return;
+    }
+    setPasswordNotice({ kind: "ok", text: "Password updated. Your other devices have been signed out." });
+    router.refresh();
   }
 
   return (
     <div className="grid gap-6">
-      <form onSubmit={saveProfile} className="grid gap-3 rounded-[1.5rem] bg-white p-6 ring-1 ring-[#d3c3c0]/70">
-        <h2 className="font-serif text-xl text-[#271310]">Profile</h2>
+      <form onSubmit={saveProfile} className="grid gap-3 rounded-[1.5rem] bg-white p-6 ring-1 ring-outline-variant/70">
+        <h2 className="font-serif text-xl text-primary">Profile</h2>
         <NoticeBox notice={profileNotice} />
-        <label className="grid gap-1 text-sm text-[#504442]">
+        <label className="grid gap-1 text-sm text-on-surface-variant">
           Name
           <input name="name" required minLength={2} maxLength={100} defaultValue={initial.name} className={inputClass} />
         </label>
-        <label className="grid gap-1 text-sm text-[#504442]">
+        <label className="grid gap-1 text-sm text-on-surface-variant">
           Bio
           <textarea name="bio" rows={4} maxLength={500} defaultValue={initial.bio} className={textareaClass} />
         </label>
 
-        <div className="grid gap-2 text-sm text-[#504442]">
+        <div className="grid gap-2 text-sm text-on-surface-variant">
           <span>Avatar</span>
           <div className="flex items-center gap-4">
             {avatar ? (
               <>
                 {/* Plain <img>: avatars are served from the storage host, not optimized by next/image. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={avatar} alt="Your avatar" className="h-16 w-16 rounded-full object-cover ring-1 ring-[#d3c3c0]" />
+                <img src={avatar} alt="Your avatar" className="h-16 w-16 rounded-full object-cover ring-1 ring-outline-variant" />
               </>
             ) : (
-              <div className="grid h-16 w-16 place-items-center rounded-full bg-[#f5f4e8] text-xs ring-1 ring-[#d3c3c0]">None</div>
+              <div className="grid h-16 w-16 place-items-center rounded-full bg-surface-low text-xs ring-1 ring-outline-variant">None</div>
             )}
             <div className="flex flex-wrap gap-2">
               {storageEnabled ? (
@@ -188,8 +199,8 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
         </button>
       </form>
 
-      <form onSubmit={changePassword} className="grid gap-3 rounded-[1.5rem] bg-white p-6 ring-1 ring-[#d3c3c0]/70">
-        <h2 className="font-serif text-xl text-[#271310]">Change password</h2>
+      <form onSubmit={changePassword} className="grid gap-3 rounded-[1.5rem] bg-white p-6 ring-1 ring-outline-variant/70">
+        <h2 className="font-serif text-xl text-primary">Change password</h2>
         <NoticeBox notice={passwordNotice} />
         <input name="currentPassword" type="password" required autoComplete="current-password" aria-label="Current password" placeholder="Current password" className={inputClass} />
         <input name="newPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label="New password (min 8 chars)" placeholder="New password (min 8 chars)" className={inputClass} />
