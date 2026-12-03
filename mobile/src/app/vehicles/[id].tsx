@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 import { fieldsFromVehicle } from "@/lib/vehicle-form";
 import type { VehicleDetail } from "@/lib/types";
+import { splitApiFieldErrors } from "@/lib/field-errors";
 import { DangerButton, KeyboardScroll, Notice, SecondaryButton, TabButton, errorMessage } from "@/components/ui";
 import { HideControl } from "@/components/hide-control";
 import { PhotosSection } from "@/components/photos-section";
@@ -24,6 +25,7 @@ export default function VehicleDetailScreen() {
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   const [reportReason, setReportReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const [reportMessage, setReportMessage] = useState<{ text: string; tone: "info" | "error" } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -78,11 +80,14 @@ export default function VehicleDetailScreen() {
 
   async function submitReport() {
     try {
+      setReasonError(null);
       await createReport({ vehicleId, reason: reportReason.trim() });
       setReportReason("");
       setReportMessage({ text: "Report submitted. A moderator will review it.", tone: "info" });
     } catch (err) {
-      setReportMessage({ text: errorMessage(err, "Failed to submit report."), tone: "error" });
+      const split = splitApiFieldErrors(err, ["reason"] as const, "Failed to submit report.");
+      setReasonError(split.fields.reason ?? null);
+      setReportMessage(split.general ? { text: split.general, tone: "error" } : null);
     }
   }
 
@@ -167,6 +172,7 @@ export default function VehicleDetailScreen() {
         <View style={styles.screenCard}>
           <Text style={styles.sectionTitle}>Report this vehicle</Text>
           <TextInput value={reportReason} onChangeText={setReportReason} placeholder="Explain the issue (at least 5 characters)" placeholderTextColor={palette.muted} style={[styles.input, styles.textArea]} multiline maxLength={2000} />
+          <Notice text={reasonError} tone="error" />
           <SecondaryButton label="Submit report" onPress={submitReport} disabled={reportReason.trim().length < 5} />
           <Notice text={reportMessage?.text ?? null} tone={reportMessage?.tone} />
         </View>
