@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Image, Pressable, Text, View } from "react
 import { useRouter } from "expo-router";
 import { loadFeed } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
+import { photoAccessibilityLabel } from "@/lib/photo-label";
 import { formatDate, labelForOption } from "@/lib/format";
 import { palette, styles } from "@/lib/theme";
 import type { FeedItem } from "@/lib/types";
@@ -73,7 +74,7 @@ export default function FeedScreen() {
           <Text style={styles.bodyText}>
             <Text style={{ fontWeight: "700" }}>{item.actor.name ?? "Someone"}</Text> {describe(item)}
           </Text>
-          {item.kind === "PHOTO" ? <Image source={{ uri: mediaUrl(item.url) }} style={styles.photoImage} accessibilityLabel={`Photo of ${item.vehicle.manufacturer} ${item.vehicle.model}`} /> : null}
+          {item.kind === "PHOTO" ? <Image source={{ uri: mediaUrl(item.url) }} style={styles.photoImage} accessibilityLabel={photoAccessibilityLabel({ caption: item.caption, vehicle: item.vehicle })} /> : null}
           <Text style={styles.cardMeta}>{formatDate(item.createdAt)}</Text>
         </Pressable>
       )}

@@ -161,7 +161,7 @@ export default function VehicleDetailScreen() {
       ) : null}
 
       <TimelineSection vehicleId={vehicleId} events={vehicle.events} canManage={canManage} isModerator={isModerator} onChanged={refresh} />
-      <PhotosSection vehicleId={vehicleId} photos={vehicle.photos} canManage={canManage} isModerator={isModerator} onChanged={refresh} />
+      <PhotosSection vehicleId={vehicleId} vehicle={vehicle} photos={vehicle.photos} canManage={canManage} isModerator={isModerator} onChanged={refresh} />
 
       {!isOwner ? (
         <View style={styles.screenCard}>

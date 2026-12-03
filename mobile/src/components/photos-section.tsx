@@ -3,6 +3,7 @@ import { Alert, Image, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { deletePhoto, finalizePhoto, requestPhotoUpload, updatePhotoCaption } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
+import { photoAccessibilityLabel } from "@/lib/photo-label";
 import { palette, styles } from "@/lib/theme";
 import { uploadWithProgress } from "@/lib/upload";
 import type { VehiclePhoto } from "@/lib/types";
@@ -11,13 +12,14 @@ import { HideControl } from "@/components/hide-control";
 
 type Props = {
   vehicleId: string;
+  vehicle?: { manufacturer?: string | null; model?: string | null };
   photos: VehiclePhoto[];
   canManage: boolean;
   isModerator: boolean;
   onChanged: () => Promise<void>;
 };
 
-export function PhotosSection({ vehicleId, photos, canManage, isModerator, onChanged }: Props) {
+export function PhotosSection({ vehicleId, vehicle, photos, canManage, isModerator, onChanged }: Props) {
   const [picked, setPicked] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [caption, setCaption] = useState("");
   const [progress, setProgress] = useState(0);
@@ -103,7 +105,7 @@ export function PhotosSection({ vehicleId, photos, canManage, isModerator, onCha
 
       {canManage ? (
         <View style={{ gap: 8 }}>
-          {picked ? <Image source={{ uri: picked.uri }} style={styles.previewImage} /> : null}
+          {picked ? <Image source={{ uri: picked.uri }} style={styles.previewImage} accessibilityLabel={photoAccessibilityLabel({ caption, vehicle })} /> : null}
           <SecondaryButton label={picked ? "Choose a different photo" : "Choose photo"} onPress={pick} disabled={uploading} />
           {picked ? (
             <>
@@ -121,7 +123,7 @@ export function PhotosSection({ vehicleId, photos, canManage, isModerator, onCha
       {photos.length === 0 ? <Text style={styles.sectionMeta}>No photos yet.</Text> : null}
       {photos.map((photo) => (
         <View key={photo.id} style={styles.listCard}>
-          <Image source={{ uri: mediaUrl(photo.url) }} style={styles.photoImage} />
+          <Image source={{ uri: mediaUrl(photo.url) }} style={styles.photoImage} accessibilityLabel={photoAccessibilityLabel({ caption: photo.caption, vehicle })} />
           {editingId === photo.id ? (
             <>
               <TextInput value={editCaption} onChangeText={setEditCaption} placeholder="Caption" placeholderTextColor={palette.muted} style={styles.input} />
