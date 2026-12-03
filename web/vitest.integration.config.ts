@@ -2,8 +2,8 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 import { getAppTestEnv } from "./tests/support/test-env";
 
-// Integration tests: route handlers run for real against Postgres + MinIO (only the session is stubbed).
-// Requires `docker compose up -d db minio` (or equivalent services in CI).
+// Integration tests: route handlers run for real against Postgres + S3 (only the session is stubbed).
+// Requires `docker compose up -d db s3` (or equivalent services in CI).
 export default defineConfig({
   test: {
     environment: "node",

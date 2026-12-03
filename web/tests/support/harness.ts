@@ -12,7 +12,7 @@ export type TestUser = { id: string; email: string; name: string; role: UserRole
 
 export async function resetState() {
   await truncateAll();
-  resetRateLimits();
+  await resetRateLimits();
   actAs(null);
 }
 

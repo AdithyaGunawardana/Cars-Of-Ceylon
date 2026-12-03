@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { API_BASE_URL } from "@/lib/config";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
-import { Notice, PrimaryButton, TabButton, errorMessage } from "@/components/ui";
+import { Notice, KeyboardScroll, PrimaryButton, TabButton, errorMessage } from "@/components/ui";
 
 export default function SignInScreen() {
   const { signIn, register } = useSession();
@@ -39,8 +39,9 @@ export default function SignInScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.rootCentered}>
-      <ScrollView contentContainerStyle={styles.authCard} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={styles.root}>
+      <KeyboardScroll contentContainerStyle={styles.authScroll}>
+        <View style={styles.authCard}>
         <Text style={styles.kicker}>Warm archive</Text>
         <Text style={styles.heroTitle}>{mode === "register" ? "Create account" : "Sign In"}</Text>
         <Text style={styles.bodyText}>Access the archive to add vehicles, follow profiles, and manage reports.</Text>
@@ -63,7 +64,8 @@ export default function SignInScreen() {
           </Link>
         ) : null}
         {__DEV__ ? <Text style={styles.cardMeta}>Server: {API_BASE_URL}</Text> : null}
-      </ScrollView>
+        </View>
+      </KeyboardScroll>
     </SafeAreaView>
   );
 }

@@ -7,7 +7,7 @@ const refreshSchema = z.object({ refreshToken: z.string().min(20).max(200) });
 
 // Exchange a refresh token for a new access + refresh pair. The presented refresh token is single-use.
 export async function POST(request: Request) {
-  const limit = rateLimit(`mobile-refresh:${getClientIp(request.headers)}`, 120, 15 * 60 * 1000);
+  const limit = await rateLimit(`mobile-refresh:${getClientIp(request.headers)}`, 120, 15 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   }
