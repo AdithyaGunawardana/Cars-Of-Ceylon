@@ -83,7 +83,8 @@ Design notes and known limits:
 - [ ] Multi-stage production Dockerfile (`next build` / `next start`, `prisma migrate deploy`)
 - [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN
 - [ ] Move rate limiter store to Redis for multi-instance deploys
-- [x] Nonce-based CSP with `script-src` (per-request nonce in `web/src/proxy.ts`; `img-src`/`connect-src`/`default-src` wait for the storage host)
+- [x] Nonce-based CSP with `script-src` (per-request nonce in `web/src/proxy.ts`)
+- [x] CSP `img-src`/`connect-src`/`default-src` derived from `UPLOAD_S3_PUBLIC_BASE_URL` and `UPLOAD_S3_ENDPOINT` (`web/src/lib/csp.ts`)
 - [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline
 
 ## Known environment notes

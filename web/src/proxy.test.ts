@@ -45,6 +45,13 @@ describe("proxy page CSP", () => {
     expect(buildContentSecurityPolicy("abc", false)).not.toContain("unsafe-eval");
   });
 
+  it("limits img-src and connect-src to storage origins when configured", () => {
+    const policy = buildContentSecurityPolicy("abc", false, { UPLOAD_S3_ENDPOINT: "https://s3.example.com/x" });
+    expect(policy).toContain("img-src 'self' data: blob: https://s3.example.com");
+    expect(policy).toContain("connect-src 'self' https://s3.example.com");
+    expect(buildContentSecurityPolicy("abc", false, {})).not.toContain("img-src");
+  });
+
   it("does not add the page CSP to API responses", () => {
     expect(proxy(req("GET")).headers.get("content-security-policy")).toBeNull();
   });

@@ -100,6 +100,15 @@ Vehicle detail now includes owner/moderator/admin controls to update metadata an
 - Add or update API contracts before building cross-platform UI.
 - Use feature flags when a feature is not fully ready on both clients.
 
+### Content Security Policy: storage origins
+
+`default-src`, `img-src` and `connect-src` are derived at runtime (`src/lib/csp.ts`) from two env vars: the origin of
+`UPLOAD_S3_PUBLIC_BASE_URL` (photo display) and the origin of `UPLOAD_S3_ENDPOINT` (presigned PUT uploads and
+signed-read GET URLs). `img-src` is `'self' data: blob:` plus those origins; `connect-src` is `'self'` plus them;
+`default-src` is `'self'` (with `style-src 'self' 'unsafe-inline'` and `font-src 'self' data:`). Invalid or non-http(s)
+values are ignored. If neither yields an origin, these directives are omitted and images and connections stay
+unrestricted. The values are read per request, so set them in the server environment.
+
 ### Content Security Policy: known gap on the static 500 page
 
 `src/proxy.ts` sends a per-request nonce CSP with a strict `script-src`. Next can only stamp the nonce on pages
