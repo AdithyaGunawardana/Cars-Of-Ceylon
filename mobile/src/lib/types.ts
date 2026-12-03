@@ -95,6 +95,17 @@ export type Profile = {
   vehicles: VehicleListItem[];
 };
 
+// Mirrors ownReportWireSchema (web/src/lib/contracts/response-schemas.ts, GET /api/account/reports).
+export type OwnReport = {
+  id: string;
+  vehicleId: string;
+  vehicle: { id: string; manufacturer: string; model: string; year: number } | null;
+  reason: string;
+  status: "PENDING" | "REVIEWING" | "RESOLVED" | "REJECTED";
+  createdAt: string;
+  moderatedAt: string | null;
+};
+
 export type ReportItem = {
   id: string;
   vehicleId?: string;

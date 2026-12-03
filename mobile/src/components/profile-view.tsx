@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Link, useRouter } from "expo-router";
-import { followUser, loadProfile, unfollowUser } from "@/lib/api";
+import { followUser, listOwnReports, loadProfile, unfollowUser } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 import { BanControl } from "@/components/ban-control";
 import { errorMessage } from "@/components/ui";
-import type { Profile } from "@/lib/types";
+import type { OwnReport, Profile } from "@/lib/types";
 
 export function ProfileView({ userId }: { userId: string }) {
   const router = useRouter();
@@ -16,6 +16,23 @@ export function ProfileView({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [following, setFollowing] = useState(false);
+  const [ownReports, setOwnReports] = useState<OwnReport[] | null>(null);
+  const isSelf = userId === session?.user.id;
+
+  useEffect(() => {
+    if (!isSelf) return;
+    let active = true;
+    listOwnReports()
+      .then((payload) => {
+        if (active) setOwnReports(payload.items);
+      })
+      .catch(() => {
+        if (active) setOwnReports([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isSelf]);
 
   useEffect(() => {
     let active = true;
@@ -103,6 +120,22 @@ export function ProfileView({ userId }: { userId: string }) {
           </Pressable>
         ))}
       </View>
+
+      {isSelf && ownReports ? (
+        <View style={styles.screenCard}>
+          <Text style={styles.sectionTitle}>My reports</Text>
+          {ownReports.length === 0 ? <Text style={styles.sectionMeta}>You have not reported anything.</Text> : null}
+          {ownReports.map((report) => (
+            <View key={report.id} style={styles.listCard}>
+              <Text style={styles.cardTitle}>
+                {report.vehicle ? `${report.vehicle.manufacturer} ${report.vehicle.model} (${report.vehicle.year})` : "Vehicle unavailable"}
+              </Text>
+              <Text style={styles.cardMeta}>{report.status} - {new Date(report.createdAt).toLocaleDateString()}</Text>
+              <Text style={styles.cardMeta}>{report.reason}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       {isModerator && userId !== session?.user.id ? <BanControl userId={userId} userName={profile.user.name ?? "This user"} /> : null}
       {message ? <Text style={styles.sectionMeta}>{message}</Text> : null}
