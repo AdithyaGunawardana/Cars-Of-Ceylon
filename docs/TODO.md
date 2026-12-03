@@ -95,7 +95,7 @@ An unattended run produced about 50 local branches and was then pushed as 23 PRs
 
 Not merged yet (still local branches):
 - `fix/web-a11y-remaining-forms`: error links on the remaining web forms; conflicts in 10 files with the merged tokens and a11y PRs, needs a redo on top of `development`.
-- `fix/csp-style-font-src`: nonces style elements and narrows `font-src`; review before merging, since the merged CSP allows `style-src 'unsafe-inline'` and `font-src data:`.
+- `fix/csp-nonce-style-elements`: nonces style elements (`style-src-elem`) and narrows `font-src` to `'self'`; replaces the merged `style-src 'unsafe-inline'` and `font-src data:`. Port of `fix/csp-style-font-src` onto `development`; review before merging.
 - `docs/api-contracts-schemas`: more API_CONTRACTS verification; conflicts with the merged contracts doc.
 - Not started when the usage limit hit: T37 mobile parity gaps, T58 last parity re-check, T61 backup-script hardening (`--url` password warning, private dump file mode, restore DB-name check), T62 mobile tests for the parity testing requirements.
 
