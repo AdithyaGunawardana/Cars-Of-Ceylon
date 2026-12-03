@@ -87,8 +87,7 @@ Design notes and known limits:
 - [ ] Move rate limiter store to Redis for multi-instance deploys (a shared Postgres store now exists: set `RATE_LIMIT_STORE=postgres`; Redis can plug into the `RateLimitStore` interface in `web/src/lib/rate-limit-store.ts`)
 - [x] Nonce-based CSP with `script-src` (per-request nonce in `web/src/proxy.ts`) Exception: the static `/_global-error` page cannot carry a nonce (accepted risk, see `web/README.md`). The CSP E2E has not been run in a browser.
 - [x] CSP `img-src`/`connect-src`/`default-src` derived from `UPLOAD_S3_PUBLIC_BASE_URL` and `UPLOAD_S3_ENDPOINT` (`web/src/lib/csp.ts`)
-- [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline (structured logging done; error-tracking service pending host choice)
-  (backup/restore scripts: `feat/db-backup-scripts`; no error-tracking service or deploy pipeline yet; unpushed)
+- [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline (structured logging, health endpoint and backup scripts done; error-tracking service, backup scheduling and deploy pipeline pending host choice)
 
 ## Late-Shift run, 2026-12-03 (work on local branches, NOT yet in `development`)
 

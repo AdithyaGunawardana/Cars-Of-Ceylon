@@ -15,6 +15,8 @@
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
+    "db:backup": "node scripts/db-backup.mjs",
+    "db:restore": "node scripts/db-restore.mjs",
     "smoke:api": "node scripts/api-smoke.mjs",
     "storage:cleanup": "tsx scripts/storage-cleanup.ts",
     "build:storage-cleanup": "esbuild scripts/storage-cleanup.ts --bundle --platform=node --target=node26 --format=cjs --external:@prisma/client --external:pg-native --outfile=dist/storage-cleanup.cjs",
