@@ -1,5 +1,6 @@
 import * as Device from "expo-device";
 import { API_BASE_URL } from "./config";
+import { networkErrorMessage } from "./network-error";
 import { clearStoredAuth, loadStoredAuth, saveStoredAuth } from "./token-store";
 import type { SessionUser } from "./types";
 
@@ -51,10 +52,7 @@ async function fetchWithTimeout(url: string, init: RequestInit) {
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new ApiError("The server took too long to respond.", 0);
-    }
-    throw new ApiError("Could not reach the server. Check your connection.", 0);
+    throw new ApiError(networkErrorMessage(error), 0);
   } finally {
     clearTimeout(timer);
   }
@@ -68,6 +66,11 @@ async function applyTokenPair(pair: TokenPair) {
   access = { token: pair.accessToken, expiresAt: new Date(pair.accessTokenExpiresAt).getTime() };
   // Persist the rotated refresh token before anything else can use the (now single-use) old one.
   await saveStoredAuth({ refreshToken: pair.refreshToken, refreshTokenExpiresAt: pair.refreshTokenExpiresAt, user: pair.user });
+}
+
+/** Adopt a token pair the server handed back outside the login/refresh endpoints (for example after a password change). */
+export async function adoptTokenPair(pair: TokenPair) {
+  await applyTokenPair(pair);
 }
 
 async function postJson(path: string, body: unknown) {

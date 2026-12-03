@@ -21,12 +21,12 @@ export default async function AccountPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-10">
       <div>
-        <p className="text-xs uppercase tracking-[0.28em] text-[#725a39]">Account</p>
-        <h1 className="font-serif text-3xl text-[#271310]">Settings</h1>
-        <p className="mt-1 text-sm text-[#504442]">Signed in as {user.email}</p>
+        <p className="text-xs uppercase tracking-[0.28em] text-secondary">Account</p>
+        <h1 className="font-serif text-3xl text-primary">Settings</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">Signed in as {user.email}</p>
       </div>
       <EmailVerificationNotice email={user.email} verified={Boolean(user.emailVerified)} />
-      <Link href="/account/vehicles" className="w-fit text-sm font-semibold text-[#725a39] hover:text-[#271310]">
+      <Link href="/account/vehicles" className="w-fit text-sm font-semibold text-secondary hover:text-primary">
         Deleted vehicles (restore within 30 days)
       </Link>
       <AccountSettingsForm
