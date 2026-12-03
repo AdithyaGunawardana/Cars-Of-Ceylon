@@ -9,7 +9,7 @@ export async function POST() {
   const auth = await requireSession();
   if (!auth.ok) return auth.response;
 
-  const limit = rateLimit(`verify-send:${auth.userId}`, 3, 60 * 60 * 1000);
+  const limit = await rateLimit(`verify-send:${auth.userId}`, 3, 60 * 60 * 1000);
   if (!limit.allowed) {
     return errorResponse("Too many verification emails requested. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },

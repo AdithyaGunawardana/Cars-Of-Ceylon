@@ -8,7 +8,7 @@ import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 // Completes a password reset with the emailed single-use token.
 export async function POST(request: Request) {
-  const limit = rateLimit(`reset:ip:${getClientIp(request.headers)}`, 20, 60 * 60 * 1000);
+  const limit = await rateLimit(`reset:ip:${getClientIp(request.headers)}`, 20, 60 * 60 * 1000);
   if (!limit.allowed) {
     return errorResponse("Too many attempts. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },

@@ -47,3 +47,9 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# db:backup output
+/backups/
+
+# bundled storage cleanup job (npm run build:storage-cleanup)
+/dist

@@ -41,8 +41,68 @@ docker compose exec web npm run prisma:seed
 Open:
 
 - <http://localhost:3000>
-- MinIO API: <http://localhost:9000>
-- MinIO Console: <http://localhost:9001> (minioadmin / minioadmin)
+- S3 API (SeaweedFS): <http://localhost:9000> (access key `minioadmin` / secret `minioadmin`)
+- SeaweedFS file browser (filer UI): <http://localhost:9001>
+
+Local photo storage is [SeaweedFS](https://github.com/seaweedfs/seaweedfs) (`chrislusf/seaweedfs`, compose service `s3`,
+container `coc_s3`), which replaced the archived MinIO. It creates the `cars-of-ceylon` bucket on startup; credentials and
+anonymous read access for the dev and test buckets are in `docker/seaweedfs/s3.json`.
+
+Compose reads its credentials from the root `.env` (copy `.env.example`; every variable has a local-dev default, so
+nothing is required). Images are pinned to exact versions (`postgres:16.13-alpine`, `chrislusf/seaweedfs:4.54`). The S3
+keys in `docker/seaweedfs/s3.json` are a static file and are not templated: if you change `S3_ACCESS_KEY` /
+`S3_SECRET_KEY`, change them in that file too.
+
+### Migrating local storage
+
+Earlier checkouts ran MinIO (`coc_minio`). Its image is archived and its volume is root-owned, so the new SeaweedFS
+service does not read it. Switching to the new server:
+
+1. Stop the old container, because both use host port 9000: `docker stop coc_minio`.
+2. Start the new service: `docker compose up -d s3`.
+
+Photos uploaded to MinIO are **not copied automatically**. The new bucket starts empty, and the old data stays in the
+`cars-of-ceylon_minio_data` volume (the name assumes the default compose project name). If you need those photos,
+copy them manually, for example with the AWS CLI against the local endpoint:
+
+```sh
+# 1. Export from the old MinIO (run while coc_minio is reachable, e.g. on another host port)
+aws --endpoint-url http://localhost:<minio-port> s3 sync s3://cars-of-ceylon ./local-photo-backup
+# 2. Import into SeaweedFS (after `docker compose up -d s3`)
+aws --endpoint-url http://localhost:9000 s3 sync ./local-photo-backup s3://cars-of-ceylon
+```
+
+Remove the old container and volume yourself once you are satisfied; the steps above do not delete anything.
+
+## Production Image
+
+`web/Dockerfile` is multi-stage. The `dev` target is what `docker compose` uses (source bind-mounted, `next dev`). The
+`prod` target (also the default when no `--target` is given) builds a Next.js standalone server that runs as the
+non-root `node` user. It contains no secrets: all configuration comes from the environment at run time.
+
+Build and run (from the repository root; `.env.production` is your own file with `DATABASE_URL`, `AUTH_SECRET`,
+`AUTH_URL`, the `UPLOAD_S3_*` variables and so on):
+
+```bash
+docker build --target prod -t cars-of-ceylon-web web
+docker run --rm -p 3000:3000 --env-file .env.production cars-of-ceylon-web
+```
+
+On start the container runs `prisma migrate deploy` (it exits if the migrations cannot be applied) and then
+`node server.js` on port 3000.
+
+### Storage cleanup in the production image
+
+`npm run storage:cleanup` runs through `tsx`, a dev dependency, so the image ships the job pre-bundled with esbuild
+(`npm run build:storage-cleanup`, run during the image build) as `scripts/storage-cleanup.cjs`. It needs the same
+`DATABASE_URL` and `UPLOAD_S3_*` variables as the app. Run it without `--apply` first and read the report:
+
+```bash
+docker run --rm --env-file .env.production cars-of-ceylon-web node scripts/storage-cleanup.cjs
+docker run --rm --env-file .env.production cars-of-ceylon-web node scripts/storage-cleanup.cjs --apply
+```
+
+The flags `--purge-after-days=30` and `--grace-hours=24` work the same as with `npm run storage:cleanup`.
 
 ## Run Locally (Without Docker)
 
@@ -100,6 +160,28 @@ Vehicle detail now includes owner/moderator/admin controls to update metadata an
 - Add or update API contracts before building cross-platform UI.
 - Use feature flags when a feature is not fully ready on both clients.
 
+### Content Security Policy: storage origins
+
+`default-src`, `img-src` and `connect-src` are derived at runtime (`src/lib/csp.ts`) from two env vars: the origin of
+`UPLOAD_S3_PUBLIC_BASE_URL` (photo display) and the origin of `UPLOAD_S3_ENDPOINT` (presigned PUT uploads and
+signed-read GET URLs). `img-src` is `'self' data: blob:` plus those origins; `connect-src` is `'self'` plus them;
+`default-src` is `'self'` (with `style-src 'self' 'unsafe-inline'` and `font-src 'self' data:`). Invalid or non-http(s)
+values are ignored. If neither yields an origin, these directives are omitted and images and connections stay
+unrestricted. The values are read per request, so set them in the server environment.
+
+### Content Security Policy: known gap on the static 500 page
+
+`src/proxy.ts` sends a per-request nonce CSP with a strict `script-src`. Next can only stamp the nonce on pages
+rendered per request (`node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`, "Static vs Dynamic
+Rendering with CSP"). Next's own `/_global-error` route is always prerendered at build time, and the build copies its
+HTML to `.next/server/pages/500.html` (`moveExportedAppGlobalErrorTo500` in `node_modules/next/dist/build/index.js`).
+That file contains `<script>` tags with no `nonce` attribute, so when Next falls back to it the browser blocks those
+scripts: the error text still shows, but the page does not hydrate.
+
+Tried and rejected: an `app/global-error.tsx` with `export const dynamic = "force-dynamic"` still built as a static
+`/_global-error.html`. Accepted risk for now: the page is a last-resort fallback, and errors thrown inside the app are
+handled by `src/app/error.tsx`, which renders inside the dynamic request and gets the nonce.
+
 ## Shared API Contracts
 
 The backend now centralizes request/response schemas so web and mobile can stay aligned on stable payload shapes.
@@ -126,19 +208,41 @@ Current upload limits:
 - Allowed types: `image/jpeg`, `image/png`, `image/webp`
 - Max size: 10 MB
 
-For Docker Compose, these variables are already configured to use the local MinIO bucket `cars-of-ceylon`.
+For Docker Compose, these variables are already configured to use the local SeaweedFS bucket `cars-of-ceylon`.
+
+### Private bucket: signed read URLs (optional)
+
+By default (`UPLOAD_S3_READ_MODE=public`) photo and avatar URLs are the stored `UPLOAD_S3_PUBLIC_BASE_URL` links, so the bucket must allow
+public reads. Set `UPLOAD_S3_READ_MODE=signed` to keep the bucket private: the app then serves short-lived presigned GET URLs instead.
+All read URLs are produced by `resolveReadUrl` in `src/lib/read-url.ts`; `buildObjectUrl` (`src/lib/upload-config.ts`) only builds the
+URL stored in the database at upload time.
+
+- `UPLOAD_S3_READ_URL_TTL_SECONDS` (default `3600`, clamped to 60..604800): URL lifetime. Signing time is snapped to half-TTL windows, so a
+  URL stays valid for at least half the TTL and repeated requests in a window return the identical URL (browser caching keeps working).
+- Trade-offs: every page or API response that shows a photo signs one URL per photo (local, no network call), but responses are no longer
+  stable across windows, so CDN or shared caching of HTML/JSON is weaker and a copied image link stops working after the TTL. Presigned URLs
+  are signed for `UPLOAD_S3_ENDPOINT`, so that host must be reachable by browsers and phones. Links copied into external clients
+  (for example link previews) expire too.
+- CDN alternative: keep `public` mode, put a CDN (CloudFront with origin access control, Cloudflare in front of R2) in front of the bucket,
+  and set `UPLOAD_S3_PUBLIC_BASE_URL` to the CDN origin. Better cache hit rates and stable URLs, at the cost of publicly readable objects.
+- Avatars are signed everywhere they are read: public profile pages, `GET/PATCH /api/account`, the account settings form preview, the
+  mobile `user.image` (login/refresh) and the Bearer-session image. Only the object key (`avatarKey`) and the public URL are stored; a signed
+  URL is never written. If a client sends one back in `PATCH /api/account` `image` (the settings form does), the server recognises it by its
+  key and treats it as "unchanged". The `publicUrl` in the vehicle photo `upload-url` response is a presigned read URL in signed mode (clients
+  use `storageKey` to finalize and do not depend on it). The NextAuth cookie session still carries the stored URL from sign-in; the web app
+  does not display it. Existing data is unchanged; switching mode needs no migration.
 
 ### Production bucket CORS
 
 Browsers upload straight to the bucket with a presigned `PUT`, so on AWS S3 / Cloudflare R2 the bucket must allow your site origin
-(MinIO allows it by default, which is why local development works without this). Apply the rule with:
+(local SeaweedFS allows all origins by default, which is why local development works without this). Apply the rule with:
 
 ```
 UPLOAD_CORS_ORIGINS=https://cars.example.com npm run storage:cors
 ```
 
-The script refuses wildcard origins and prints the rules the provider reports back. It is not supported by MinIO (set
-`MINIO_API_CORS_ALLOW_ORIGIN` there instead).
+The script refuses wildcard origins and prints the rules the provider reports back. SeaweedFS also supports it, so the
+rule can be tried locally first.
 
 ### Scheduled maintenance
 
@@ -153,6 +257,29 @@ Password reset and email verification send mail through `src/lib/mailer.ts`:
 - `SMTP_URL` (for example `smtps://user:pass@smtp.example.com:465`) and `MAIL_FROM` enable real delivery via nodemailer.
 - Without `SMTP_URL`, development prints the message (including the link) to the server log; production logs an error and sends nothing.
 - Links use `AUTH_URL` (or `NEXT_PUBLIC_SITE_URL`) as the site origin.
+
+## Rate Limiting
+
+Rate limits (login, register, password reset, reports, uploads, mobile refresh) are fixed windows kept in a pluggable store.
+`RATE_LIMIT_STORE` selects it:
+
+- `memory` (default): per-process counters. Fine for local development and a single instance; each instance counts separately.
+- `postgres`: counters in the app database (table `RateLimitBucket`, one atomic upsert per request), shared by every instance.
+  Run `npx prisma migrate deploy` first. If the database errors, requests fall back to per-instance memory counters instead of failing.
+
+Expired rows are deleted while serving requests (at most once a minute per instance) and by `npm run storage:cleanup -- --apply`.
+Unknown values are rejected at the first rate-limited request. To add another backend such as Redis, implement `RateLimitStore`
+(`src/lib/rate-limit-store.ts`) and add it to `createRateLimitStore` in `src/lib/rate-limit.ts`.
+
+## Logging and Error Reporting
+
+Server code logs through `src/lib/logger.ts` (no dependencies): one JSON object per line with `level`, `time`, `msg` and `context`;
+pretty-printed when `NODE_ENV=development`. Values under sensitive keys (password, token, cookie, authorization, secret, email, session...)
+are redacted automatically, but still avoid passing them.
+
+- `LOG_LEVEL` = `debug` | `info` | `warn` | `error` | `silent` (default `info`).
+- Unhandled server errors reach `onRequestError` in `src/instrumentation.ts`, which calls `reportError(error, context)`.
+- `reportError` in `src/lib/logger.ts` is the seam for an error-tracking service: today it only logs; forward to the chosen service at the marked TODO.
 
 ## API Smoke Check
 

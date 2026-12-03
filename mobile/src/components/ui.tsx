@@ -1,11 +1,14 @@
-import { Pressable, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewProps, Text, View } from "react-native";
+import { describeApiError } from "@/lib/errors";
 import { labelForOption } from "@/lib/format";
 import { palette, styles } from "@/lib/theme";
+
+const HIT_SLOP = { top: 6, bottom: 6, left: 6, right: 6 };
 
 // Pill toggle used for segmented choices (sign in/register, visibility, status filters).
 export function TabButton({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.tabButton, active ? styles.tabButtonActive : null]} accessibilityState={{ selected: active }}>
+    <Pressable onPress={onPress} style={[styles.tabButton, active ? styles.tabButtonActive : null]} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }}>
       <Text style={[styles.tabButtonText, active ? styles.tabButtonTextActive : null]}>{label}</Text>
     </Pressable>
   );
@@ -39,7 +42,7 @@ export function ChoiceRow<T extends string>({
 
 export function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.primaryButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.primaryButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.primaryButtonText}>{label}</Text>
     </Pressable>
   );
@@ -47,7 +50,7 @@ export function PrimaryButton({ label, onPress, disabled }: { label: string; onP
 
 export function SecondaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.secondaryButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.secondaryButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.secondaryButtonText}>{label}</Text>
     </Pressable>
   );
@@ -55,7 +58,7 @@ export function SecondaryButton({ label, onPress, disabled }: { label: string; o
 
 export function DangerButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.dangerButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.dangerButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.primaryButtonText}>{label}</Text>
     </Pressable>
   );
@@ -67,5 +70,16 @@ export function Notice({ text, tone = "info" }: { text: string | null; tone?: "i
 }
 
 export function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
+  return describeApiError(error, fallback);
+}
+
+// Scrolling form container that lifts its content above the on-screen keyboard.
+export function KeyboardScroll({ children, ...props }: ScrollViewProps) {
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets {...props}>
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
 }

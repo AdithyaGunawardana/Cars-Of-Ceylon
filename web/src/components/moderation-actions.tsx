@@ -43,16 +43,17 @@ function ReasonAction({ label, submitLabel, requireReason, onSubmit }: ReasonFor
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-2 rounded-2xl bg-[#f5f4e8] p-3 ring-1 ring-[#d3c3c0]/70">
+    <form onSubmit={handleSubmit} className="grid gap-2 rounded-2xl bg-surface-low p-3 ring-1 ring-outline-variant/70">
       <input
         name="reason"
         required={requireReason}
         minLength={requireReason ? 3 : undefined}
         maxLength={1000}
+        aria-label={requireReason ? "Reason (recorded in the audit log)" : "Reason (optional)"}
         placeholder={requireReason ? "Reason (recorded in the audit log)" : "Reason (optional)"}
         className={inputClass}
       />
-      {error ? <p role="alert" className="text-sm text-[#9e2a2b]">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-tertiary">{error}</p> : null}
       <div className="flex gap-2">
         <button type="submit" disabled={busy} className={dangerButtonClass}>
           {busy ? "Working..." : submitLabel}
@@ -131,7 +132,7 @@ export function RestoreVehicleButton({ vehicleId }: { vehicleId: string }) {
       <button type="button" onClick={restore} disabled={busy} className={secondaryButtonClass}>
         {busy ? "Restoring..." : "Restore vehicle"}
       </button>
-      {error ? <p role="alert" className="text-sm text-[#9e2a2b]">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-tertiary">{error}</p> : null}
     </div>
   );
 }

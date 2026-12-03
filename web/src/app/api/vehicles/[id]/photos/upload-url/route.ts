@@ -4,6 +4,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { photoUploadUrlRequestSchema, photoVehicleParamsSchema } from "@/lib/contracts/photo-contracts";
+import { resolveReadUrl } from "@/lib/read-url";
 import { buildStorageKeyPrefix, createS3Client, extensionByMimeType } from "@/lib/storage";
 import { buildObjectUrl, getUploadStorageConfig, uploadRules } from "@/lib/upload-config";
 
@@ -66,7 +67,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     expiresIn: 300,
     signableHeaders: new Set(["content-type"]),
   });
-  const publicUrl = buildObjectUrl(storageKey, storageConfig);
+  // In signed mode the plain public URL is not readable; return a presigned read URL instead (informational only).
+  const publicUrl = await resolveReadUrl(storageKey, buildObjectUrl(storageKey, storageConfig));
 
   return NextResponse.json({
     uploadUrl,

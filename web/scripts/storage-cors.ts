@@ -22,8 +22,8 @@ main()
   .catch((error: { Code?: string; name?: string; message?: string }) => {
     if (error?.Code === "NotImplemented") {
       console.error(
-        "This storage server does not support per-bucket CORS (MinIO configures CORS globally, e.g. MINIO_API_CORS_ALLOW_ORIGIN).\n" +
-          "Use this script against AWS S3 or Cloudflare R2.",
+        "This storage server does not support per-bucket CORS (MinIO, for example, configures CORS globally).\n" +
+          "Use this script against AWS S3, Cloudflare R2 or SeaweedFS.",
       );
     } else {
       console.error(error);

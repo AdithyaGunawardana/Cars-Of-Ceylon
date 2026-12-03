@@ -68,7 +68,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Moderator sees all reports or filtered by status (PENDING, REVIEWING, RESOLVED, REJECTED)
 - [ ] Each report shows: vehicle info, reporter, reason, current status _(open: (tabs)/reports.tsx:94-96 shows vehicle, reason, status; reporter missing)_
 - [ ] Moderator can filter reports by status (PENDING, REVIEWING, RESOLVED, REJECTED) _(open: (tabs)/reports.tsx:86-88 only has All, Pending, Reviewing; no Resolved/Rejected)_
-- [ ] Moderator can paginate through reports _((tabs)/reports.tsx always requests page 1, pageSize 10; no paging control)_ _(branch feat/mobile-report-pagination would satisfy this; not ticked)_
+- [x] Moderator can paginate through reports (`mobile/src/app/(tabs)/reports.tsx`, `mobile/src/lib/report-queue.ts`)
 - [x] Moderator can transition report status (PATCH /api/reports/:id) _((tabs)/reports.tsx `updateStatus`)_
 - [x] Status transitions allowed: PENDING → REVIEWING, REVIEWING → RESOLVED, REVIEWING → REJECTED _((tabs)/reports.tsx lines 100-105 mirror the server workflow)_
 - [x] UI prevents invalid transitions (no PENDING → REJECTED directly) _((tabs)/reports.tsx only offers valid next buttons)_
@@ -189,7 +189,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Button text is descriptive (not just "OK" or "Cancel")
 - [ ] Color is not sole indicator of status (use text/icons too)
 - [ ] Touch targets are large enough (min 44x44 points) _(needs device check)_
-- [ ] Images have alt-text _(no accessibilityLabel on Image in mobile/src; depends on fix/mobile-a11y-labels, not ticked)_
+- [x] Images have alt-text (accessibilityLabel: mobile/src/app/(tabs)/feed.tsx:76, mobile/src/app/account/settings.tsx:121)
 - [ ] Text has sufficient contrast _(tied to palette, user's redesign; left open)_
 
 ---
@@ -225,7 +225,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 - [ ] Test on iOS device/simulator _(needs an iOS device or Mac)_
 - [ ] Test on Android device/emulator _(needs the user's phone, see docs/TODO.md P4 and phone notes)_
-- [ ] Test offline behavior (show cached data or graceful error)
+- [ ] Test offline behavior (show cached data or graceful error) (code: clear "No connection" / "Server took too long" messages with jest coverage; needs a device to tick)
 - [ ] Test with slow network (show loading states)
 - [ ] Test with various screen sizes and orientations
 

@@ -44,19 +44,19 @@ function LoginPageContent() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-6 py-12">
-      <div className="rounded-[1.75rem] bg-[#ffffff] p-8 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
-        <p className="text-xs uppercase tracking-[0.28em] text-[#725a39]">Welcome back</p>
-        <h1 className="mt-2 font-serif text-3xl text-[#271310]">Sign In</h1>
-        <p className="mt-2 text-sm text-[#504442]">Access your account to add and manage vehicle records.</p>
+      <div className="rounded-[1.75rem] bg-surface-lowest p-8 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+        <p className="text-xs uppercase tracking-[0.28em] text-secondary">Welcome back</p>
+        <h1 className="mt-2 font-serif text-3xl text-primary">Sign In</h1>
+        <p className="mt-2 text-sm text-on-surface-variant">Access your account to add and manage vehicle records.</p>
 
         {registered ? (
-          <p className="mt-4 rounded-full bg-[#f5f4e8] px-3 py-2 text-sm text-[#504442] ring-1 ring-[#d3c3c0]/70">
+          <p className="mt-4 rounded-full bg-surface-low px-3 py-2 text-sm text-on-surface-variant ring-1 ring-outline-variant/70">
             Registration successful. You can sign in now.
           </p>
         ) : null}
 
         {error ? (
-          <p className="mt-4 rounded-full bg-[#fff0ef] px-3 py-2 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">{error}</p>
+          <p id="form-error" role="alert" className="mt-4 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">{error}</p>
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-5 grid gap-3">
@@ -64,30 +64,34 @@ function LoginPageContent() {
             type="email"
             name="email"
             required
-            placeholder="Email"
-            className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
+            aria-label="Email" placeholder="Email"
+            className="rounded-full border border-outline-variant bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted"
           />
           <input
             type="password"
             name="password"
             required
-            placeholder="Password"
-            className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
+            aria-label="Password" placeholder="Password"
+            className="rounded-full border border-outline-variant bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted"
           />
           <button
             type="submit"
             disabled={loading}
-            className="rounded-full bg-[#271310] px-4 py-2 text-sm font-semibold text-[#fbfaee] hover:bg-[#3e2723] disabled:opacity-60"
+            className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-surface hover:bg-primary-container disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
-        <p className="mt-4 text-sm text-[#504442]">
-          <Link href="/forgot-password" className="font-semibold text-[#725a39] hover:text-[#271310]">Forgot your password?</Link>
+        <p className="mt-4 text-sm text-on-surface-variant">
+          <Link href="/forgot-password" className="font-semibold text-secondary hover:text-primary">Forgot your password?</Link>
         </p>
-        <p className="mt-2 text-sm text-[#504442]">
-          No account yet? <Link href="/register" className="font-semibold text-[#725a39] hover:text-[#271310]">Create one</Link>
+        <p className="mt-2 text-sm text-on-surface-variant">
+          No account yet? <Link href="/register" className="font-semibold text-secondary hover:text-primary">Create one</Link>
         </p>
       </div>
     </main>
@@ -97,7 +101,7 @@ function LoginPageContent() {
 export default function LoginPage() {
   return (
     // Keep useSearchParams in a Suspense boundary to satisfy App Router rendering requirements.
-    <Suspense fallback={<main className="mx-auto w-full max-w-md px-6 py-10 text-sm text-[#504442]">Loading...</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-md px-6 py-10 text-sm text-on-surface-variant">Loading...</main>}>
       <LoginPageContent />
     </Suspense>
   );

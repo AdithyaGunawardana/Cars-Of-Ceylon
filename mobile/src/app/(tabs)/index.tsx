@@ -129,7 +129,7 @@ export default function VehiclesScreen() {
       renderItem={({ item }) => {
         const rows = attributeRows(item.attributes).slice(0, 3);
         return (
-          <Pressable style={styles.listCard} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: item.id } })}>
+          <Pressable accessibilityRole="button" style={styles.listCard} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: item.id } })}>
             <View style={styles.cardRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>
@@ -147,7 +147,7 @@ export default function VehiclesScreen() {
               </View>
             </View>
             {item.createdBy?.id ? (
-              <Pressable onPress={() => router.push({ pathname: "/users/[id]", params: { id: item.createdBy!.id } })}>
+              <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/users/[id]", params: { id: item.createdBy!.id } })}>
                 <Text style={styles.linkText}>Added by {item.createdBy.name ?? "Unknown"}</Text>
               </Pressable>
             ) : null}

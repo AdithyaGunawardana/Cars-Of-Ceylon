@@ -111,26 +111,26 @@ export function VehicleManagementForm({ vehicleId, initialValues }: Props) {
   }
 
   return (
-    <section className="rounded-[1.5rem] bg-white p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
-      <h2 className="font-serif text-xl text-[#271310]">Manage Vehicle</h2>
-      <p className="mt-1 text-sm text-[#504442]">Edit vehicle metadata or remove this entry.</p>
+    <section className="rounded-[1.5rem] bg-white p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+      <h2 className="font-serif text-xl text-primary">Manage Vehicle</h2>
+      <p className="mt-1 text-sm text-on-surface-variant">Edit vehicle metadata or remove this entry.</p>
 
       <form onSubmit={handleSave} className="mt-4 grid gap-3">
-        <input name="uniqueIdentifier" required defaultValue={initialValues.uniqueIdentifier} placeholder="Unique Identifier" className={inputClass} />
-        <input name="licensePlate" defaultValue={initialValues.licensePlate ?? ""} placeholder="License Plate" className={inputClass} />
-        <input name="manufacturer" required defaultValue={initialValues.manufacturer} placeholder="Manufacturer" className={inputClass} />
-        <input name="model" required defaultValue={initialValues.model} placeholder="Model" className={inputClass} />
-        <input name="year" type="number" required min={1886} max={2100} defaultValue={initialValues.year} placeholder="Year" className={inputClass} />
+        <input name="uniqueIdentifier" required defaultValue={initialValues.uniqueIdentifier} aria-label="Unique Identifier" placeholder="Unique Identifier" className={inputClass} />
+        <input name="licensePlate" defaultValue={initialValues.licensePlate ?? ""} aria-label="License Plate" placeholder="License Plate" className={inputClass} />
+        <input name="manufacturer" required defaultValue={initialValues.manufacturer} aria-label="Manufacturer" placeholder="Manufacturer" className={inputClass} />
+        <input name="model" required defaultValue={initialValues.model} aria-label="Model" placeholder="Model" className={inputClass} />
+        <input name="year" type="number" required min={1886} max={2100} defaultValue={initialValues.year} aria-label="Year" placeholder="Year" className={inputClass} />
         <select name="visibility" defaultValue={initialValues.visibility} aria-label="Visibility" className={inputClass}>
           <option value="PUBLIC">PUBLIC</option>
           <option value="PRIVATE">PRIVATE</option>
         </select>
-        <textarea name="description" rows={4} defaultValue={initialValues.description ?? ""} placeholder="Vehicle description" className={textareaClass} />
+        <textarea name="description" rows={4} defaultValue={initialValues.description ?? ""} aria-label="Vehicle description" placeholder="Vehicle description" className={textareaClass} />
         <VehicleAttributeFields values={initialValues.attributes} />
 
-        {saveError ? <p role="alert" className="text-sm text-[#9e2a2b]">{saveError}</p> : null}
-        {deleteError ? <p role="alert" className="text-sm text-[#9e2a2b]">{deleteError}</p> : null}
-        {success ? <p role="status" className="text-sm text-[#2f5d2a]">{success}</p> : null}
+        {saveError ? <p role="alert" className="text-sm text-tertiary">{saveError}</p> : null}
+        {deleteError ? <p role="alert" className="text-sm text-tertiary">{deleteError}</p> : null}
+        {success ? <p role="status" className="text-sm text-success">{success}</p> : null}
 
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="submit" disabled={saving} className={primaryButtonClass}>
@@ -145,19 +145,19 @@ export function VehicleManagementForm({ vehicleId, initialValues }: Props) {
 
         {/* Delete confirmation prompt */}
         {showDeleteConfirm ? (
-          <div className="mt-3 rounded-2xl bg-[#fff0ef] p-4 ring-1 ring-[#9e2a2b]/30">
-            <p className="text-sm font-semibold text-[#9e2a2b]">
+          <div className="mt-3 rounded-2xl bg-tertiary-surface p-4 ring-1 ring-tertiary/30">
+            <p className="text-sm font-semibold text-tertiary">
               This removes the vehicle from the archive. You can restore it from your deleted vehicles for 30 days, after
               which it and its timeline and photos are permanently erased.
             </p>
-            <p className="mt-2 text-sm text-[#271310]">
+            <p className="mt-2 text-sm text-primary">
               To confirm, type <code className="rounded bg-white px-1">DELETE</code> below:
             </p>
             <input
               type="text"
               value={deleteConfirmation}
               onChange={(e) => setDeleteConfirmation(e.target.value)}
-              placeholder="Type DELETE"
+              aria-label="Type DELETE" placeholder="Type DELETE"
               className={`${inputClass} mt-2`}
             />
             <div className="mt-3 flex flex-wrap gap-2">
