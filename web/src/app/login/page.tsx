@@ -56,7 +56,7 @@ function LoginPageContent() {
         ) : null}
 
         {error ? (
-          <p className="mt-4 rounded-full bg-[#fff0ef] px-3 py-2 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">{error}</p>
+          <p id="form-error" role="alert" className="mt-4 rounded-full bg-[#fff0ef] px-3 py-2 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">{error}</p>
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-5 grid gap-3">
@@ -64,6 +64,8 @@ function LoginPageContent() {
             type="email"
             name="email"
             required
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
             aria-label="Email" placeholder="Email"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
@@ -71,6 +73,8 @@ function LoginPageContent() {
             type="password"
             name="password"
             required
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
             aria-label="Password" placeholder="Password"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />

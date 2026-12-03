@@ -47,7 +47,7 @@ export default function RegisterPage() {
         <p className="mt-2 text-sm text-[#504442]">Register to contribute vehicle history and photo records.</p>
 
         {error ? (
-          <p className="mt-4 rounded-full bg-[#fff0ef] px-3 py-2 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">{error}</p>
+          <p id="form-error" role="alert" className="mt-4 rounded-full bg-[#fff0ef] px-3 py-2 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">{error}</p>
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-5 grid gap-3">
@@ -55,6 +55,8 @@ export default function RegisterPage() {
             name="name"
             required
             minLength={2}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
             aria-label="Name" placeholder="Name"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
@@ -62,6 +64,8 @@ export default function RegisterPage() {
             name="email"
             type="email"
             required
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
             aria-label="Email" placeholder="Email"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
@@ -70,6 +74,8 @@ export default function RegisterPage() {
             type="password"
             required
             minLength={8}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "form-error" : undefined}
             aria-label="Password (min 8 chars)" placeholder="Password (min 8 chars)"
             className="rounded-full border border-[#d3c3c0] bg-[#fbfaee] px-3 py-2 text-sm text-[#271310] placeholder:text-[#765f5c]"
           />
