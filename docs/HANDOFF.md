@@ -9,7 +9,7 @@ Context for a new working session. Read this, then `CLAUDE.md`, `CONTRIBUTING.md
 | Part | Stack | Where |
 | --- | --- | --- |
 | Web + API | Next.js 16 (App Router, read `web/AGENTS.md`: APIs differ from older Next), next-auth, Prisma 7, PostgreSQL, zod | `web/` |
-| Photo storage | S3-compatible (MinIO locally via Docker), presigned PUT uploads | `docker-compose.yml`, `web/src/lib/storage.ts` |
+| Photo storage | S3-compatible (SeaweedFS locally via Docker, compose service `s3`), presigned PUT uploads | `docker-compose.yml`, `web/src/lib/storage.ts` |
 | Mobile | Expo SDK 58, React Native 0.88, React 19.3, Expo Router, TypeScript 6 | `mobile/` |
 | Runtime | **Node 26** everywhere (`.nvmrc`, `engines`, CI, `web/Dockerfile`); `nvm use 26` | |
 
@@ -30,7 +30,7 @@ Docs: `web/README.md` (local setup, storage commands), `docs/MOBILE_DEV.md` (run
   - App: Expo Router screens in `mobile/src/app` (sign-in, forgot password, tabs, vehicle detail/new/edit, account settings, deleted vehicles, moderation log, user profile); refresh token in `expo-secure-store`; full feature parity with the web, including moderator tools; API address auto-detected from Expo, override with `EXPO_PUBLIC_API_BASE_URL`; release builds refuse non-https APIs; EAS profiles in `mobile/eas.json`.
 - **Node 26 migration** (PR #30). **Design tokens** (PR #29, web).
 - **CI**: `web-ci.yml` (web-quality, web-integration), `mobile-ci.yml` (mobile-quality: lint, typecheck, jest, Android bundle), `branch-name.yml`. Required checks on `main`: web-quality, web-integration, branch-name, pr-source, mobile-quality; on `development`: the same without pr-source. Skipped jobs count as passing.
-- **Tests (all green on Node 26)**: web 124 unit, 66 integration (real Postgres + MinIO), 19 Playwright E2E; mobile 61 jest tests.
+- **Tests (all green on Node 26)**: web 124 unit, 66 integration (real Postgres + S3), 19 Playwright E2E; mobile 61 jest tests.
 
 ## Open items, in order
 
@@ -41,7 +41,7 @@ Docs: `web/README.md` (local setup, storage commands), `docs/MOBILE_DEV.md` (run
    - **Known bug**: on the phone the sign-in card is wider than the screen and clipped on the right. `mobile/src/app/sign-in.tsx` and `forgot-password.tsx` use `ScrollView contentContainerStyle={styles.authCard}` inside a centered `SafeAreaView`, so the ScrollView sizes itself to its content. Fix: make the ScrollView full width (`style={{ width: "100%" }}` / `flex: 1`) and put the card inside it.
    - Mobile colours live in `mobile/src/lib/theme.ts`; shared UI pieces in `mobile/src/components/ui.tsx`.
    - Fold in the user's phone-testing notes.
-4. **P5 - production** (see `docs/TODO.md`): ask the user's budget and compare 2-3 hosts (PaaS with managed Postgres, Vercel + managed Postgres, or a VPS with Docker Compose); buy a domain; free-tier staging deploy first; then the real-service checks: email provider + domain DNS (SPF/DKIM/DMARC), real bucket + `storage:cors`, scheduled `storage:cleanup -- --apply`, `prisma migrate deploy`. Also: multi-stage production Dockerfile, make `storage:cleanup` run in the production image (it uses `tsx`, a dev dependency), replace the archived Bitnami MinIO image, Redis rate-limit store, nonce-based CSP, logging/error tracking/health/backups, replace `REPLACE-WITH-YOUR-DOMAIN` in `mobile/eas.json`, EAS builds (needs an Expo account).
+4. **P5 - production** (see `docs/TODO.md`): ask the user's budget and compare 2-3 hosts (PaaS with managed Postgres, Vercel + managed Postgres, or a VPS with Docker Compose); buy a domain; free-tier staging deploy first; then the real-service checks: email provider + domain DNS (SPF/DKIM/DMARC), real bucket + `storage:cors`, scheduled `storage:cleanup -- --apply`, `prisma migrate deploy`. Also: multi-stage production Dockerfile, make `storage:cleanup` run in the production image (it uses `tsx`, a dev dependency), Redis rate-limit store, nonce-based CSP, logging/error tracking/health/backups, replace `REPLACE-WITH-YOUR-DOMAIN` in `mobile/eas.json`, EAS builds (needs an Expo account).
 5. **Release**: promote `development` to `main` via a `release/vX.Y.Z` PR at the end. Dependabot alerts shown on `main` are already fixed on `development` and clear then.
 
 Smaller known items: 3 moderate `npm audit` findings in Expo build tooling (no non-breaking fix; not shipped in the app); limits listed under "Design notes and known limits" in `docs/TODO.md`.
@@ -49,7 +49,7 @@ Smaller known items: 3 moderate `npm audit` findings in Expo build tooling (no n
 ## Running it locally (Windows)
 
 ```powershell
-docker start coc_db coc_minio      # Postgres + MinIO
+docker start coc_db coc_s3         # Postgres + S3 (SeaweedFS); first time: docker compose up -d db s3
 cd web; npm run dev                # http://localhost:3000
 cd mobile; npm start               # Expo Go (add -- --localhost for USB)
 ```

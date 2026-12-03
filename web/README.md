@@ -41,8 +41,38 @@ docker compose exec web npm run prisma:seed
 Open:
 
 - <http://localhost:3000>
-- MinIO API: <http://localhost:9000>
-- MinIO Console: <http://localhost:9001> (minioadmin / minioadmin)
+- S3 API (SeaweedFS): <http://localhost:9000> (access key `minioadmin` / secret `minioadmin`)
+- SeaweedFS file browser (filer UI): <http://localhost:9001>
+
+Local photo storage is [SeaweedFS](https://github.com/seaweedfs/seaweedfs) (`chrislusf/seaweedfs`, compose service `s3`,
+container `coc_s3`), which replaced the archived MinIO. It creates the `cars-of-ceylon` bucket on startup; credentials and
+anonymous read access for the dev and test buckets are in `docker/seaweedfs/s3.json`.
+
+Compose reads its credentials from the root `.env` (copy `.env.example`; every variable has a local-dev default, so
+nothing is required). Images are pinned to exact versions (`postgres:16.13-alpine`, `chrislusf/seaweedfs:4.54`). The S3
+keys in `docker/seaweedfs/s3.json` are a static file and are not templated: if you change `S3_ACCESS_KEY` /
+`S3_SECRET_KEY`, change them in that file too.
+
+### Migrating local storage
+
+Earlier checkouts ran MinIO (`coc_minio`). Its image is archived and its volume is root-owned, so the new SeaweedFS
+service does not read it. Switching to the new server:
+
+1. Stop the old container, because both use host port 9000: `docker stop coc_minio`.
+2. Start the new service: `docker compose up -d s3`.
+
+Photos uploaded to MinIO are **not copied automatically**. The new bucket starts empty, and the old data stays in the
+`cars-of-ceylon_minio_data` volume (the name assumes the default compose project name). If you need those photos,
+copy them manually, for example with the AWS CLI against the local endpoint:
+
+```sh
+# 1. Export from the old MinIO (run while coc_minio is reachable, e.g. on another host port)
+aws --endpoint-url http://localhost:<minio-port> s3 sync s3://cars-of-ceylon ./local-photo-backup
+# 2. Import into SeaweedFS (after `docker compose up -d s3`)
+aws --endpoint-url http://localhost:9000 s3 sync ./local-photo-backup s3://cars-of-ceylon
+```
+
+Remove the old container and volume yourself once you are satisfied; the steps above do not delete anything.
 
 ## Production Image
 
@@ -156,19 +186,19 @@ Current upload limits:
 - Allowed types: `image/jpeg`, `image/png`, `image/webp`
 - Max size: 10 MB
 
-For Docker Compose, these variables are already configured to use the local MinIO bucket `cars-of-ceylon`.
+For Docker Compose, these variables are already configured to use the local SeaweedFS bucket `cars-of-ceylon`.
 
 ### Production bucket CORS
 
 Browsers upload straight to the bucket with a presigned `PUT`, so on AWS S3 / Cloudflare R2 the bucket must allow your site origin
-(MinIO allows it by default, which is why local development works without this). Apply the rule with:
+(local SeaweedFS allows all origins by default, which is why local development works without this). Apply the rule with:
 
 ```
 UPLOAD_CORS_ORIGINS=https://cars.example.com npm run storage:cors
 ```
 
-The script refuses wildcard origins and prints the rules the provider reports back. It is not supported by MinIO (set
-`MINIO_API_CORS_ALLOW_ORIGIN` there instead).
+The script refuses wildcard origins and prints the rules the provider reports back. SeaweedFS also supports it, so the
+rule can be tried locally first.
 
 ### Scheduled maintenance
 

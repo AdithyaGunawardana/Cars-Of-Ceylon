@@ -81,11 +81,9 @@ Design notes and known limits:
 - [ ] **Decide the hosting target and buy a domain first** (needed by email DNS records, the bucket's public URL and CORS origin, and `AUTH_URL`). The Dockerfile, rate-limit store, secrets and CSP choices all depend on the host. Candidates: a PaaS with managed Postgres (Railway, Render, Fly.io), Vercel plus a managed Postgres, or a VPS with Docker Compose.
 - [ ] **Stand up a free-tier staging deploy early** (before the rest of P5) to catch host-specific problems, and use it for the real-service checks listed under P3.
 - [x] Make `storage:cleanup` runnable in the production image (bundled to `scripts/storage-cleanup.cjs` with esbuild at build time; run `node scripts/storage-cleanup.cjs [--apply]` in the image, see `web/README.md`)
-- [ ] Replace the frozen Bitnami legacy MinIO image used for local dev and CI (the upstream project is archived) with a maintained S3-compatible server.
-  (SeaweedFS on local branch `docs/storage-migration-note`; unpushed)
+- [x] Replace the frozen Bitnami legacy MinIO image used for local dev and CI (the upstream project is archived) with a maintained S3-compatible server. *(SeaweedFS `chrislusf/seaweedfs:4.54`, compose service `s3` on the same ports 9000/9001 and bucket `cars-of-ceylon`; config in `docker/seaweedfs/s3.json`; CI uses the same image.)*
 - [x] Multi-stage production Dockerfile (`web/Dockerfile`, target `prod`: Next standalone server, non-root, `prisma migrate deploy` on start)
-- [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN
-  (compose secrets and pins: `docs/storage-migration-note`; signed read URLs: `fix/signed-read-avatar-paths`; unpushed)
+- [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN *(Done so far: compose reads Postgres password, AUTH_SECRET and S3 keys from root `.env` with dev defaults, see `.env.example`, and images are pinned to exact tags. S3 keys in `docker/seaweedfs/s3.json` stay static. Still open: private bucket + signed URLs or CDN.)*
 - [ ] Move rate limiter store to Redis for multi-instance deploys
   (pluggable store with a shared Postgres backend on `fix/rate-limit-store-review`; no Redis; unpushed)
 - [ ] Nonce-based CSP with `script-src`

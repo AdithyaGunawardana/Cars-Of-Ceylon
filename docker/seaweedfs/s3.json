@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "dev-admin",
+      "credentials": [{ "accessKey": "minioadmin", "secretKey": "minioadmin" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    },
+    {
+      "name": "anonymous",
+      "actions": ["Read:cars-of-ceylon", "Read:cars-of-ceylon-test"]
+    }
+  ]
+}
