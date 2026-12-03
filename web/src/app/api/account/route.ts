@@ -3,19 +3,29 @@ import { errorResponse, requireSession } from "@/lib/api-auth";
 import { accountResponseSchema, updateAccountSchema } from "@/lib/contracts/user-contracts";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { prisma } from "@/lib/prisma";
+import { isReadUrlForKey, resolveNullableReadUrl } from "@/lib/read-url";
 import { createS3Client } from "@/lib/storage";
 import { getUploadStorageConfig } from "@/lib/upload-config";
 
 const accountSelect = { id: true, name: true, email: true, image: true, profile: true, avatarKey: true, emailVerified: true } as const;
 
-function toAccount(user: { id: string; name: string | null; email: string; image: string | null; profile: unknown; emailVerified: Date | null }) {
+// `image` in the response goes through the read-URL helper (signed mode); the stored value is never changed by it.
+async function toAccount(user: {
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+  avatarKey: string | null;
+  profile: unknown;
+  emailVerified: Date | null;
+}) {
   const bio = user.profile && typeof user.profile === "object" ? (user.profile as { bio?: unknown }).bio : null;
   return accountResponseSchema.parse({
     user: {
       id: user.id,
       name: user.name,
       email: user.email,
-      image: user.image,
+      image: await resolveNullableReadUrl(user.avatarKey, user.image),
       bio: typeof bio === "string" ? bio : null,
       emailVerified: Boolean(user.emailVerified),
     },
@@ -29,7 +39,7 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({ where: { id: auth.userId }, select: accountSelect });
   if (!user) return errorResponse("Unauthorized", 401);
-  return NextResponse.json(toAccount(user));
+  return NextResponse.json(await toAccount(user));
 }
 
 // Edit name, bio and avatar URL. Email/role are intentionally not editable here.
@@ -45,7 +55,9 @@ export async function PATCH(request: Request) {
   const existing = await prisma.user.findUnique({ where: { id: auth.userId }, select: accountSelect });
   if (!existing) return errorResponse("Unauthorized", 401);
 
-  const { name, bio, image } = parsed.data;
+  const { name, bio } = parsed.data;
+  // A presigned read URL echoed back from the settings form means "unchanged": store the key, never the URL.
+  const image = parsed.data.image && isReadUrlForKey(parsed.data.image, existing.avatarKey) ? undefined : parsed.data.image;
   // Replacing an uploaded avatar with a link (or removing it) retires the stored object.
   const retireUploadedAvatar = image !== undefined && image !== existing.image && Boolean(existing.avatarKey);
   const currentProfile =
@@ -72,5 +84,5 @@ export async function PATCH(request: Request) {
     }
   }
 
-  return NextResponse.json(toAccount(updated));
+  return NextResponse.json(await toAccount(updated));
 }

@@ -1,6 +1,7 @@
 import { createHash, hkdfSync, randomBytes } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import { prisma } from "@/lib/prisma";
+import { resolveNullableReadUrl } from "@/lib/read-url";
 
 // Token sign-in for the mobile app.
 //  - Access token: short-lived (15 min) signed JWT sent as `Authorization: Bearer ...`.
@@ -74,10 +75,10 @@ export type TokenPair = {
 async function loadMobileUser(userId: string): Promise<MobileUser | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, email: true, image: true, role: true, bannedAt: true },
+    select: { id: true, name: true, email: true, image: true, avatarKey: true, role: true, bannedAt: true },
   });
   if (!user || user.bannedAt) return null;
-  return { id: user.id, name: user.name, email: user.email, image: user.image, role: user.role };
+  return { id: user.id, name: user.name, email: user.email, image: await resolveNullableReadUrl(user.avatarKey, user.image), role: user.role };
 }
 
 async function buildPair(user: MobileUser, refreshToken: string, refreshExpiresAt: Date): Promise<TokenPair> {

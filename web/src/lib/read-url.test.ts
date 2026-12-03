@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
-import { getReadUrlConfig, resolveNullableReadUrl, resolveReadUrl, withReadUrls } from "./read-url";
+import { getReadUrlConfig, isReadUrlForKey, resolveNullableReadUrl, resolveReadUrl, withReadUrls } from "./read-url";
 
 const S3_ENV = {
   UPLOAD_S3_ENDPOINT: "https://storage.example.com",
@@ -97,5 +97,15 @@ describe("resolveReadUrl signed mode", () => {
     const [photo] = await withReadUrls([{ id: "p1", storageKey: KEY, url: STORED }]);
     expect(photo.id).toBe("p1");
     expect(photo.url).toContain("X-Amz-Signature=");
+  });
+
+  it("isReadUrlForKey recognises public and presigned URLs of the same key, nothing else", async () => {
+    setEnv({ UPLOAD_S3_READ_MODE: "signed" });
+    const signed = await resolveReadUrl(KEY, STORED, { now: NOW });
+    expect(isReadUrlForKey(signed, KEY)).toBe(true);
+    expect(isReadUrlForKey(STORED, KEY)).toBe(true);
+    expect(isReadUrlForKey("https://example.com/other.png", KEY)).toBe(false);
+    expect(isReadUrlForKey(signed, null)).toBe(false);
+    expect(isReadUrlForKey("not a url", KEY)).toBe(false);
   });
 });

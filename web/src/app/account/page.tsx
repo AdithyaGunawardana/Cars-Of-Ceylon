@@ -4,6 +4,7 @@ import { getAuthSession } from "@/auth";
 import { EmailVerificationNotice } from "@/components/email-verification-notice";
 import { AccountSettingsForm } from "@/components/account-settings-form";
 import { prisma } from "@/lib/prisma";
+import { resolveNullableReadUrl } from "@/lib/read-url";
 import { getUploadStorageConfig } from "@/lib/upload-config";
 
 export default async function AccountPage() {
@@ -12,7 +13,7 @@ export default async function AccountPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, email: true, image: true, profile: true, emailVerified: true },
+    select: { name: true, email: true, image: true, avatarKey: true, profile: true, emailVerified: true },
   });
   if (!user) redirect("/login?callbackUrl=/account");
 
@@ -30,7 +31,7 @@ export default async function AccountPage() {
         Deleted vehicles (restore within 30 days)
       </Link>
       <AccountSettingsForm
-        initial={{ name: user.name ?? "", bio: typeof bio === "string" ? bio : "", image: user.image ?? "" }}
+        initial={{ name: user.name ?? "", bio: typeof bio === "string" ? bio : "", image: (await resolveNullableReadUrl(user.avatarKey, user.image)) ?? "" }}
         storageEnabled={Boolean(getUploadStorageConfig())}
       />
     </main>

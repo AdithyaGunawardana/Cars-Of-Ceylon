@@ -143,8 +143,12 @@ URL stored in the database at upload time.
   (for example link previews) expire too.
 - CDN alternative: keep `public` mode, put a CDN (CloudFront with origin access control, Cloudflare in front of R2) in front of the bucket,
   and set `UPLOAD_S3_PUBLIC_BASE_URL` to the CDN origin. Better cache hit rates and stable URLs, at the cost of publicly readable objects.
-- Not yet signed: the avatar shown on the account settings form and the `user.image` in mobile login/session payloads still use the stored
-  URL. Avatars are signed on public profile pages and the upload response. Existing data is unchanged; switching mode needs no migration.
+- Avatars are signed everywhere they are read: public profile pages, `GET/PATCH /api/account`, the account settings form preview, the
+  mobile `user.image` (login/refresh) and the Bearer-session image. Only the object key (`avatarKey`) and the public URL are stored; a signed
+  URL is never written. If a client sends one back in `PATCH /api/account` `image` (the settings form does), the server recognises it by its
+  key and treats it as "unchanged". The `publicUrl` in the vehicle photo `upload-url` response is a presigned read URL in signed mode (clients
+  use `storageKey` to finalize and do not depend on it). The NextAuth cookie session still carries the stored URL from sign-in; the web app
+  does not display it. Existing data is unchanged; switching mode needs no migration.
 
 ### Production bucket CORS
 

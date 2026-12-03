@@ -58,6 +58,20 @@ export async function resolveNullableReadUrl(storageKey: string | null | undefin
   return storedUrl ? resolveReadUrl(storageKey, storedUrl) : null;
 }
 
+// True when `value` is a URL (public or presigned) that points at the uploaded avatar object `avatarKey`.
+// Clients that echo back the avatar URL they were shown (the settings form does) would otherwise send a signed
+// URL to PATCH /api/account; callers use this to treat it as "unchanged" so the signed URL is never stored and
+// the uploaded avatar is not retired. Only the path is compared: keys are scoped to the user and unguessable.
+export function isReadUrlForKey(value: string, avatarKey: string | null | undefined): boolean {
+  if (!avatarKey) return false;
+  try {
+    const path = decodeURIComponent(new URL(value).pathname);
+    return path === `/${avatarKey}` || path.endsWith(`/${avatarKey}`);
+  } catch {
+    return false;
+  }
+}
+
 // Rewrites the url of photo rows (anything with storageKey + url) for the current read mode.
 export async function withReadUrls<T extends { storageKey: string; url: string }>(photos: T[]): Promise<T[]> {
   return Promise.all(photos.map(async (photo) => ({ ...photo, url: await resolveReadUrl(photo.storageKey, photo.url) })));
