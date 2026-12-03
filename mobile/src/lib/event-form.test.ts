@@ -20,4 +20,10 @@ describe("validateEventDraft", () => {
     expect(validateEventDraft({ ...draft, sourceUrl: "javascript:alert(1)" })).toMatch(/Source link/);
     expect(validateEventDraft({ ...draft, sourceUrl: "ftp://example.com" })).toMatch(/Source link/);
   });
+
+  it("rejects a source link over 500 characters and accepts exactly 500", () => {
+    const url = (n: number) => `https://e.com/${"a".repeat(n - "https://e.com/".length)}`;
+    expect(validateEventDraft({ ...draft, sourceUrl: url(500) })).toBeNull();
+    expect(validateEventDraft({ ...draft, sourceUrl: url(501) })).toMatch(/500/);
+  });
 });

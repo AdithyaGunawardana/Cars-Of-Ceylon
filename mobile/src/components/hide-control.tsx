@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { hideContent } from "@/lib/api";
+import { validateModerationReason } from "@/lib/moderation-form";
 import { palette, styles } from "@/lib/theme";
 import { DangerButton, Notice, PrimaryButton, SecondaryButton, errorMessage } from "@/components/ui";
 
@@ -19,8 +20,9 @@ export function HideControl({ targetType, targetId, hidden, onChanged }: Props) 
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (reason.trim().length < 3) {
-      setError("Give a reason (at least 3 characters).");
+    const reasonError = validateModerationReason(reason, true);
+    if (reasonError) {
+      setError(reasonError);
       return;
     }
     try {

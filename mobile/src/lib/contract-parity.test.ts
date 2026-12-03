@@ -1,6 +1,8 @@
 import { buildVehicleInput, emptyVehicleFields, type VehicleFormFields } from "./vehicle-form";
 import { REPORT_REASON_MAX, REPORT_REASON_MIN } from "./report-form";
-import { validateEventDraft } from "./event-form";
+import { validateEventDraft, SOURCE_URL_MAX } from "./event-form";
+import { MODERATION_REASON_MAX, MODERATION_REASON_MIN } from "./moderation-form";
+import { BIO_MAX, CAPTION_MAX, NAME_MAX, NAME_MIN, PASSWORD_MAX, PASSWORD_MIN } from "./account-form";
 import { BODY_TYPES, FUEL_TYPES, TRANSMISSIONS } from "./types";
 
 // @types/node is not a mobile dependency, so declare the few Node globals this test needs.
@@ -17,6 +19,10 @@ const read = (file: string) => readFileSync(resolve(webLib, file), "utf8");
 const vehicleContracts = read("contracts/vehicle-contracts.ts");
 const reportContracts = read("contracts/report-contracts.ts");
 const attributes = read("vehicle-attributes.ts");
+const moderationContracts = read("contracts/moderation-contracts.ts");
+const userContracts = read("contracts/user-contracts.ts");
+const photoContracts = read("contracts/photo-contracts.ts");
+const registerRoute = read("../app/api/auth/register/route.ts");
 
 /** Returns the zod chain text of `field:` inside the named schema's source. */
 function chain(source: string, schema: string, field: string): string {
@@ -118,5 +124,41 @@ describe("event draft mirrors createVehicleEventRequestSchema", () => {
     expect(validateEventDraft({ ...draft, title: "a" })).not.toBeNull();
     expect(validateEventDraft({ ...draft, title: "x".repeat(141) })).not.toBeNull();
     expect(validateEventDraft({ ...draft, details: "x".repeat(5001) })).not.toBeNull();
+  });
+});
+
+describe("T100 limits mirror web contracts", () => {
+  it("event sourceUrl max 500 (httpUrlSchema)", () => {
+    const start = vehicleContracts.indexOf("export const httpUrlSchema");
+    expect(start).toBeGreaterThan(-1);
+    const block = vehicleContracts.slice(start, vehicleContracts.indexOf(";", start));
+    expect(limits(block.replace(/\s+/g, ""))).toEqual({ min: undefined, max: SOURCE_URL_MAX });
+  });
+
+  it("moderation reason 3-1000", () => {
+    const m = /const reason = ([^\n]*)/.exec(moderationContracts);
+    expect(m).not.toBeNull();
+    expect(limits(m![1])).toEqual({ min: MODERATION_REASON_MIN, max: MODERATION_REASON_MAX });
+  });
+
+  it("name 2-100 and bio max 500 (updateAccountSchema), register name and password", () => {
+    expect(limits(chain(userContracts, "updateAccountSchema", "name"))).toEqual({ min: NAME_MIN, max: NAME_MAX });
+    expect(limits(chain(userContracts, "updateAccountSchema", "bio"))).toEqual({ min: undefined, max: BIO_MAX });
+    const registerStart = registerRoute.indexOf("const registerSchema");
+    expect(limits(/name:\s*([^\n]*)/.exec(registerRoute.slice(registerStart))![1])).toEqual({ min: NAME_MIN, max: NAME_MAX });
+  });
+
+  it("password 8-128 (changePassword, register, reset)", () => {
+    expect(limits(chain(userContracts, "changePasswordSchema", "newPassword"))).toEqual({ min: PASSWORD_MIN, max: PASSWORD_MAX });
+    expect(limits(chain(userContracts, "resetPasswordSchema", "password"))).toEqual({ min: PASSWORD_MIN, max: PASSWORD_MAX });
+    const start = registerRoute.indexOf("const registerSchema");
+    expect(start).toBeGreaterThan(-1);
+    const m = /password:\s*([^\n]*)/.exec(registerRoute.slice(start));
+    expect(limits(m![1])).toEqual({ min: PASSWORD_MIN, max: PASSWORD_MAX });
+  });
+
+  it("photo caption max 500 (finalize and update)", () => {
+    expect(limits(chain(photoContracts, "photoFinalizeRequestSchema", "caption"))).toEqual({ min: undefined, max: CAPTION_MAX });
+    expect(limits(chain(photoContracts, "updatePhotoRequestSchema", "caption"))).toEqual({ min: undefined, max: CAPTION_MAX });
   });
 });
