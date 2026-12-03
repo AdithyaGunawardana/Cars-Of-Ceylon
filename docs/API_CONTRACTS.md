@@ -81,6 +81,50 @@ Export shared error contract and common response shapes.
 
 ---
 
+## Endpoint Index
+
+Every route file under `web/src/app/api` (verified against the handlers on `development`). "Auth" is the session requirement; rate limits are per the handler's `rateLimit(...)` call.
+
+| Method | Path | Auth | Rate limit | Route file |
+|---|---|---|---|---|
+| GET, POST | `/api/auth/[...nextauth]` (NextAuth: signin, session, csrf, signout) | n/a | n/a | `auth/[...nextauth]/route.ts` |
+| POST | `/api/auth/register` | None | 10 / hour / IP | `auth/register/route.ts` |
+| POST | `/api/auth/password/forgot` | None | 10 / hour / IP, 3 / hour / email | `auth/password/forgot/route.ts` |
+| POST | `/api/auth/password/reset` | None (token) | 20 / hour / IP | `auth/password/reset/route.ts` |
+| POST | `/api/auth/verify/send` | Required | 3 / hour / user | `auth/verify/send/route.ts` |
+| POST | `/api/auth/verify/confirm` | None (token) | 30 / hour / IP | `auth/verify/confirm/route.ts` |
+| POST | `/api/mobile/auth/login` | None | sign-in throttle (429, `Retry-After: 900`) | `mobile/auth/login/route.ts` |
+| POST | `/api/mobile/auth/refresh` | None (refresh token) | 120 / 15 min / IP | `mobile/auth/refresh/route.ts` |
+| POST | `/api/mobile/auth/logout` | None (refresh token) | none | `mobile/auth/logout/route.ts` |
+| GET, PATCH | `/api/account` | Required | none | `account/route.ts` |
+| POST | `/api/account/password` | Required | 5 / 15 min / user | `account/password/route.ts` |
+| POST | `/api/account/avatar/upload-url` | Required | 20 / hour / user | `account/avatar/upload-url/route.ts` |
+| POST | `/api/account/avatar/finalize` | Required | none | `account/avatar/finalize/route.ts` |
+| GET | `/api/account/deleted-vehicles` | Required | none | `account/deleted-vehicles/route.ts` |
+| GET | `/api/feed` | Required (to confirm: handler not fully read) | none | `feed/route.ts` |
+| GET | `/api/users/:id` | Optional | none | `users/[id]/route.ts` |
+| POST, DELETE | `/api/users/:id/follow` | Required | none | `users/[id]/follow/route.ts` |
+| GET | `/api/vehicles` | None (public list) | none | `vehicles/route.ts` |
+| POST | `/api/vehicles` | Required | none | `vehicles/route.ts` |
+| GET | `/api/vehicles/:id` | Optional | none | `vehicles/[id]/route.ts` |
+| PATCH, DELETE | `/api/vehicles/:id` | Owner / Moderator / Admin | none | `vehicles/[id]/route.ts` |
+| POST | `/api/vehicles/:id/restore` | Owner / Moderator / Admin | none | `vehicles/[id]/restore/route.ts` |
+| POST | `/api/vehicles/:id/events` | Owner / Moderator / Admin | none | `vehicles/[id]/events/route.ts` |
+| PATCH, DELETE | `/api/vehicles/:id/events/:eventId` | Owner / Moderator / Admin | none | `vehicles/[id]/events/[eventId]/route.ts` |
+| POST | `/api/vehicles/:id/photos/upload-url` | Owner / Moderator / Admin | none | `vehicles/[id]/photos/upload-url/route.ts` |
+| POST | `/api/vehicles/:id/photos/finalize` | Owner / Moderator / Admin | none | `vehicles/[id]/photos/finalize/route.ts` |
+| PATCH, DELETE | `/api/vehicles/:id/photos/:photoId` | Owner / Moderator / Admin | none | `vehicles/[id]/photos/[photoId]/route.ts` |
+| GET, POST | `/api/reports` | GET Moderator/Admin; POST Required | POST 5 / 15 min / user | `reports/route.ts` |
+| PATCH | `/api/reports/:id` | Moderator / Admin | none | `reports/[id]/route.ts` |
+| POST | `/api/moderation/content` | Moderator / Admin | none | `moderation/content/route.ts` |
+| PATCH | `/api/moderation/users/:id` | Moderator / Admin | none | `moderation/users/[id]/route.ts` |
+| GET | `/api/moderation/log` | Moderator / Admin | none | `moderation/log/route.ts` |
+| GET | `/api/health` | None | none | **Pending**: not on `development`; lives on branch `feat/web-health-endpoint` |
+
+All "Required" endpoints accept either the web session cookie or `Authorization: Bearer <accessToken>` (see `web/src/lib/api-auth.ts`, `web/src/lib/mobile-tokens.ts`). Responses for `429` carry `Retry-After`.
+
+---
+
 ## User Endpoints
 
 ### Get User Profile
@@ -157,11 +201,20 @@ interface Session {
 
 `role` in the session is a **UI hint**. Every API route re-reads the role from the database before authorizing.
 
-**Mobile Note**: Sessions are NextAuth JWTs carried in an HTTP-only cookie (`credentials: "include"`). A Bearer-token flow is **not implemented yet** (tracked as a P4 item).
+**Mobile Note**: Web sessions are NextAuth JWTs carried in an HTTP-only cookie. Mobile uses the Bearer flow described in [Mobile Authentication](#mobile-authentication) (`/api/mobile/auth/*`, `Authorization: Bearer <accessToken>`).
 
 ---
 
 ## Vehicle Endpoints
+
+### List Vehicles
+
+```
+GET /api/vehicles?page=1&pageSize=20&q=...&sort=...
+Authorization: None (public vehicles only)
+```
+
+Query validated by `vehicleListQuerySchema` (`web/src/lib/contracts/vehicle-contracts.ts`): `page` >= 1 (default 1), `pageSize` 1-50 (default 20), plus the filters listed under "Account, recovery and discovery". `200` returns the paginated list from `listPublicVehicles`; `400 { error: "Invalid query parameters" }` on bad input.
 
 ### Create Vehicle
 
@@ -184,7 +237,7 @@ Authorization: Required (User role)
 }
 ```
 
-**Response (201 Created)**:
+**Response (201 Created)**: wrapped as `{ "vehicle": { ... } }` (`web/src/app/api/vehicles/route.ts`; the created record includes `createdBy: { id, name }` and `_count: { photos, events }`, so the exact field list below is indicative):
 ```json
 {
   "id": "string (uuid)",
@@ -378,7 +431,7 @@ Authorization: Required (User role)
 }
 ```
 
-**Response (201 Created)**:
+**Response (201 Created)**: wrapped as `{ "report": { ... } }` (`web/src/app/api/reports/route.ts`; field list below is indicative):
 ```json
 {
   "id": "string (uuid)",
@@ -493,36 +546,66 @@ Authorization: Required (Moderator | Admin role)
 ### Register
 
 ```
-POST /api/auth/register (if implemented)
+POST /api/auth/register
 Content-Type: application/json
+Authorization: None
 ```
 
-**Request Body**:
-```json
-{
-  "email": "string (required, valid email)",
-  "password": "string (required, 8+ chars)",
-  "name": "string (optional)"
-}
-```
+**Request Body**: `{ "name": "string (2-100)", "email": "valid email (lowercased)", "password": "string (8-128)" }`
 
-**Response (201 Created)**: User object with session token (mobile) or cookie (web)
+**Response (201 Created)**: `{ "user": { id, name, email, createdAt } }` (no session is issued; sign in afterwards). A verification email is sent best effort.
+
+**Error Cases**: `400` validation (with `details`), `409` email already registered, `429` more than 10 attempts per hour per IP.
 
 ---
 
-### Login
+### Web Login
+
+Handled by NextAuth at `/api/auth/[...nextauth]` (credentials provider, cookie session). Mobile clients must not use it; see below.
+
+---
+
+### Mobile Authentication
+
+Access token: JWT valid 15 minutes. Refresh token: single-use, rotating, valid 30 days (family capped at 180 days). Source: `web/src/lib/mobile-tokens.ts`.
 
 ```
-POST /api/auth/signin (NextAuth endpoint)
-Content-Type: application/x-www-form-urlencoded
+POST /api/mobile/auth/login    { email, password, deviceName? (<=80) }
+  -> 200 { accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt }   (Cache-Control: no-store)
+  -> 400 invalid body | 401 invalid email or password | 429 too many attempts (Retry-After: 900)
+
+POST /api/mobile/auth/refresh  { refreshToken (20-200 chars) }
+  -> 200 same pair shape (old refresh token is consumed)
+  -> 400 invalid body | 401 unknown/expired/revoked/replayed token ("Session expired. Please sign in again.") | 429
+
+POST /api/mobile/auth/logout   { refreshToken }
+  -> 204 (idempotent: unknown tokens also return 204) | 400 invalid body
 ```
 
-**Request Body**:
-```
-email=user@example.com&password=secretpassword
-```
+Send `Authorization: Bearer <accessToken>` on every other request. On `401`, refresh once and retry; if refresh returns `401`, sign the user out.
 
-**Response**: JWT token in Authorization header (mobile) or secure cookie (web)
+---
+
+### Account endpoints
+
+Source: `web/src/app/api/account/**`. All require a session.
+
+| Request | Success | Errors |
+|---|---|---|
+| `GET /api/account` | `200 { user: { id, name, email, image, bio } }` | `401` |
+| `PATCH /api/account` `{ name?, bio?, image? }` | `200` | `400` invalid data, `401` |
+| `POST /api/account/password` `{ currentPassword, newPassword }` | `200` | `400`, `401`, `403` wrong password, `429` (5 per 15 min) |
+| `POST /api/account/avatar/upload-url` `{ fileType, fileSize }` | `200 { uploadUrl, storageKey }` | `400`, `401`, `429` (20 per hour) |
+| `POST /api/account/avatar/finalize` `{ storageKey }` | `200 { image }` | `400`, `401` |
+| `GET /api/account/deleted-vehicles` | `200 { items: [{ id, manufacturer, model, year, uniqueIdentifier, deletedAt, restorable, purgeOn }] }` | `401` |
+
+`restorable` is false when a moderator removed the vehicle; `purgeOn` is `deletedAt` + 30 days.
+
+---
+
+### Health check (pending)
+
+`GET /api/health` is **not** on `development` yet; it is implemented on branch `feat/web-health-endpoint` and will be documented here once merged.
 
 ---
 
@@ -552,10 +635,11 @@ Authorization: Optional
 
 ### Token Handling
 
-1. **Login Flow**: POST to `/api/auth/signin` with credentials
-2. **Token Storage**: Store JWT token securely (e.g., React Native SecureStore)
-3. **Request Headers**: Add `Authorization: Bearer <token>` to all requests
-4. **Token Refresh**: Implement refresh token rotation if token expires
+1. **Login Flow**: POST to `/api/mobile/auth/login` with `{ email, password }`
+2. **Token Storage**: Store both tokens securely (e.g., Expo SecureStore)
+3. **Request Headers**: Add `Authorization: Bearer <accessToken>` to all requests
+4. **Token Refresh**: POST the refresh token to `/api/mobile/auth/refresh` when the access token expires (15 min); the refresh token is single-use, so store the new pair
+5. **Logout**: POST the refresh token to `/api/mobile/auth/logout`
 
 ### Error Handling
 
@@ -675,8 +759,8 @@ interface CreateVehicleRequest {
 - All datetime fields are ISO 8601 format (UTC)
 - UUIDs are returned as strings
 - Nullable fields may be `null` or omitted depending on client preference
-- Rate limiting not yet implemented; add if needed for production
-- CORS is configured for web only; mobile uses direct token auth
+- Rate limits are in-process per handler (`web/src/lib/rate-limit.ts`); see the Endpoint Index for the numbers
+- CORS is configured for web only; mobile uses Bearer token auth
 
 
 ## Account, recovery and discovery (P3)
