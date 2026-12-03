@@ -33,7 +33,38 @@ export function formatDate(iso: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-// Matches the web contract: only http(s) links are accepted as event sources.
+// Mirrors web httpUrlSchema (trim, zod .url() = WHATWG URL parse, max 500, must start with http:// or https://).
+// Hand-rolled instead of the global URL because Hermes/React Native URL support is incomplete.
+// Known differences: percent-encoded hosts (web decodes them) are rejected here.
+export const HTTP_URL_MAX = 500;
+
 export function isHttpUrl(value: string) {
-  return /^https?:\/\/\S+$/i.test(value.trim());
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > HTTP_URL_MAX) return false;
+  // Refine in web requires the literal "://" right after the scheme.
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  // The URL parser drops tabs and newlines anywhere, and skips extra slashes after the scheme.
+  const rest = trimmed.replace(/[\t\n\r]/g, "").replace(/^https?:[/\\]*/i, "");
+  const authority = rest.split(/[/\\?#]/, 1)[0];
+  const hostPort = authority.slice(authority.lastIndexOf("@") + 1);
+  let host = hostPort;
+  let port = "";
+  if (hostPort.startsWith("[")) {
+    const end = hostPort.indexOf("]");
+    if (end < 0) return false;
+    host = hostPort.slice(0, end + 1);
+    const after = hostPort.slice(end + 1);
+    if (after && !after.startsWith(":")) return false;
+    port = after.slice(1);
+    if (!/^\[[0-9a-f:.]+\]$/i.test(host) || !host.includes(":")) return false;
+  } else {
+    const colon = hostPort.indexOf(":");
+    if (colon >= 0) {
+      host = hostPort.slice(0, colon);
+      port = hostPort.slice(colon + 1);
+    }
+    if (host.length === 0 || /[\u0000-\u0020\u007f<>^|%:@[\]]/.test(host)) return false;
+  }
+  if (port && (!/^\d+$/.test(port) || Number(port) > 65535)) return false;
+  return true;
 }
