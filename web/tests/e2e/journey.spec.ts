@@ -43,7 +43,7 @@ test.describe.serial("browser journey", () => {
   test("owner registers, signs in and creates a vehicle", async ({ browser }) => {
     const { context, page } = await freshPage(browser);
     await registerAndSignIn(page, owner);
-    await expect(page.getByText(owner.name)).toBeVisible();
+    await expect(page.getByText(owner.name, { exact: true })).toBeVisible();
 
     await page.goto("/vehicles/new");
     await page.getByPlaceholder("Unique Identifier (required)").fill(uniqueIdentifier);
@@ -128,7 +128,8 @@ test.describe.serial("browser journey", () => {
     await expect.poll(() => thumb.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
     await page.getByRole("button", { name: "Caption", exact: true }).click();
-    await page.getByLabel("Caption", { exact: true }).fill("Front three-quarter");
+    // The upload form also has a "Caption" field, so target the album's edit field by its current value.
+    await page.locator('input[name="caption"][value="Front quarter"]').fill("Front three-quarter");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("img", { name: "Front three-quarter" })).toBeVisible();
 
