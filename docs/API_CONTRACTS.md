@@ -101,7 +101,7 @@ Every route file under `web/src/app/api` (verified against the handlers on `deve
 | POST | `/api/account/avatar/upload-url` | Required | 20 / hour / user | `account/avatar/upload-url/route.ts` |
 | POST | `/api/account/avatar/finalize` | Required | none | `account/avatar/finalize/route.ts` |
 | GET | `/api/account/deleted-vehicles` | Required | none | `account/deleted-vehicles/route.ts` |
-| GET | `/api/feed` | Required (to confirm: handler not fully read) | none | `feed/route.ts` |
+| GET | `/api/feed` | Required (401 no/invalid session, 403 suspended) | none | `feed/route.ts` |
 | GET | `/api/users/:id` | Optional | none | `users/[id]/route.ts` |
 | POST, DELETE | `/api/users/:id/follow` | Required | none | `users/[id]/follow/route.ts` |
 | GET | `/api/vehicles` | None (public list) | none | `vehicles/route.ts` |
@@ -119,7 +119,7 @@ Every route file under `web/src/app/api` (verified against the handlers on `deve
 | POST | `/api/moderation/content` | Moderator / Admin | none | `moderation/content/route.ts` |
 | PATCH | `/api/moderation/users/:id` | Moderator / Admin | none | `moderation/users/[id]/route.ts` |
 | GET | `/api/moderation/log` | Moderator / Admin | none | `moderation/log/route.ts` |
-| GET | `/api/health` | None | none | **Pending**: not on `development`; lives on branch `feat/web-health-endpoint` |
+| GET | `/api/health` | None | none | **Pending**: on `feat/web-health-endpoint`, pending merge (not on `development`) |
 
 All "Required" endpoints accept either the web session cookie or `Authorization: Bearer <accessToken>` (see `web/src/lib/api-auth.ts`, `web/src/lib/mobile-tokens.ts`). Responses for `429` carry `Retry-After`.
 
@@ -237,24 +237,26 @@ Authorization: Required (User role)
 }
 ```
 
-**Response (201 Created)**: wrapped as `{ "vehicle": { ... } }` (`web/src/app/api/vehicles/route.ts`; the created record includes `createdBy: { id, name }` and `_count: { photos, events }`, so the exact field list below is indicative):
+**Response (201 Created)**: wrapped as `{ "vehicle": { ... } }` (`web/src/app/api/vehicles/route.ts:61`). Fields per `vehicleSummaryWireSchema` (`web/src/lib/contracts/response-schemas.ts:70-72`, strict, so no extra fields and no email):
 ```json
 {
-  "id": "string (uuid)",
+  "id": "string",
   "uniqueIdentifier": "string",
   "licensePlate": "string or null",
   "manufacturer": "string",
   "model": "string",
   "year": "number",
   "description": "string or null",
+  "attributes": "unknown (JSON)",
   "visibility": "PUBLIC | PRIVATE",
-  "createdBy": {
-    "id": "string",
-    "name": "string or null",
-    "email": "string"
-  },
+  "deletedAt": "ISO datetime or null",
+  "deletedById": "string or null",
+  "hiddenAt": "ISO datetime or null",
   "createdAt": "ISO datetime",
-  "updatedAt": "ISO datetime"
+  "updatedAt": "ISO datetime",
+  "createdByUserId": "string",
+  "createdBy": { "id": "string", "name": "string or null" },
+  "_count": { "photos": 0, "events": 0 }
 }
 ```
 
@@ -272,41 +274,21 @@ GET /api/vehicles/:id
 Authorization: Optional (Permissions enforced)
 ```
 
-**Response (200 OK)**:
+**Response (200 OK)**: `{ "vehicle": { ... } }` (`vehicleDetailResponseWireSchema`, `web/src/lib/contracts/response-schemas.ts:74-87`, strict). Same fields as the create response, except `_count` is replaced by `events` and `photos` arrays:
 ```json
 {
-  "id": "string",
-  "uniqueIdentifier": "string",
-  "licensePlate": "string or null",
-  "manufacturer": "string",
-  "model": "string",
-  "year": "number",
-  "description": "string or null",
-  "visibility": "PUBLIC | PRIVATE",
-  "createdBy": {
-    "id": "string",
-    "name": "string or null",
-    "email": "string"
-  },
-  "createdAt": "ISO datetime",
-  "updatedAt": "ISO datetime",
+  "...": "all vehicle fields from Create Vehicle except _count, including createdBy { id, name }",
   "events": [
-    {
-      "id": "string",
-      "type": "string",
-      "title": "string",
-      "date": "ISO datetime",
-      "description": "string or null"
-    }
+    { "id": "string", "vehicleId": "string", "userId": "string",
+      "type": "CREATED | OWNERSHIP_CHANGE | SERVICE | ACCIDENT | MODIFICATION | INSPECTION | NOTE",
+      "title": "string", "details": "string or null", "occurredAt": "ISO datetime or null",
+      "sourceUrl": "string or null", "hiddenAt": "ISO datetime or null",
+      "createdAt": "ISO datetime", "updatedAt": "ISO datetime" }
   ],
   "photos": [
-    {
-      "id": "string",
-      "url": "string (MinIO S3 URL)",
-      "caption": "string or null",
-      "uploaderName": "string",
-      "uploadedAt": "ISO datetime"
-    }
+    { "id": "string", "vehicleId": "string", "userId": "string", "storageKey": "string",
+      "url": "string (URL)", "caption": "string or null", "hiddenAt": "ISO datetime or null",
+      "createdAt": "ISO datetime" }
   ]
 }
 ```
@@ -431,27 +413,21 @@ Authorization: Required (User role)
 }
 ```
 
-**Response (201 Created)**: wrapped as `{ "report": { ... } }` (`web/src/app/api/reports/route.ts`; field list below is indicative):
+**Response (201 Created)**: wrapped as `{ "report": { ... } }` (`web/src/app/api/reports/route.ts:96`). Fields per `reportWireSchema` (`web/src/lib/contracts/response-schemas.ts:100-115`, strict):
 ```json
 {
-  "id": "string (uuid)",
+  "id": "string",
   "vehicleId": "string",
-  "creatorId": "string",
-  "vehicle": {
-    "uniqueIdentifier": "string",
-    "licensePlate": "string or null"
-  },
-  "creator": {
-    "id": "string",
-    "email": "string",
-    "name": "string or null"
-  },
+  "createdById": "string",
+  "moderatedById": "string or null",
+  "moderatedAt": "ISO datetime or null",
   "reason": "string",
-  "status": "PENDING",
-  "moderatedBy": null,
-  "moderator": null,
+  "status": "PENDING | REVIEWING | RESOLVED | REJECTED",
   "createdAt": "ISO datetime",
-  "moderatedAt": null
+  "updatedAt": "ISO datetime",
+  "vehicle": { "id": "string", "uniqueIdentifier": "string", "manufacturer": "string", "model": "string", "year": 2020 },
+  "createdBy": { "id": "string", "name": "string or null" },
+  "moderatedBy": "{ id, name } or null (optional key)"
 }
 ```
 
@@ -474,37 +450,7 @@ Authorization: Required (Moderator | Admin role)
 - `page`: Optional, minimum 1 (default: 1)
 - `pageSize`: Optional, 1–50 (default: 10)
 
-**Response (200 OK)**:
-```json
-{
-  "items": [
-    {
-      "id": "string",
-      "vehicleId": "string",
-      "vehicle": {
-        "uniqueIdentifier": "string",
-        "licensePlate": "string or null",
-        "manufacturer": "string",
-        "model": "string"
-      },
-      "creator": {
-        "id": "string",
-        "email": "string",
-        "name": "string or null"
-      },
-      "reason": "string",
-      "status": "PENDING | REVIEWING | RESOLVED | REJECTED",
-      "moderator": null | { "id": "string", "email": "string", "name": "string or null" },
-      "createdAt": "ISO datetime",
-      "moderatedAt": "ISO datetime or null"
-    }
-  ],
-  "total": 42,
-  "page": 1,
-  "pageSize": 10,
-  "totalPages": 5
-}
-```
+**Response (200 OK)** (`reportListWireSchema`, `web/src/lib/contracts/response-schemas.ts:117-119`): `{ "items": [ <report as in Create Report> ], "pagination": { "page": 1, "pageSize": 10, "total": 42, "totalPages": 5 } }`
 
 **Error Cases**:
 - `401 Unauthorized`: Not authenticated
@@ -530,7 +476,7 @@ Authorization: Required (Moderator | Admin role)
 
 **Workflow (enforced server-side)**: `PENDING -> REVIEWING -> RESOLVED | REJECTED`. `RESOLVED` and `REJECTED` are terminal. Any other transition returns `409`.
 
-**Response (200 OK)**: `{ "report": { id, vehicleId, reason, status, moderatedById, moderatedAt, createdAt, updatedAt, vehicle, createdBy: { id, name }, moderatedBy: { id, name } } }`
+**Response (200 OK)**: `{ "report": { id, vehicleId, reason, status, createdById, moderatedById, moderatedAt, createdAt, updatedAt, vehicle, createdBy: { id, name }, moderatedBy: { id, name } } }` (`reportResponseWireSchema`, `response-schemas.ts:121`)
 
 **Error Cases**:
 - `400`: Invalid or missing `status`
@@ -605,7 +551,15 @@ Source: `web/src/app/api/account/**`. All require a session.
 
 ### Health check (pending)
 
-`GET /api/health` is **not** on `development` yet; it is implemented on branch `feat/web-health-endpoint` and will be documented here once merged.
+`GET /api/health` is on branch `feat/web-health-endpoint`, pending merge; it is **not** on `development` yet. Contract read from that branch (`web/src/app/api/health/route.ts`):
+
+| Aspect | Value |
+|---|---|
+| Auth | None (public) |
+| Success | `200 { "status": "ok" }` when `SELECT 1` succeeds |
+| Failure | `503 { "status": "unavailable" }` when the database query throws |
+| Headers | `Cache-Control: no-store`; route is `force-dynamic` |
+| Rate limit | none |
 
 ---
 
@@ -775,7 +729,7 @@ POST  /api/auth/password/forgot { email }  -> always 200 { ok: true } (never rev
 POST  /api/auth/password/reset  { token, password } -> 200 | 400 invalid/expired/used token
 POST  /api/auth/verify/send                -> 200 | 409 already verified | 429   (authenticated)
 POST  /api/auth/verify/confirm { token }   -> 200 { ok, alreadyVerified } | 400
-GET   /api/feed ?page&pageSize(<=50)        -> 200 { items[{ kind: VEHICLE|EVENT|PHOTO, id, createdAt, actor, vehicle, ... }], pagination, followingCount }
+GET   /api/feed ?page(1-100)&pageSize(1-50, default 20) -> 200 { items[{ kind: VEHICLE|EVENT|PHOTO, id, createdAt, actor{id,name}, vehicle{id,manufacturer,model,year}, EVENT: title,eventType; PHOTO: url,caption }], pagination, followingCount } | 400 | 401 | 403 suspended
 ```
 
 Vehicle list filters (`GET /api/vehicles`): `q` (full text over make, model, identifier, plate, description and timeline text,
