@@ -57,7 +57,7 @@ export default async function RootLayout({
       : []),
   ];
 
-  const authButtonClass = "rounded-full border border-[#d3c3c0] px-3 py-1.5 text-[#271310] hover:bg-[#f5f4e8]";
+  const authButtonClass = "rounded-full border border-outline-variant px-3 py-1.5 text-primary hover:bg-surface-low";
 
   return (
     <html
@@ -65,7 +65,7 @@ export default async function RootLayout({
       className={`${manrope.variable} ${notoSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[var(--background)] text-[var(--foreground)] flex flex-col">
-        <header className="border-b border-[#d3c3c0]/70 bg-[#fbfaee]/95 backdrop-blur-md">
+        <header className="border-b border-outline-variant/70 bg-surface/95 backdrop-blur-md">
           <nav
             aria-label="Main"
             className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:px-10"
@@ -73,21 +73,21 @@ export default async function RootLayout({
             <div className="flex min-w-0 items-center gap-4">
               <Link
                 href="/"
-                className="shrink-0 whitespace-nowrap font-serif text-sm font-semibold tracking-wide text-[#271310] hover:text-[#725a39]"
+                className="shrink-0 whitespace-nowrap font-serif text-sm font-semibold tracking-wide text-primary hover:text-secondary"
               >
                 Cars of Ceylon
               </Link>
               {/* Desktop: all links inline. Phones use the dropdown below. */}
               <div className="hidden items-center gap-4 md:flex">
                 {navLinks.map((link) => (
-                  <Link key={link.href} href={link.href} className="text-sm text-[#504442] hover:text-[#271310]">
+                  <Link key={link.href} href={link.href} className="text-sm text-on-surface-variant hover:text-primary">
                     {link.label}
                   </Link>
                 ))}
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 text-xs text-[#504442]">
+            <div className="flex shrink-0 items-center gap-2 text-xs text-on-surface-variant">
               {currentUser ? (
                 <>
                   <span className="hidden max-w-[10rem] truncate sm:inline">
@@ -108,7 +108,7 @@ export default async function RootLayout({
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="rounded-xl px-3 py-2 text-sm text-[#271310] hover:bg-[#f5f4e8]"
+                    className="rounded-xl px-3 py-2 text-sm text-primary hover:bg-surface-low"
                   >
                     {link.label}
                   </Link>

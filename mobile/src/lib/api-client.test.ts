@@ -185,7 +185,14 @@ describe("request", () => {
 
   it("explains a network failure in plain words", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
-    await expect(request("/api/vehicles", {}, { auth: false })).rejects.toMatchObject({ message: expect.stringMatching(/Could not reach the server/), status: 0 });
+    await expect(request("/api/vehicles", {}, { auth: false })).rejects.toMatchObject({ message: expect.stringMatching(/No connection/), status: 0 });
+  });
+
+  it("explains a timeout abort in plain words", async () => {
+    const abort = new Error("Aborted");
+    abort.name = "AbortError";
+    fetchMock.mockRejectedValueOnce(abort);
+    await expect(request("/api/vehicles", {}, { auth: false })).rejects.toMatchObject({ message: expect.stringMatching(/took too long/), status: 0 });
   });
 });
 
