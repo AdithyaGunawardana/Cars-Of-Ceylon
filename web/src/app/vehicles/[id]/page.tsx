@@ -80,23 +80,23 @@ export default async function VehicleDetailPage({
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-10 md:px-10">
-      <Link href="/vehicles" className="text-sm font-semibold text-[#725a39] hover:text-[#271310]">
+      <Link href="/vehicles" className="text-sm font-semibold text-secondary hover:text-primary">
         Back to vehicles
       </Link>
 
       {vehicle.deletedAt ? (
-        <p role="status" className="rounded-2xl bg-[#fff0ef] px-4 py-3 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">
+        <p role="status" className="rounded-2xl bg-tertiary-surface px-4 py-3 text-sm text-tertiary ring-1 ring-outline-variant/70">
           This vehicle was deleted on {vehicle.deletedAt.toISOString().slice(0, 10)} and is only visible to moderators.
         </p>
       ) : null}
       {vehicle.hiddenAt ? (
-        <p role="status" className="rounded-2xl bg-[#fff7e6] px-4 py-3 text-sm text-[#725a39] ring-1 ring-[#d3c3c0]/70">
+        <p role="status" className="rounded-2xl bg-warning-surface px-4 py-3 text-sm text-secondary ring-1 ring-outline-variant/70">
           This vehicle is hidden from the public by a moderator. Only its owner and moderators can see it.
         </p>
       ) : null}
       {viewerIsModerator ? (
-        <section aria-label="Moderator actions" className="grid gap-2 rounded-2xl bg-white p-4 ring-1 ring-[#d3c3c0]/70">
-          <p className="text-xs uppercase tracking-[0.28em] text-[#725a39]">Moderator actions</p>
+        <section aria-label="Moderator actions" className="grid gap-2 rounded-2xl bg-white p-4 ring-1 ring-outline-variant/70">
+          <p className="text-xs uppercase tracking-[0.28em] text-secondary">Moderator actions</p>
           <div className="flex flex-wrap items-start gap-2">
             {vehicle.deletedAt ? (
               <RestoreVehicleButton vehicleId={vehicle.id} />
@@ -107,43 +107,43 @@ export default async function VehicleDetailPage({
         </section>
       ) : null}
 
-      <section className="rounded-[1.5rem] bg-[#ffffff] p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
+      <section className="rounded-[1.5rem] bg-surface-lowest p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.28em] text-[#725a39]">Vehicle record</p>
-            <h1 className="font-serif text-3xl text-[#271310]">
+            <p className="text-xs uppercase tracking-[0.28em] text-secondary">Vehicle record</p>
+            <h1 className="font-serif text-3xl text-primary">
               {vehicle.manufacturer} {vehicle.model}
             </h1>
-            <p className="mt-2 text-sm text-[#504442]">Year: {vehicle.year}</p>
-            <p className="text-sm text-[#504442]">Unique ID: {vehicle.uniqueIdentifier}</p>
-            <p className="text-sm text-[#504442]">License Plate: {vehicle.licensePlate ?? "Not set"}</p>
+            <p className="mt-2 text-sm text-on-surface-variant">Year: {vehicle.year}</p>
+            <p className="text-sm text-on-surface-variant">Unique ID: {vehicle.uniqueIdentifier}</p>
+            <p className="text-sm text-on-surface-variant">License Plate: {vehicle.licensePlate ?? "Not set"}</p>
           </div>
-          <span className="rounded-full bg-[#f5f4e8] px-3 py-1 text-xs text-[#725a39] ring-1 ring-[#d3c3c0]/70">
+          <span className="rounded-full bg-surface-low px-3 py-1 text-xs text-secondary ring-1 ring-outline-variant/70">
             {vehicle.visibility}
           </span>
         </div>
 
-        <p className="mt-4 text-sm text-[#271310]">{vehicle.description ?? "No description added yet."}</p>
+        <p className="mt-4 text-sm text-primary">{vehicle.description ?? "No description added yet."}</p>
         {attributeEntries.length > 0 ? (
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-3" aria-label="Specifications">
             {attributeEntries.map(([key, value]) => (
               <div key={key}>
-                <dt className="text-xs uppercase tracking-[0.18em] text-[#725a39]">{ATTRIBUTE_LABELS[key]}</dt>
-                <dd className="text-[#271310]">{value}</dd>
+                <dt className="text-xs uppercase tracking-[0.18em] text-secondary">{ATTRIBUTE_LABELS[key]}</dt>
+                <dd className="text-primary">{value}</dd>
               </div>
             ))}
           </dl>
         ) : null}
-        <p className="mt-3 text-xs text-[#765f5c]">
+        <p className="mt-3 text-xs text-muted">
           Added by{" "}
-          <Link href={`/users/${vehicle.createdBy.id}`} className="text-[#725a39] hover:text-[#271310]">
+          <Link href={`/users/${vehicle.createdBy.id}`} className="text-secondary hover:text-primary">
             {vehicle.createdBy.name ?? "Unnamed member"}
           </Link>
         </p>
       </section>
 
-      <section className="rounded-[1.5rem] bg-[#ffffff] p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
-        <h2 className="font-serif text-xl text-[#271310]">Timeline</h2>
+      <section className="rounded-[1.5rem] bg-surface-lowest p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+        <h2 className="font-serif text-xl text-primary">Timeline</h2>
         <div className="mt-4">
           <TimelineEventList
             vehicleId={vehicle.id}
@@ -170,8 +170,8 @@ export default async function VehicleDetailPage({
         </div>
       </section>
 
-      <section className="rounded-[1.5rem] bg-[#ffffff] p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
-        <h2 className="font-serif text-xl text-[#271310]">Photo Album</h2>
+      <section className="rounded-[1.5rem] bg-surface-lowest p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+        <h2 className="font-serif text-xl text-primary">Photo Album</h2>
         <PhotoAlbum
           vehicleId={vehicle.id}
           vehicleName={`${vehicle.manufacturer} ${vehicle.model}`}

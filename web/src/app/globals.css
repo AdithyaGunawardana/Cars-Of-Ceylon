@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+/* Design tokens. Source of truth: Stitch project "Curator Dashboard - Add a New Classic Record"
+   (see docs/DESIGN.md). Use utilities like bg-primary, text-on-surface-variant, border-outline-variant. */
 :root {
   --background: #fbfaee;
   --foreground: #271310;
@@ -11,6 +13,23 @@
   --font-sans: var(--font-manrope);
   --font-serif: var(--font-noto-serif);
   --font-mono: var(--font-manrope);
+}
+
+@theme {
+  --color-primary: #271310;
+  --color-primary-container: #3e2723;
+  --color-secondary: #725a39;
+  --color-tertiary: #9e2a2b;
+  --color-tertiary-surface: #fff0ef;
+  --color-surface: #fbfaee;
+  --color-surface-low: #f5f4e8;
+  --color-surface-lowest: #ffffff;
+  --color-on-surface-variant: #504442;
+  --color-muted: #765f5c;
+  --color-outline-variant: #d3c3c0;
+  --color-success: #2f5d2a;
+  --color-success-surface: #f0f7ee;
+  --color-warning-surface: #fff7e6;
 }
 
 body {
