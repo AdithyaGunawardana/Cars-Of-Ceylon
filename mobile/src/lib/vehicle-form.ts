@@ -67,7 +67,8 @@ function wholeNumber(label: string, raw: string, min: number, max: number): Buil
   return { ok: true, value };
 }
 
-export function buildVehicleInput(fields: VehicleFormFields): BuildResult<VehicleInput> {
+// visibility is only included when the caller passes it (create mode); omitted means the API default, PUBLIC.
+export function buildVehicleInput(fields: VehicleFormFields, visibility?: "PUBLIC" | "PRIVATE"): BuildResult<VehicleInput> {
   const uniqueIdentifier = fields.uniqueIdentifier.trim();
   const licensePlate = fields.licensePlate.trim();
   const manufacturer = fields.manufacturer.trim();
@@ -121,6 +122,7 @@ export function buildVehicleInput(fields: VehicleFormFields): BuildResult<Vehicl
       model,
       year: year.value,
       description: description || null,
+      ...(visibility ? { visibility } : {}),
       attributes: Object.keys(attributes).length > 0 ? attributes : null,
     },
   };

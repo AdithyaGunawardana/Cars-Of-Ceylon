@@ -63,6 +63,7 @@ export type VehicleInput = {
   model: string;
   year: number;
   description?: string | null;
+  visibility?: "PUBLIC" | "PRIVATE";
   attributes?: VehicleAttributes | null;
 };
 
