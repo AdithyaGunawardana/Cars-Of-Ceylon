@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-errors";
 import { requireSession } from "@/lib/api-auth";
 import { followMutationResponseSchema, userIdParamsSchema } from "@/lib/contracts/user-contracts";
 import { prisma } from "@/lib/prisma";
@@ -17,16 +18,16 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
   const parsedParams = userIdParamsSchema.safeParse(await context.params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
+    return apiError("Invalid user id", 400);
   }
 
   if (parsedParams.data.id === auth.userId) {
-    return NextResponse.json({ error: "You cannot follow yourself." }, { status: 400 });
+    return apiError("You cannot follow yourself.", 400);
   }
 
   const targetUser = await resolveTargetUser(parsedParams.data.id);
   if (!targetUser) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    return apiError("User not found", 404);
   }
 
   const existing = await prisma.follow.findFirst({
@@ -55,16 +56,16 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
 
   const parsedParams = userIdParamsSchema.safeParse(await context.params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
+    return apiError("Invalid user id", 400);
   }
 
   if (parsedParams.data.id === auth.userId) {
-    return NextResponse.json({ error: "You cannot unfollow yourself." }, { status: 400 });
+    return apiError("You cannot unfollow yourself.", 400);
   }
 
   const targetUser = await resolveTargetUser(parsedParams.data.id);
   if (!targetUser) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    return apiError("User not found", 404);
   }
 
   await prisma.follow.deleteMany({

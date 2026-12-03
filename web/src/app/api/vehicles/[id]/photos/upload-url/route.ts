@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
+import { apiError, validationError } from "@/lib/api-errors";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { photoUploadUrlRequestSchema, photoVehicleParamsSchema } from "@/lib/contracts/photo-contracts";
 import { resolveReadUrl } from "@/lib/read-url";
@@ -16,22 +17,22 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const params = await context.params;
   const parsedParams = photoVehicleParamsSchema.safeParse(params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid vehicle id" }, { status: 400 });
+    return apiError("Invalid vehicle id", 400);
   }
 
   const payload = await request.json().catch(() => null);
   const parsedBody = photoUploadUrlRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid upload request", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid upload request", parsedBody.error);
   }
 
   // Enforce server-side limits so clients cannot bypass UI-side checks.
   if (!uploadRules.allowedImageTypes.includes(parsedBody.data.fileType as (typeof uploadRules.allowedImageTypes)[number])) {
-    return NextResponse.json({ error: "Unsupported file type" }, { status: 400 });
+    return apiError("Unsupported file type", 400);
   }
 
   if (parsedBody.data.fileSize > uploadRules.maxBytes) {
-    return NextResponse.json({ error: `File too large. Max is ${uploadRules.maxBytes} bytes.` }, { status: 400 });
+    return apiError(`File too large. Max is ${uploadRules.maxBytes} bytes.`, 400);
   }
 
   const access = await resolveVehicleManager(parsedParams.data.id, auth.userId);
@@ -40,10 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const storageConfig = getUploadStorageConfig();
   if (!storageConfig) {
-    return NextResponse.json(
-      { error: "Upload storage is not configured. Set UPLOAD_S3_* environment variables." },
-      { status: 503 },
-    );
+    return apiError("Upload storage is not configured. Set UPLOAD_S3_* environment variables.", 503);
   }
 
   // Extension comes from the validated MIME type; the client filename is never used in the key.

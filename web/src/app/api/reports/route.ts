@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError, validationError } from "@/lib/api-errors";
 import { loadAuthzUser, requireSession, resolveModerator } from "@/lib/api-auth";
 import { listReportsQuerySchema, createReportRequestSchema } from "@/lib/contracts/report-contracts";
 import { canViewVehicle } from "@/lib/authz";
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
   const parsedQuery = listReportsQuerySchema.safeParse(Object.fromEntries(searchParams));
 
   if (!parsedQuery.success) {
-    return NextResponse.json({ error: "Invalid query parameters" }, { status: 400 });
+    return apiError("Invalid query parameters", 400);
   }
 
   return NextResponse.json(await listReports(parsedQuery.data));
@@ -34,17 +35,14 @@ export async function POST(request: Request) {
   // Per-user throttle: 5 reports per 15 minutes.
   const limit = await rateLimit(`report:${auth.userId}`, REPORT_LIMIT, REPORT_WINDOW_MS);
   if (!limit.allowed) {
-    return NextResponse.json(
-      { error: "Too many reports. Please try again later." },
-      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
-    );
+    return apiError("Too many reports. Please try again later.", 429, { headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   }
 
   const payload = await request.json().catch(() => null);
   const parsedBody = createReportRequestSchema.safeParse(payload);
 
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid report data", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid report data", parsedBody.error);
   }
 
   const vehicle = await prisma.vehicle.findUnique({
@@ -58,7 +56,7 @@ export async function POST(request: Request) {
   const reporter = loaded.user;
 
   if (!vehicle || !canViewVehicle(reporter, vehicle)) {
-    return NextResponse.json({ error: "Vehicle not found" }, { status: 404 });
+    return apiError("Vehicle not found", 404);
   }
 
   // One open report per user per vehicle prevents queue spam.
@@ -67,7 +65,7 @@ export async function POST(request: Request) {
     select: { id: true },
   });
   if (openReport) {
-    return NextResponse.json({ error: "You already have an open report for this vehicle." }, { status: 409 });
+    return apiError("You already have an open report for this vehicle.", 409);
   }
 
   const report = await prisma.report.create({

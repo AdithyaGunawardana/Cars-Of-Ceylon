@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
+import { validationError } from "@/lib/api-errors";
 import { errorResponse, requireSession } from "@/lib/api-auth";
 import { accountResponseSchema, updateAccountSchema } from "@/lib/contracts/user-contracts";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -50,7 +51,7 @@ export async function PATCH(request: Request) {
 
   const parsed = updateAccountSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid account data", details: parsed.error.flatten() }, { status: 400 });
+    return validationError("Invalid account data", parsed.error);
   }
 
   const existing = await prisma.user.findUnique({ where: { id: auth.userId }, select: accountSelect });

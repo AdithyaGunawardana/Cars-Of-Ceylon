@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError, validationError } from "@/lib/api-errors";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { Prisma } from "@prisma/client";
 import { getAuthSession } from "@/auth";
@@ -20,13 +21,13 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
   const parsed = vehicleIdParamsSchema.safeParse(params);
 
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid vehicle id" }, { status: 400 });
+    return apiError("Invalid vehicle id", 400);
   }
 
   const found = await getVehicleDetail(parsed.data.id);
 
   if (!found) {
-    return NextResponse.json({ error: "Vehicle not found" }, { status: 404 });
+    return apiError("Vehicle not found", 404);
   }
 
   // Deleted, hidden and private records are only visible to the owner / moderators (see canViewVehicle).
@@ -36,7 +37,7 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
     : null;
   // Return 404 for unauthorized access to avoid leaking record existence.
   if (!canViewVehicle(viewer, found)) {
-    return NextResponse.json({ error: "Vehicle not found" }, { status: 404 });
+    return apiError("Vehicle not found", 404);
   }
 
   const redacted = redactHiddenContent(found, canManageVehicle(viewer, found));
@@ -55,13 +56,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const params = await context.params;
   const parsedParams = vehicleIdParamsSchema.safeParse(params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid vehicle id" }, { status: 400 });
+    return apiError("Invalid vehicle id", 400);
   }
 
   const payload = await request.json().catch(() => null);
   const parsedBody = updateVehicleRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid vehicle data", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid vehicle data", parsedBody.error);
   }
 
   const access = await resolveVehicleManager(parsedParams.data.id, auth.userId);
@@ -91,10 +92,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   } catch (error) {
     // Prisma unique constraint violations map to a user-actionable duplicate conflict.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return NextResponse.json({ error: "A vehicle with this unique identifier or license plate already exists." }, { status: 409 });
+      return apiError("A vehicle with this unique identifier or license plate already exists.", 409);
     }
 
-    return NextResponse.json({ error: "Failed to update vehicle" }, { status: 500 });
+    return apiError("Failed to update vehicle", 500);
   }
 }
 
@@ -106,7 +107,7 @@ export async function DELETE(_: Request, context: { params: Promise<{ id: string
   const params = await context.params;
   const parsedParams = vehicleIdParamsSchema.safeParse(params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid vehicle id" }, { status: 400 });
+    return apiError("Invalid vehicle id", 400);
   }
 
   const access = await resolveVehicleManager(parsedParams.data.id, auth.userId);
