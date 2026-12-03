@@ -57,6 +57,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/cars_of_ceylon?schema=public
+      # Dev-only fallback: docker-compose.prod.yml (feat/vps-deploy-kit) requires AUTH_SECRET with no default.
       AUTH_SECRET: ${AUTH_SECRET:-replace-with-a-long-random-string}
       AUTH_URL: http://localhost:3000
       GOOGLE_CLIENT_ID: ""
