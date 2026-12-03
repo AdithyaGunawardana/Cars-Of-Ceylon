@@ -1,4 +1,4 @@
-# Session handoff (2026-12-02)
+# Session handoff (updated 2026-12-03)
 
 Context for a new working session. Read this, then `CLAUDE.md`, `CONTRIBUTING.md` and `docs/TODO.md` (the source of truth for remaining work). Delete or update this file once its items are done.
 
@@ -28,13 +28,14 @@ Docs: `web/README.md` (local setup, storage commands), `docs/MOBILE_DEV.md` (run
 - **P4 (mobile)**, merged in PRs #23-#28:
   - Server token sign-in for the app: `POST /api/mobile/auth/login|refresh|logout`. 15-min HS256 access JWT (key derived from `AUTH_SECRET`) sent as `Authorization: Bearer`; opaque single-use 30-day refresh tokens stored hashed in `MobileRefreshToken`, rotating within a family; replaying a used token revokes the family; 180-day cap per device; bans and password resets apply. Code: `web/src/lib/mobile-tokens.ts`, `web/src/auth.ts` (`getAuthSession` accepts Bearer or cookie).
   - App: Expo Router screens in `mobile/src/app` (sign-in, forgot password, tabs, vehicle detail/new/edit, account settings, deleted vehicles, moderation log, user profile); refresh token in `expo-secure-store`; full feature parity with the web, including moderator tools; API address auto-detected from Expo, override with `EXPO_PUBLIC_API_BASE_URL`; release builds refuse non-https APIs; EAS profiles in `mobile/eas.json`.
-- **Node 26 migration** (PR #30).
+- **Node 26 migration** (PR #30). **Design tokens** (PR #29, web).
 - **CI**: `web-ci.yml` (web-quality, web-integration), `mobile-ci.yml` (mobile-quality: lint, typecheck, jest, Android bundle), `branch-name.yml`. Required checks on `main`: web-quality, web-integration, branch-name, pr-source, mobile-quality; on `development`: the same without pr-source. Skipped jobs count as passing.
 - **Tests (all green on Node 26)**: web 124 unit, 66 integration (real Postgres + MinIO), 19 Playwright E2E; mobile 61 jest tests.
 
 ## Open items, in order
 
-1. **PR #29 `refactor/design-tokens`** ("refactor(web): use Stitch design tokens instead of hardcoded hex", 35 files): opened by the user in another session on 2026-12-02; CI green; not merged. Review it with the user and decide merge / rework before any other colour or theme work, so the redesign builds on it rather than conflicting.
+1. ~~PR #29 `refactor/design-tokens`~~ **Merged** into `development` on 2026-12-02 (after updating the branch; CI green). Two one-off hex colours remain (`#5b403c` follow-button hover, `#406c50` report-form success text); fold them into the tokens during the redesign.
+1b. **Late-Shift output (2026-12-03)**: ~50 local branches with finished work, none pushed, no PRs. Read the "Late-Shift run" section in `docs/TODO.md`, then push and open PRs in the order in `.late-shift/runs/20261203-035351/scratch/T46/PR_KIT.md` (rebase `fix/signed-read-avatar-paths` and `fix/web-a11y-followups` first; local `development` is 3 commits behind `origin/development`). `fix/mobile-phone-test-fixes` already covers most phone-test findings (field errors, auth card width, Me-tab links, keyboard).
 2. **Phone testing** (user): run the app on the Samsung S23 and collect notes. Wi-Fi from phone to PC does not work on this network (cause never found; the user chose to leave it). Use **USB**: see "Over USB instead of Wi-Fi" in `docs/MOBILE_DEV.md`. Always start with `npm start` (Expo Go mode), never a bare `npx expo start`.
 3. **UI redesign** from the user's design in **Stitch** (via the Stitch connector) and/or a `design.md` the user has written. One pass over web and mobile. Include:
    - **Known bug**: on the phone the sign-in card is wider than the screen and clipped on the right. `mobile/src/app/sign-in.tsx` and `forgot-password.tsx` use `ScrollView contentContainerStyle={styles.authCard}` inside a centered `SafeAreaView`, so the ScrollView sizes itself to its content. Fix: make the ScrollView full width (`style={{ width: "100%" }}` / `flex: 1`) and put the card inside it.
