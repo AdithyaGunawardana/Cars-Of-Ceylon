@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiError, validationError } from "@/lib/api-errors";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { Prisma } from "@prisma/client";
 import { getAuthSession } from "@/auth";
@@ -59,7 +59,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return apiError("Invalid vehicle id", 400);
   }
 
-  const payload = await request.json().catch(() => null);
+  const payload = await parseJsonBody(request);
   const parsedBody = updateVehicleRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
     return validationError("Invalid vehicle data", parsedBody.error);

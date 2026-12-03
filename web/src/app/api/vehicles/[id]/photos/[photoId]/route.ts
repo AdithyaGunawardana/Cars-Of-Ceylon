@@ -1,3 +1,4 @@
+import { parseJsonBody } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
@@ -40,7 +41,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const auth = await authorize(context);
   if (auth.error) return auth.error;
 
-  const payload = await request.json().catch(() => null);
+  const payload = await parseJsonBody(request);
   const parsedBody = updatePhotoRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
     return NextResponse.json({ error: "Invalid photo data", details: parsedBody.error.flatten() }, { status: 400 });

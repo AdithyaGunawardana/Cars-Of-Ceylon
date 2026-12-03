@@ -1,6 +1,6 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
-import { validationError } from "@/lib/api-errors";
+import { validationError, parseJsonBody } from "@/lib/api-errors";
 import { errorResponse, requireSession } from "@/lib/api-auth";
 import { accountResponseSchema, updateAccountSchema } from "@/lib/contracts/user-contracts";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -49,7 +49,7 @@ export async function PATCH(request: Request) {
   const auth = await requireSession();
   if (!auth.ok) return auth.response;
 
-  const parsed = updateAccountSchema.safeParse(await request.json().catch(() => null));
+  const parsed = updateAccountSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) {
     return validationError("Invalid account data", parsed.error);
   }

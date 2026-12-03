@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
-import { apiError, validationError } from "@/lib/api-errors";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { photoUploadUrlRequestSchema, photoVehicleParamsSchema } from "@/lib/contracts/photo-contracts";
 import { resolveReadUrl } from "@/lib/read-url";
@@ -20,7 +20,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return apiError("Invalid vehicle id", 400);
   }
 
-  const payload = await request.json().catch(() => null);
+  const payload = await parseJsonBody(request);
   const parsedBody = photoUploadUrlRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
     return validationError("Invalid upload request", parsedBody.error);
