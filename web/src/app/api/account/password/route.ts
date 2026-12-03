@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   // Throttle guessing of the current password from a hijacked session.
-  const limit = rateLimit(`password-change:${auth.userId}`, 5, 15 * 60 * 1000);
+  const limit = await rateLimit(`password-change:${auth.userId}`, 5, 15 * 60 * 1000);
   if (!limit.allowed) {
     return errorResponse("Too many attempts. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },

@@ -14,7 +14,7 @@ const registerSchema = z.object({
 // Creates credential users with validated input and hashed passwords.
 export async function POST(request: Request) {
   // Throttle by IP: slows account-creation spam and email enumeration via the 409 response.
-  const limit = rateLimit(`register:${getClientIp(request.headers)}`, 10, 60 * 60 * 1000);
+  const limit = await rateLimit(`register:${getClientIp(request.headers)}`, 10, 60 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "Too many registration attempts. Please try again later." },

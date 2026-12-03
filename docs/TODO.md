@@ -84,12 +84,11 @@ Design notes and known limits:
 - [x] Replace the frozen Bitnami legacy MinIO image used for local dev and CI (the upstream project is archived) with a maintained S3-compatible server. *(SeaweedFS `chrislusf/seaweedfs:4.54`, compose service `s3` on the same ports 9000/9001 and bucket `cars-of-ceylon`; config in `docker/seaweedfs/s3.json`; CI uses the same image.)*
 - [x] Multi-stage production Dockerfile (`web/Dockerfile`, target `prod`: Next standalone server, non-root, `prisma migrate deploy` on start)
 - [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN *(Done so far: compose reads Postgres password, AUTH_SECRET and S3 keys from root `.env` with dev defaults, see `.env.example`, and images are pinned to exact tags. S3 keys in `docker/seaweedfs/s3.json` stay static. Still open: private bucket + signed URLs or CDN.)*
-- [ ] Move rate limiter store to Redis for multi-instance deploys
-  (pluggable store with a shared Postgres backend on `fix/rate-limit-store-review`; no Redis; unpushed)
+- [ ] Move rate limiter store to Redis for multi-instance deploys (a shared Postgres store now exists: set `RATE_LIMIT_STORE=postgres`; Redis can plug into the `RateLimitStore` interface in `web/src/lib/rate-limit-store.ts`)
 - [ ] Nonce-based CSP with `script-src`
   (`feat/csp-storage-origins`; the static `/_global-error` page cannot carry a nonce, accepted risk noted in `web/README.md`; browser run of the CSP E2E not done; unpushed)
 - [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline (health endpoint done; VPS kit merged; host pending)
-  (structured logging: `feat/structured-logging`; backup/restore scripts: `feat/db-backup-scripts`; backup/restore scripts: `feat/db-backup-scripts`; no error-tracking service or deploy pipeline yet; unpushed)
+  (structured logging: `feat/structured-logging`; backup/restore scripts: `feat/db-backup-scripts`; no error-tracking service or deploy pipeline yet; unpushed)
 
 ## Late-Shift run, 2026-12-03 (work on local branches, NOT yet in `development`)
 

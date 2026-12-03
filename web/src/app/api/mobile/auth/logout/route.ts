@@ -8,7 +8,7 @@ const logoutSchema = z.object({ refreshToken: z.string().min(1).max(200) });
 // Signs this device out by revoking its refresh-token family. Idempotent: unknown tokens still return 204.
 export async function POST(request: Request) {
   // Same limit as refresh, with its own counter so signing out never uses up refresh attempts.
-  const limit = rateLimit(`mobile-logout:${getClientIp(request.headers)}`, 120, 15 * 60 * 1000);
+  const limit = await rateLimit(`mobile-logout:${getClientIp(request.headers)}`, 120, 15 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   }

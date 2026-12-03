@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   // Per-user throttle: 5 reports per 15 minutes.
-  const limit = rateLimit(`report:${auth.userId}`, REPORT_LIMIT, REPORT_WINDOW_MS);
+  const limit = await rateLimit(`report:${auth.userId}`, REPORT_LIMIT, REPORT_WINDOW_MS);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "Too many reports. Please try again later." },
