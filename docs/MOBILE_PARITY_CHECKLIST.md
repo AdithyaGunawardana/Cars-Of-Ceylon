@@ -11,7 +11,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [x] User can create account (POST /api/auth/register if available, or OAuth) _(mobile/src/app/sign-in.tsx register mode, mobile/src/lib/api.ts `registerAndSignIn`, mobile/src/__tests__/sign-in.test.tsx)_
 - [x] User can log in with email/password (POST /api/auth/signin) _(mobile/src/app/sign-in.tsx; the app uses `/api/mobile/auth/login`, not `/api/auth/signin` (design change, see docs/TODO.md P4))_
 - [x] User session persists across app restarts (JWT stored securely) _(mobile/src/lib/token-store.ts (refresh token in expo-secure-store) and session-context.tsx; behaviour on a real phone is still to be confirmed)_
-- [ ] User can view current session (GET /api/auth/session)
+- [ ] User can view current session (GET /api/auth/session) _(open: no session-endpoint call in mobile/src/lib/api.ts; the app uses refresh-token session state in session-context.tsx, by design)_
 - [x] User can log out (clear stored token) _(mobile/src/lib/session-context.tsx `signOut`)_
 - [x] User sees role-based UI (show/hide moderator features if role is MODERATOR/ADMIN) _(mobile/src/app/(tabs)/_layout.tsx `isModerator`, (tabs)/reports.tsx)_
 
@@ -21,8 +21,8 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [x] Vehicles are paginated (page/pageSize parameters work) _((tabs)/index.tsx uses `pageSize: 10` and a Pagination state)_
 - [x] User can search/filter vehicles by manufacturer/model (if backend supports) _(mobile/src/lib/vehicle-filters.ts and its test)_
 - [x] User can sort vehicles by date or name (if backend supports) _(mobile/src/lib/vehicle-filters.ts)_
-- [ ] Vehicles show owner information (name, email)
-- [ ] User's own PRIVATE vehicles appear in their list
+- [x] Vehicles show owner information (name, email) _(mobile/src/app/vehicles/[id].tsx:113-114 shows "Added by" name or email, linked to the profile; list cards not checked)_
+- [ ] User's own PRIVATE vehicles appear in their list _(needs a running API or phone; not verified in code)_
 
 ### Vehicle Detail
 
@@ -49,18 +49,18 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [x] Form validates all required fields before submission _(mobile/src/lib/vehicle-form.ts and vehicle-form.test.ts)_
 - [ ] uniqueIdentifier must be globally unique (409 conflict handled)
 - [ ] licensePlate must be globally unique if provided (409 conflict handled)
-- [ ] Visibility defaults to PUBLIC
+- [ ] Visibility defaults to PUBLIC _(open: new-vehicle form sets visibility in components/vehicle-form.tsx? not confirmed)_
 - [ ] User can set vehicle to PRIVATE on creation
-- [ ] After creation, user redirected to vehicle detail page
+- [x] After creation, user redirected to vehicle detail page _(mobile/src/app/vehicles/new.tsx:22 router.replace to vehicles/[id])_
 - [ ] Create form show field-level validation errors (required, min/max length, etc.)
 
 ### Report Submission
 
 - [x] User can submit report from vehicle detail page (POST /api/reports) _(vehicles/[id].tsx `createReport`)_
-- [ ] Report form requires: vehicleId and reason (5–2000 chars)
+- [x] Report form requires: vehicleId and reason (5–2000 chars) _(mobile/src/app/vehicles/[id].tsx:169-170 maxLength 2000, submit disabled under 5 chars)_
 - [ ] Report submission shows success message
 - [ ] Report submission handles validation errors gracefully
-- [ ] Only authenticated users can submit reports (401 if not logged in)
+- [ ] Only authenticated users can submit reports (401 if not logged in) _(needs a signed-out check; reports tab exists for all users)_
 
 ### Moderator Queue (Moderator/Admin Only)
 
@@ -68,7 +68,7 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 - [ ] Moderator sees all reports or filtered by status (PENDING, REVIEWING, RESOLVED, REJECTED)
 - [ ] Each report shows: vehicle info, reporter, reason, current status
 - [x] Moderator can filter reports by status (PENDING, REVIEWING, RESOLVED, REJECTED) _((tabs)/reports.tsx status TabButtons)_
-- [ ] Moderator can paginate through reports _((tabs)/reports.tsx always requests page 1, pageSize 10; no paging control)_
+- [ ] Moderator can paginate through reports _((tabs)/reports.tsx always requests page 1, pageSize 10; no paging control)_ _(branch feat/mobile-report-pagination would satisfy this; not ticked)_
 - [x] Moderator can transition report status (PATCH /api/reports/:id) _((tabs)/reports.tsx `updateStatus`)_
 - [x] Status transitions allowed: PENDING → REVIEWING, REVIEWING → RESOLVED, REVIEWING → REJECTED _((tabs)/reports.tsx lines 100-105 mirror the server workflow)_
 - [x] UI prevents invalid transitions (no PENDING → REJECTED directly) _((tabs)/reports.tsx only offers valid next buttons)_
@@ -76,10 +76,10 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Navigation & Routing
 
-- [ ] Home page lists vehicles and provides search
-- [ ] Navigation includes: Home, Vehicle List, Add Vehicle
+- [ ] Home page lists vehicles and provides search _(Vehicles tab has search/filters, (tabs)/index.tsx; needs a phone to confirm)_
+- [x] Navigation includes: Home, Vehicle List, Add Vehicle _(mobile/src/app/(tabs)/index.tsx:74 "+ Add"; tabs are Vehicles, Following, Profile, Reports, (tabs)/_layout.tsx:45-48)_
 - [x] Moderators/Admins see additional nav item: Moderation Queue _((tabs)/_layout.tsx `isModerator`)_
-- [ ] User profile or settings page shows logged-in user info
+- [x] User profile or settings page shows logged-in user info _(mobile/src/components/profile-view.tsx:75 shows the user email; tab (tabs)/me.tsx)_
 - [x] Deep links work: mobile://vehicles/:id opens vehicle detail _(app.json scheme is `carsceylon` (carsceylon://vehicles/<id>), not `mobile://`; not tried on a phone)_
 
 ---
@@ -106,17 +106,17 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 ### Advanced Search
 
 - [x] Search by manufacturer _(mobile/src/lib/vehicle-filters.ts)_
-- [ ] Search by model
+- [x] Search by model _(mobile/src/lib/vehicle-filters.ts:7,53)_
 - [x] Search by year range _(mobile/src/lib/vehicle-filters.ts)_
-- [ ] Search by license plate (if public)
+- [ ] Search by license plate (if public) _(open: filters.q is free text (vehicle-filters.ts:5); whether the API matches plate/identifier is unverified)_
 - [ ] Search by unique identifier (if public)
 - [ ] Filters work in combination
 
 ### Social Features (If applicable)
 
-- [ ] User profile page shows user's vehicles and reports
-- [ ] User can follow other users' vehicles (if Follow feature added)
-- [ ] User receives notifications for report status updates
+- [ ] User profile page shows user's vehicles and reports _(open: components/profile-view.tsx:98 lists vehicles but not reports)_
+- [ ] User can follow other users' vehicles (if Follow feature added) _(open: a Following tab exists, (tabs)/feed.tsx; web follow semantics not compared)_
+- [ ] User receives notifications for report status updates _(open: no notification code found in mobile/src; needs a user decision)_
 - [ ] User can view full history of their submissions
 
 ---
