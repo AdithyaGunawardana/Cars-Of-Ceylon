@@ -85,6 +85,19 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/build_placeholder
 
+  # Builds the production image so Dockerfile regressions fail CI. Not a required check (no branch-protection change).
+  web-docker-build:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production image
+        run: docker build --target prod web
+
   # Real Postgres + S3 (SeaweedFS): route-handler integration tests and Playwright browser tests.
   web-integration:
     needs: changes

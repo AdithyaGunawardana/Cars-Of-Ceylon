@@ -548,6 +548,16 @@ Authorization: Optional
 
 ---
 
+## Health Endpoint
+
+`GET /api/health` - public liveness/readiness probe. No auth, no secrets, never cached (`Cache-Control: no-store`).
+The proxy mutation guard only applies to non-GET methods, so it does not affect this route.
+
+- `200` `{ "status": "ok" }` when the database answers a trivial query (`SELECT 1`).
+- `503` `{ "status": "unavailable" }` when the query fails. No error details are returned.
+
+---
+
 ## Mobile Implementation Guidelines
 
 ### Token Handling

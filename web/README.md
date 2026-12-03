@@ -53,9 +53,56 @@ nothing is required). Images are pinned to exact versions (`postgres:16.13-alpin
 keys in `docker/seaweedfs/s3.json` are a static file and are not templated: if you change `S3_ACCESS_KEY` /
 `S3_SECRET_KEY`, change them in that file too.
 
-Moving from the old `coc_minio` container: both use host port 9000, so stop it first (`docker stop coc_minio`), then
-`docker compose up -d s3`. Photos uploaded to MinIO stay in the old `minio_data` volume and are not copied; copy them
-with any S3 tool (for example `aws s3 sync`) if you need them, then remove the old container and volume yourself.
+### Migrating local storage
+
+Earlier checkouts ran MinIO (`coc_minio`). Its image is archived and its volume is root-owned, so the new SeaweedFS
+service does not read it. Switching to the new server:
+
+1. Stop the old container, because both use host port 9000: `docker stop coc_minio`.
+2. Start the new service: `docker compose up -d s3`.
+
+Photos uploaded to MinIO are **not copied automatically**. The new bucket starts empty, and the old data stays in the
+`cars-of-ceylon_minio_data` volume (the name assumes the default compose project name). If you need those photos,
+copy them manually, for example with the AWS CLI against the local endpoint:
+
+```sh
+# 1. Export from the old MinIO (run while coc_minio is reachable, e.g. on another host port)
+aws --endpoint-url http://localhost:<minio-port> s3 sync s3://cars-of-ceylon ./local-photo-backup
+# 2. Import into SeaweedFS (after `docker compose up -d s3`)
+aws --endpoint-url http://localhost:9000 s3 sync ./local-photo-backup s3://cars-of-ceylon
+```
+
+Remove the old container and volume yourself once you are satisfied; the steps above do not delete anything.
+
+## Production Image
+
+`web/Dockerfile` is multi-stage. The `dev` target is what `docker compose` uses (source bind-mounted, `next dev`). The
+`prod` target (also the default when no `--target` is given) builds a Next.js standalone server that runs as the
+non-root `node` user. It contains no secrets: all configuration comes from the environment at run time.
+
+Build and run (from the repository root; `.env.production` is your own file with `DATABASE_URL`, `AUTH_SECRET`,
+`AUTH_URL`, the `UPLOAD_S3_*` variables and so on):
+
+```bash
+docker build --target prod -t cars-of-ceylon-web web
+docker run --rm -p 3000:3000 --env-file .env.production cars-of-ceylon-web
+```
+
+On start the container runs `prisma migrate deploy` (it exits if the migrations cannot be applied) and then
+`node server.js` on port 3000.
+
+### Storage cleanup in the production image
+
+`npm run storage:cleanup` runs through `tsx`, a dev dependency, so the image ships the job pre-bundled with esbuild
+(`npm run build:storage-cleanup`, run during the image build) as `scripts/storage-cleanup.cjs`. It needs the same
+`DATABASE_URL` and `UPLOAD_S3_*` variables as the app. Run it without `--apply` first and read the report:
+
+```bash
+docker run --rm --env-file .env.production cars-of-ceylon-web node scripts/storage-cleanup.cjs
+docker run --rm --env-file .env.production cars-of-ceylon-web node scripts/storage-cleanup.cjs --apply
+```
+
+The flags `--purge-after-days=30` and `--grace-hours=24` work the same as with `npm run storage:cleanup`.
 
 ## Run Locally (Without Docker)
 
