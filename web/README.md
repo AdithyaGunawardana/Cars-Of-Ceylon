@@ -165,9 +165,35 @@ Vehicle detail now includes owner/moderator/admin controls to update metadata an
 `default-src`, `img-src` and `connect-src` are derived at runtime (`src/lib/csp.ts`) from two env vars: the origin of
 `UPLOAD_S3_PUBLIC_BASE_URL` (photo display) and the origin of `UPLOAD_S3_ENDPOINT` (presigned PUT uploads and
 signed-read GET URLs). `img-src` is `'self' data: blob:` plus those origins; `connect-src` is `'self'` plus them;
-`default-src` is `'self'` (with `style-src 'self' 'unsafe-inline'` and `font-src 'self' data:`). Invalid or non-http(s)
-values are ignored. If neither yields an origin, these directives are omitted and images and connections stay
-unrestricted. The values are read per request, so set them in the server environment.
+`default-src` is `'self'`. Invalid or non-http(s) values are ignored. If neither yields an origin, these directives are
+omitted and images and connections stay unrestricted. The values are read per request, so set them in the server
+environment.
+
+### Content Security Policy: styles and fonts
+
+Every page gets `style-src-elem 'self' 'nonce-<nonce>'; style-src-attr 'unsafe-inline'; font-src 'self'`
+(`styleFontCspDirectives` in `src/lib/csp.ts`, unit-tested in `src/lib/csp.test.ts` and `src/proxy.test.ts`).
+
+- Stylesheets and `<style>` elements: nonce, no `'unsafe-inline'`. Next stamps the request nonce on its stylesheet links
+  and inline styles (`node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`, "How nonce support works"
+  and its production example `style-src 'self' 'nonce-${nonce}'`). A production build served with this policy
+  rendered `/`, `/vehicles`, `/login`, `/register` and a 404 in headless Chromium with zero CSP violations, hydrated
+  (`window.next` present) and loaded the Manrope and Noto Serif fonts. Those pages contain no `<style>` element and no
+  `style=""` attribute; the stylesheet is `<link rel="stylesheet" nonce=...>`.
+- Development keeps `style-src-elem 'unsafe-inline'` (Next's dev server injects un-nonced style tags; the Next guide
+  does the same).
+- `style-src-attr 'unsafe-inline'` is kept on purpose. Next's static `/_global-error` page (the 500 fallback, see below)
+  is prerendered with `style=""` attributes and a `<style>` element and no nonce, so it needs attributes allowed to keep
+  its layout (its `<style>` with the dark-mode colour variables is blocked, so that page is light-only). React style
+  props set on the client go through the CSSOM and are not blocked, and the one such use today, the upload progress bar
+  in `photo-upload-form.tsx`, is client-only (rendered only while uploading). Residual risk: an attacker who can inject
+  HTML could use `style=""` for UI redress or CSS-based data exfiltration, but not to run script, which is covered by
+  the nonce `script-src`. Revisit if the 500 page is made dynamic.
+- Browsers without `style-src-elem`/`style-src-attr` (before Chrome 75, Firefox 105, Safari 15.4) fall back to
+  `default-src 'self'` (when a storage origin is configured) and would lose inline styles; they are not supported.
+- `font-src 'self'`: `next/font/google` downloads Manrope and Noto Serif at build time and serves them from
+  `/_next/static/media/*.woff2` (`src/app/layout.tsx`; the built CSS has `@font-face` with relative `url(../media/...)`
+  and no `data:` URL or external font host). No `data:` and no third-party font origin is needed.
 
 ### Content Security Policy: known gap on the static 500 page
 
