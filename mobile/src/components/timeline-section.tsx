@@ -3,6 +3,7 @@ import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { createVehicleEvent, deleteVehicleEvent, updateVehicleEvent } from "@/lib/api";
 import { formatDate, isHttpUrl, labelForOption } from "@/lib/format";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_LINK } from "@/lib/touch";
 import { EVENT_TYPES, type VehicleEvent } from "@/lib/types";
 import { ChoiceRow, DangerButton, Notice, PrimaryButton, SecondaryButton, errorMessage } from "@/components/ui";
 import { HideControl } from "@/components/hide-control";
@@ -123,7 +124,7 @@ export function TimelineSection({ vehicleId, events, canManage, isModerator, onC
               </Text>
               {event.details ? <Text style={styles.bodyText}>{event.details}</Text> : null}
               {event.sourceUrl && isHttpUrl(event.sourceUrl) ? (
-                <Pressable onPress={() => Linking.openURL(event.sourceUrl!)}>
+                <Pressable hitSlop={HIT_SLOP_LINK} onPress={() => Linking.openURL(event.sourceUrl!)}>
                   <Text style={styles.linkText}>Open source</Text>
                 </Pressable>
               ) : null}

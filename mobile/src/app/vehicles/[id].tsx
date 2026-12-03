@@ -5,6 +5,7 @@ import { createReport, deleteVehicle, getVehicle, updateVehicle } from "@/lib/ap
 import { attributeRows } from "@/lib/format";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_LINK } from "@/lib/touch";
 import { fieldsFromVehicle } from "@/lib/vehicle-form";
 import type { VehicleDetail } from "@/lib/types";
 import { DangerButton, KeyboardScroll, Notice, SecondaryButton, TabButton, errorMessage } from "@/components/ui";
@@ -110,7 +111,7 @@ export default function VehicleDetailScreen() {
           </View>
         ) : null}
         <Text style={styles.bodyText}>{vehicle.description ?? "No description added yet."}</Text>
-        <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/users/[id]", params: { id: vehicle.createdBy.id } })}>
+        <Pressable accessibilityRole="link" hitSlop={HIT_SLOP_LINK} onPress={() => router.push({ pathname: "/users/[id]", params: { id: vehicle.createdBy.id } })}>
           <Text style={styles.linkText}>Added by {vehicle.createdBy.name ?? vehicle.createdBy.email ?? "Unknown"}</Text>
         </Pressable>
       </View>

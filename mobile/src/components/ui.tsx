@@ -2,8 +2,9 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewP
 import { describeApiError } from "@/lib/errors";
 import { labelForOption } from "@/lib/format";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_BUTTON } from "@/lib/touch";
 
-const HIT_SLOP = { top: 6, bottom: 6, left: 6, right: 6 };
+const HIT_SLOP = HIT_SLOP_BUTTON;
 
 // Pill toggle used for segmented choices (sign in/register, visibility, status filters).
 export function TabButton({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
