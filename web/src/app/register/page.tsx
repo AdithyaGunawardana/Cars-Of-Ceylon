@@ -55,6 +55,7 @@ export default function RegisterPage() {
             name="name"
             required
             minLength={2}
+            maxLength={100}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "form-error" : undefined}
             aria-label="Name" placeholder="Name"
@@ -74,6 +75,7 @@ export default function RegisterPage() {
             type="password"
             required
             minLength={8}
+            maxLength={128}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "form-error" : undefined}
             aria-label="Password (min 8 chars)" placeholder="Password (min 8 chars)"
