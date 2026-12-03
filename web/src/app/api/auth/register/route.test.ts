@@ -21,9 +21,9 @@ import { resetRateLimits } from "@/lib/rate-limit";
 import { POST } from "./route";
 
 describe("POST /api/auth/register", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
-    resetRateLimits();
+    await resetRateLimits();
   });
 
   it("returns 400 for invalid registration data", async () => {

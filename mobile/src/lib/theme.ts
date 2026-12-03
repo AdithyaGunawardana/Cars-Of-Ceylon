@@ -49,6 +49,7 @@ export const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
   },
+  authScroll: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   authCard: {
     width: "100%",
     maxWidth: 520,

@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { errorResponse, requireSession } from "@/lib/api-auth";
 import { accountResponseSchema, updateAccountSchema } from "@/lib/contracts/user-contracts";
@@ -68,7 +69,7 @@ export async function PATCH(request: Request) {
     if (config) {
       await createS3Client(config)
         .send(new DeleteObjectCommand({ Bucket: config.bucket, Key: existing.avatarKey }))
-        .catch((error: unknown) => console.error("Failed to delete old avatar", existing.avatarKey, error));
+        .catch((error: unknown) => logger.error("Failed to delete old avatar", { avatarKey: existing.avatarKey, error }));
     }
   }
 

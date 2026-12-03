@@ -19,6 +19,7 @@
     "db:restore": "node scripts/db-restore.mjs",
     "smoke:api": "node scripts/api-smoke.mjs",
     "storage:cleanup": "tsx scripts/storage-cleanup.ts",
+    "build:storage-cleanup": "esbuild scripts/storage-cleanup.ts --bundle --platform=node --target=node26 --format=cjs --external:@prisma/client --external:pg-native --outfile=dist/storage-cleanup.cjs",
     "storage:cors": "tsx scripts/storage-cors.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

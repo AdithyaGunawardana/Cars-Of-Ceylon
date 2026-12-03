@@ -50,3 +50,6 @@ next-env.d.ts
 
 # db:backup output
 /backups/
+
+# bundled storage cleanup job (npm run build:storage-cleanup)
+/dist

@@ -61,17 +61,17 @@ export function EventCreateForm({ vehicleId, canContribute, isSignedIn }: Props)
   }
 
   if (!isSignedIn) {
-    return <p className="text-sm text-[#504442]">Sign in to add timeline events.</p>;
+    return <p className="text-sm text-on-surface-variant">Sign in to add timeline events.</p>;
   }
 
   if (!canContribute) {
-    return <p className="text-sm text-[#504442]">Only the owner or moderators can add events.</p>;
+    return <p className="text-sm text-on-surface-variant">Only the owner or moderators can add events.</p>;
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-3 rounded-2xl bg-[#f5f4e8] p-4 ring-1 ring-[#d3c3c0]/70">
-      <h3 className="font-serif text-lg text-[#271310]">Add timeline event</h3>
-      <label className="grid gap-1 text-xs text-[#504442]">
+    <form onSubmit={handleSubmit} className="grid gap-3 rounded-2xl bg-surface-low p-4 ring-1 ring-outline-variant/70">
+      <h3 className="font-serif text-lg text-primary">Add timeline event</h3>
+      <label className="grid gap-1 text-xs text-on-surface-variant">
         Type
         <select name="type" defaultValue="NOTE" className={inputClass}>
           {EVENT_TYPE_OPTIONS.map((option) => (
@@ -81,24 +81,24 @@ export function EventCreateForm({ vehicleId, canContribute, isSignedIn }: Props)
           ))}
         </select>
       </label>
-      <label className="grid gap-1 text-xs text-[#504442]">
+      <label className="grid gap-1 text-xs text-on-surface-variant">
         Title
         <input name="title" required minLength={2} maxLength={140} placeholder="Event title" className={inputClass} />
       </label>
-      <label className="grid gap-1 text-xs text-[#504442]">
+      <label className="grid gap-1 text-xs text-on-surface-variant">
         Details
         <textarea name="details" rows={3} maxLength={5000} placeholder="What happened?" className={textareaClass} />
       </label>
-      <label className="grid gap-1 text-xs text-[#504442]">
+      <label className="grid gap-1 text-xs text-on-surface-variant">
         Source URL (optional, http/https)
         <input name="sourceUrl" type="url" placeholder="https://" className={inputClass} />
       </label>
-      <label className="grid gap-1 text-xs text-[#504442]">
+      <label className="grid gap-1 text-xs text-on-surface-variant">
         When did it happen? (optional)
         <input name="occurredAt" type="datetime-local" className={inputClass} />
       </label>
       {error ? (
-        <p role="alert" className="rounded-full bg-[#fff0ef] px-3 py-2 text-xs text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">
+        <p role="alert" className="rounded-full bg-tertiary-surface px-3 py-2 text-xs text-tertiary ring-1 ring-outline-variant/70">
           {error}
         </p>
       ) : null}

@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const auth = await requireSession();
   if (!auth.ok) return auth.response;
 
-  const limit = rateLimit(`avatar-upload:${auth.userId}`, 20, 60 * 60 * 1000);
+  const limit = await rateLimit(`avatar-upload:${auth.userId}`, 20, 60 * 60 * 1000);
   if (!limit.allowed) {
     return errorResponse("Too many uploads. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },

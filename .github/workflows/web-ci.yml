@@ -35,7 +35,7 @@ jobs:
           # New branches report an all-zero "before" sha, and force pushes can leave it unknown: run everything.
           if [ -z "$base" ] || echo "$base" | grep -qE '^0+$' || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
             web=true
-          elif git diff --name-only "$range" | grep -qE '^(web/|\.github/workflows/web-ci\.yml$)'; then
+          elif git diff --name-only "$range" | grep -qE '^(web/|docker/seaweedfs/|\.github/workflows/web-ci\.yml$)'; then
             web=true
           else
             web=false
@@ -85,7 +85,20 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/build_placeholder
 
-  # Real Postgres + MinIO: route-handler integration tests and Playwright browser tests.
+  # Builds the production image so Dockerfile regressions fail CI. Not a required check (no branch-protection change).
+  web-docker-build:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production image
+        run: docker build --target prod web
+
+  # Real Postgres + S3 (SeaweedFS): route-handler integration tests and Playwright browser tests.
   web-integration:
     needs: changes
     if: needs.changes.outputs.web == 'true'
@@ -96,7 +109,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16.13-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -117,20 +130,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # The upstream minio/minio images are no longer published (Docker Hub and quay.io); the project is archived.
-      # The Bitnami legacy mirror keeps the last build, pinned here so CI cannot drift. The image starts the server
-      # itself, so no command is passed.
-      - name: Start MinIO
+      # S3-compatible storage: SeaweedFS (maintained; MinIO is archived), the same image, credentials and
+      # anonymous-read config as docker-compose.yml. Pinned so CI cannot drift. The tests create their own bucket.
+      - name: Start SeaweedFS (S3)
         working-directory: .
         run: |
-          docker run -d --name minio -p 9000:9000 \
-            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
-            bitnamilegacy/minio:2025.7.23-debian-12-r5
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:9000/minio/health/live && exit 0
+          docker run -d --name s3 -p 9000:8333 \
+            -v "$PWD/docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" \
+            chrislusf/seaweedfs:4.54 mini -dir=/data -s3.config=/etc/seaweedfs/s3.json
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:9000/healthz && exit 0
             sleep 1
           done
-          echo "MinIO did not become healthy" && docker logs minio && exit 1
+          echo "SeaweedFS did not become healthy" && docker logs s3 && exit 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

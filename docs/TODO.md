@@ -61,9 +61,9 @@ Still to do against real services (cannot be done without accounts, a domain and
 Design notes and known limits:
 - `loading.tsx` exists only for the vehicle list (route group `vehicles/(list)`). A `loading.tsx` above a page that can call `notFound()` makes Next stream a 200 first, which turns missing or hidden vehicles into soft 404s.
 - Email verification does not gate any feature yet (existing accounts are unverified); the account page shows a notice and a resend button.
-- Changing your password while signed in does not sign out your other sessions (a password *reset* does).
+- Changing your password while signed in signs out your other web sessions and revokes every mobile refresh-token family, like a password reset; the caller keeps working (the browser re-signs in with the new password, the app is handed a fresh token pair). Sessions started in the same second as the change are not signed out.
 - A soft-deleted vehicle keeps its unique identifier and plate until purged, so re-adding the same plate gives 409 for up to 30 days.
-- Full-text search matches with ILIKE as well as `tsvector`, so it scans the public vehicle table; fine for thousands of rows, add a GIN index/materialized document before it reaches hundreds of thousands.
+- Full-text search is backed by GIN indexes (tsvector expressions plus `pg_trgm` for ILIKE, migration `search_gin_indexes`); on 50k vehicles / 100k events a rare-term search dropped from ~1.2 s (seq scan) to ~14 ms. Matching is now per field group (vehicle fields or a single event), so a multi-word query whose words sit in different events or split between vehicle and events no longer matches. Common terms that match most rows still scan; add a materialized document/cap if that becomes a problem.
 
 ## P4 - Mobile
 - [x] Upgrade to Expo SDK 58 (RN 0.88, React 19.3, TS 6), tsconfig extends `expo/tsconfig.base`, ESLint 9 flat config (`eslint-config-expo`), `typecheck` script; verified with `expo-doctor` (20/20), `expo install --check`, and real Android + iOS Metro bundles. Three moderate audit findings remain in Expo build tooling (`@expo/fingerprint` / `minimatch`, no non-breaking fix; they do not ship in the app)
@@ -73,18 +73,32 @@ Design notes and known limits:
 - [x] Mobile feature parity: create/edit vehicle with attributes, search + filters + sort, timeline with event types and source links, photo caption edit/delete, follow feed, account settings (profile, avatar, password, email verification), deleted-vehicle restore, forgot password, moderator tools (hide/unhide, suspend users, audit log), configurable/auto-detected API URL
 - [x] Mobile tests (jest-expo: 61 tests) + `mobile-quality` CI job (lint, typecheck, jest, Android bundle) + EAS profiles (`mobile/eas.json`); guide in `docs/MOBILE_DEV.md`
 - [x] `mobile-quality` is a required check on the `main` and `development` rulesets (added 2026-11-17)
+- [x] Phone-test fixes (S23): API field errors shown by name and rule, sign-in/forgot-password card width, Me tab links to Account settings and Deleted vehicles, keyboard no longer covers form fields (UI redesign still pending)
 - [ ] Try the app on a physical phone (Samsung S23) and note anything to improve; EAS builds need an Expo account (`eas login`) and, once a host exists, the real API URL in `eas.json`
+  - 2026-12-02 USB test (sign-in, browse, create/edit): works. Findings: vague validation errors on register, no way to reach account settings or deleted vehicles, keyboard covers bottom of forms, sign-in card clipped. Fixes exist on local branch `fix/mobile-phone-test-fixes` (not pushed; see the Late-Shift section). Still to test: photos (port 9000 is taken on the phone, `adb reverse` fails), admin and moderation, the fixes themselves.
 
 ## P5 - Production
 - [ ] **Decide the hosting target and buy a domain first** (needed by email DNS records, the bucket's public URL and CORS origin, and `AUTH_URL`). The Dockerfile, rate-limit store, secrets and CSP choices all depend on the host. Candidates: a PaaS with managed Postgres (Railway, Render, Fly.io), Vercel plus a managed Postgres, or a VPS with Docker Compose.
 - [ ] **Stand up a free-tier staging deploy early** (before the rest of P5) to catch host-specific problems, and use it for the real-service checks listed under P3.
-- [ ] Make `storage:cleanup` runnable in the production image (the script runs through `tsx`, a dev dependency).
-- [ ] Replace the frozen Bitnami legacy MinIO image used for local dev and CI (the upstream project is archived) with a maintained S3-compatible server.
-- [ ] Multi-stage production Dockerfile (`next build` / `next start`, `prisma migrate deploy`)
-- [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN
-- [ ] Move rate limiter store to Redis for multi-instance deploys
-- [ ] Nonce-based CSP with `script-src`
-- [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline (backup scripts done; scheduling pending host)
+- [x] Make `storage:cleanup` runnable in the production image (bundled to `scripts/storage-cleanup.cjs` with esbuild at build time; run `node scripts/storage-cleanup.cjs [--apply]` in the image, see `web/README.md`)
+- [x] Replace the frozen Bitnami legacy MinIO image used for local dev and CI (the upstream project is archived) with a maintained S3-compatible server. *(SeaweedFS `chrislusf/seaweedfs:4.54`, compose service `s3` on the same ports 9000/9001 and bucket `cars-of-ceylon`; config in `docker/seaweedfs/s3.json`; CI uses the same image.)*
+- [x] Multi-stage production Dockerfile (`web/Dockerfile`, target `prod`: Next standalone server, non-root, `prisma migrate deploy` on start)
+- [ ] Secrets out of compose, pinned image versions, private bucket + signed read URLs or CDN *(Done so far: compose reads Postgres password, AUTH_SECRET and S3 keys from root `.env` with dev defaults, see `.env.example`, and images are pinned to exact tags. S3 keys in `docker/seaweedfs/s3.json` stay static. Still open: private bucket + signed URLs or CDN.)*
+- [ ] Move rate limiter store to Redis for multi-instance deploys (a shared Postgres store now exists: set `RATE_LIMIT_STORE=postgres`; Redis can plug into the `RateLimitStore` interface in `web/src/lib/rate-limit-store.ts`)
+- [x] Nonce-based CSP with `script-src` (per-request nonce in `web/src/proxy.ts`) Exception: the static `/_global-error` page cannot carry a nonce (accepted risk, see `web/README.md`). The CSP E2E has not been run in a browser.
+- [x] CSP `img-src`/`connect-src`/`default-src` derived from `UPLOAD_S3_PUBLIC_BASE_URL` and `UPLOAD_S3_ENDPOINT` (`web/src/lib/csp.ts`)
+- [ ] Logging, error tracking, health endpoint, DB backups, deploy pipeline (structured logging, health endpoint and backup scripts done; error-tracking service, backup scheduling and deploy pipeline pending host choice)
+
+## Late-Shift run, 2026-12-03 (work on local branches, NOT yet in `development`)
+
+An unattended run (03:53 to about 06:40) hit the usage limit and never resumed; git push and `gh pr create` were denied, so **nothing was pushed and no PR was opened**. About 50 local branches hold finished work based on the old `development` (d61bd4a). Status per branch is above (P4/P5) and in `LATE_SHIFT_REPORT.md` (local, git-ignored). Tick the items in this file only when the PRs merge.
+
+- Push order, PR titles and bodies, conflict map: `.late-shift/runs/20261203-035351/scratch/T46/PR_KIT.md` (local, git-ignored). 22 PR heads; `main` and `development` untouched.
+- Known merge issues: `fix/web-a11y-followups` and `fix/signed-read-avatar-paths` must be rebased onto `development` (design tokens PR #29 edits the same JSX); `fix/web-a11y-remaining-forms` conflicts in 10 files; `fix/password-signout-hardening` needs an `await` on `rateLimit` in the mobile logout route once the rate-limit store PR is in; rename the test file in `test/web-lib-unit-coverage` (`credentials.test.ts` collides with `fix/credentials-timing`).
+- Not done (queued when the limit hit): T37 mobile parity gaps, T58 last parity re-check, T59/T60 rebases onto `development`, T61 backup-script hardening, T62 mobile tests, T63 these notes, T64 merge preview v3, T65 final PR kit. T57 was committed (`docs/parity-recheck-ux`) but its status was never recorded.
+- Decisions needed: typed "DELETE" confirm on mobile (parity with web); mobile request timeout 20 s or 30 s; bind compose ports to 127.0.0.1 (may break LAN phone testing); loosened CSP `style-src 'unsafe-inline'` and `font-src data:` was tightened again in `fix/csp-style-font-src`, review before pushing.
+- Manual checks: the local `coc_minio` container was recreated by a worker with `minio/minio:latest` on volume `cars-of-ceylon_minio_data` (no compose labels); integration tests were not run for signed read URLs and password sign-out hardening; photo flows on the phone.
+- Follow-ups proposed by workers (not scheduled): `.late-shift/proposed.md` (rate-limit store circuit breaker and boot validation, mobile 404/500 handling and field errors, ADMIN write integration test, storage:cleanup cron, hosting measurements).
 
 ## Known environment notes
 - Node 26 everywhere (`.nvmrc`, `engines`, CI, `web/Dockerfile`); on Windows with nvm: `nvm use 26`.
