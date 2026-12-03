@@ -198,4 +198,35 @@ describe("POST /api/vehicles/:id/photos/upload-url", () => {
     expect(command.input.ContentType).toBe("image/jpeg");
     expect(options.signableHeaders.has("content-type")).toBe(true);
   });
+
+  it("signed read mode: publicUrl is a presigned read URL, not the unreadable public URL", async () => {
+    vi.stubEnv("UPLOAD_S3_READ_MODE", "signed");
+    vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u1" } } as never);
+    vi.mocked(prisma.vehicle.findUnique).mockResolvedValue({ id: "v1", createdByUserId: "u1" } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u1", role: "USER" } as never);
+    vi.mocked(getUploadStorageConfig).mockReturnValue({
+      endpoint: "http://localhost:9000",
+      region: "us-east-1",
+      bucket: "cars-of-ceylon",
+      accessKeyId: "minioadmin",
+      secretAccessKey: "minioadmin",
+      publicBaseUrl: "http://localhost:9000/cars-of-ceylon",
+    } as never);
+    vi.mocked(getSignedUrl).mockResolvedValue("http://localhost:9000/signed-url" as never);
+    vi.mocked(buildObjectUrl).mockReturnValue("http://localhost:9000/cars-of-ceylon/vehicles/v1/file.png");
+
+    const request = new Request("http://localhost/api/vehicles/v1/photos/upload-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileName: "a.png", fileType: "image/png", fileSize: 100 }),
+    });
+    const payload = await (await POST(request, { params: Promise.resolve({ id: "v1" }) })).json();
+    vi.unstubAllEnvs();
+
+    expect(photoUploadUrlSuccessSchema.safeParse(payload).success).toBe(true);
+    // The mocked presigner is used for both the PUT URL and the read URL.
+    expect(getSignedUrl).toHaveBeenCalledTimes(2);
+    expect(payload.publicUrl).toBe("http://localhost:9000/signed-url");
+    expect(payload.storageKey).toMatch(/^vehicles\/v1\/u1\//);
+  });
 });

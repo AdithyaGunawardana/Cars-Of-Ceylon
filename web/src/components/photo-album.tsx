@@ -107,7 +107,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
   }
 
   if (photos.length === 0) {
-    return <p className="mt-3 text-sm text-[#504442]">No photos uploaded yet.</p>;
+    return <p className="mt-3 text-sm text-on-surface-variant">No photos uploaded yet.</p>;
   }
 
   const current = open ? photos[openIndex] : null;
@@ -115,7 +115,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
   return (
     <div className="mt-4">
       {error ? (
-        <p role="alert" className="mb-3 rounded-full bg-[#fff0ef] px-3 py-2 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">
+        <p role="alert" className="mb-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">
           {error}
         </p>
       ) : null}
@@ -125,11 +125,11 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
           const isEditing = editingId === photo.id;
           const busy = busyId === photo.id;
           return (
-            <li key={photo.id} className="overflow-hidden rounded-2xl bg-[#f5f4e8] ring-1 ring-[#d3c3c0]/70">
+            <li key={photo.id} className="overflow-hidden rounded-2xl bg-surface-low ring-1 ring-outline-variant/70">
               <button
                 type="button"
                 onClick={() => setOpenIndex(index)}
-                className="block aspect-[4/3] w-full overflow-hidden bg-[#d3c3c0]/40"
+                className="block aspect-[4/3] w-full overflow-hidden bg-outline-variant/40"
                 aria-label={`Open photo: ${photo.caption ?? `${vehicleName} photo ${index + 1}`}`}
               >
                 {/* Plain <img>: photos are served from the storage host, not optimized by next/image. */}
@@ -163,9 +163,9 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                   </form>
                 ) : (
                   <>
-                    <p className="text-sm text-[#271310]">{photo.caption ?? "Untitled photo"}</p>
+                    <p className="text-sm text-primary">{photo.caption ?? "Untitled photo"}</p>
                     {photo.hiddenAt ? (
-                      <p className="mt-1 w-fit rounded-full bg-[#fff7e6] px-3 py-1 text-xs text-[#725a39] ring-1 ring-[#d3c3c0]/70">
+                      <p className="mt-1 w-fit rounded-full bg-warning-surface px-3 py-1 text-xs text-secondary ring-1 ring-outline-variant/70">
                         Hidden from the public
                       </p>
                     ) : null}
@@ -213,7 +213,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
           if (event.target === dialogRef.current) setOpenIndex(null);
         }}
         aria-label="Photo viewer"
-        className="m-auto max-h-[92vh] max-w-[92vw] rounded-2xl bg-[#fbfaee] p-3 backdrop:bg-black/70"
+        className="m-auto max-h-[92vh] max-w-[92vw] rounded-2xl bg-surface p-3 backdrop:bg-black/70"
       >
         {current ? (
           <div className="grid gap-3">
@@ -224,7 +224,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
               className="max-h-[75vh] max-w-full rounded-xl object-contain"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-[#271310]">{current.caption ?? "Untitled photo"}</p>
+              <p className="text-sm text-primary">{current.caption ?? "Untitled photo"}</p>
               <div className="flex gap-2">
                 {photos.length > 1 ? (
                   <>

@@ -7,6 +7,7 @@ import Google from "next-auth/providers/google";
 import { verifyCredentials } from "@/lib/credentials";
 import { claimsFromAuthorization } from "@/lib/mobile-tokens";
 import { prisma } from "@/lib/prisma";
+import { resolveNullableReadUrl } from "@/lib/read-url";
 import { getClientIp } from "@/lib/rate-limit";
 
 const ROLE_REFRESH_MS = 5 * 60 * 1000;
@@ -115,12 +116,12 @@ export async function getAuthSession(): Promise<Session | null> {
   }
 
   // Identity fields come from the database so profile changes show up without a new token.
-  const user = await prisma.user.findUnique({ where: { id: claims.userId }, select: { name: true, email: true, image: true } });
+  const user = await prisma.user.findUnique({ where: { id: claims.userId }, select: { name: true, email: true, image: true, avatarKey: true } });
   if (!user) {
     return null;
   }
   return {
-    user: { id: claims.userId, role: claims.role, name: user.name, email: user.email, image: user.image },
+    user: { id: claims.userId, role: claims.role, name: user.name, email: user.email, image: await resolveNullableReadUrl(user.avatarKey, user.image) },
     expires: new Date(claims.expiresAt).toISOString(),
     issuedAt: claims.issuedAt,
   };

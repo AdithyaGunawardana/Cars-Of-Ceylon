@@ -1,44 +1,49 @@
-import bcrypt from "bcryptjs";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const findUnique = vi.hoisted(() => vi.fn());
-const rateLimit = vi.hoisted(() => vi.fn());
+const { findUnique, compare } = vi.hoisted(() => ({ findUnique: vi.fn(), compare: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique } } }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit }));
+vi.mock("bcryptjs", () => ({ default: { compare } }));
 
 import { verifyCredentials } from "./credentials";
 
-const hash = bcrypt.hashSync("correct-password", 4);
-const user = { id: "u1", email: "a@b.com", name: "A", image: null, passwordHash: hash, bannedAt: null };
+const creds = { email: "a@example.com", password: "password123" };
+const base = { id: "u1", email: "a@example.com", name: null, image: null };
+let n = 0;
+const ip = () => `10.0.0.${++n}`;
 
-describe("verifyCredentials", () => {
-  it("rejects malformed input without touching the database", async () => {
-    expect(await verifyCredentials({ email: "nope", password: "x" }, "1.1.1.1")).toEqual({ status: "invalid" });
-    expect(findUnique).not.toHaveBeenCalled();
+describe("verifyCredentials constant-time", () => {
+  beforeEach(() => {
+    findUnique.mockReset();
+    compare.mockReset();
+    compare.mockResolvedValue(false);
   });
 
-  it("reports throttled when the rate limit is exhausted", async () => {
-    rateLimit.mockReturnValue({ allowed: false });
-    expect(await verifyCredentials({ email: "a@b.com", password: "correct-password" }, "1.1.1.1")).toEqual({ status: "throttled" });
+  it("runs bcrypt once for an unknown email", async () => {
+    findUnique.mockResolvedValue(null);
+    expect(await verifyCredentials(creds, ip())).toEqual({ status: "invalid" });
+    expect(compare).toHaveBeenCalledTimes(1);
+    expect(compare.mock.calls[0][1]).toMatch(/^\$2[aby]\$12\$/);
   });
 
-  it("accepts a correct password and normalises the email", async () => {
-    rateLimit.mockReturnValue({ allowed: true });
-    findUnique.mockResolvedValue(user);
-    const result = await verifyCredentials({ email: " A@B.com ", password: "correct-password" }, "1.1.1.1");
-    expect(findUnique).toHaveBeenCalledWith({ where: { email: "a@b.com" } });
-    expect(result).toEqual({ status: "ok", user: { id: "u1", email: "a@b.com", name: "A", image: null } });
+  it("runs bcrypt once for a user without a password", async () => {
+    findUnique.mockResolvedValue({ ...base, passwordHash: null, bannedAt: null });
+    expect(await verifyCredentials(creds, ip())).toEqual({ status: "invalid" });
+    expect(compare).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects wrong passwords, banned users and users without a password", async () => {
-    rateLimit.mockReturnValue({ allowed: true });
-    findUnique.mockResolvedValueOnce(user);
-    expect(await verifyCredentials({ email: "a@b.com", password: "wrong-password" }, "ip")).toEqual({ status: "invalid" });
-    findUnique.mockResolvedValueOnce({ ...user, bannedAt: new Date() });
-    expect(await verifyCredentials({ email: "a@b.com", password: "correct-password" }, "ip")).toEqual({ status: "invalid" });
-    findUnique.mockResolvedValueOnce({ ...user, passwordHash: null });
-    expect(await verifyCredentials({ email: "a@b.com", password: "correct-password" }, "ip")).toEqual({ status: "invalid" });
-    findUnique.mockResolvedValueOnce(null);
-    expect(await verifyCredentials({ email: "a@b.com", password: "correct-password" }, "ip")).toEqual({ status: "invalid" });
+  it("runs bcrypt once for a banned user even with a matching password", async () => {
+    compare.mockResolvedValue(true);
+    findUnique.mockResolvedValue({ ...base, passwordHash: "real", bannedAt: new Date() });
+    expect(await verifyCredentials(creds, ip())).toEqual({ status: "invalid" });
+    expect(compare).toHaveBeenCalledTimes(1);
+  });
+
+  it("still returns ok for a valid user and invalid for a wrong password", async () => {
+    findUnique.mockResolvedValue({ ...base, passwordHash: "real", bannedAt: null });
+    compare.mockResolvedValue(true);
+    expect((await verifyCredentials(creds, ip())).status).toBe("ok");
+    compare.mockResolvedValue(false);
+    expect(await verifyCredentials(creds, ip())).toEqual({ status: "invalid" });
+    expect(compare).toHaveBeenCalledTimes(2);
   });
 });

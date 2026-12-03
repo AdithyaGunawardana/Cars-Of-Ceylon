@@ -4,8 +4,8 @@ import { getAppTestEnv } from "./tests/support/test-env";
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
 
-// Browser E2E against a production build, a dedicated Postgres DB and a dedicated MinIO bucket.
-// Requires `docker compose up -d db minio` (or equivalent services in CI).
+// Browser E2E against a production build, a dedicated Postgres DB and a dedicated S3 bucket.
+// Requires `docker compose up -d db s3` (or equivalent services in CI).
 export default defineConfig({
   testDir: "./tests/e2e",
   globalSetup: "./tests/support/playwright-global-setup.ts",

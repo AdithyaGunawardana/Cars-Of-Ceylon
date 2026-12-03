@@ -1,9 +1,11 @@
+import { logger } from "@/lib/logger";
 import { DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { errorResponse, requireSession } from "@/lib/api-auth";
 import { avatarFinalizeSchema } from "@/lib/contracts/user-contracts";
 import { prisma } from "@/lib/prisma";
 import { AVATAR_MAX_BYTES, createS3Client, isValidAvatarKey } from "@/lib/storage";
+import { resolveReadUrl } from "@/lib/read-url";
 import { buildObjectUrl, getUploadStorageConfig, uploadRules } from "@/lib/upload-config";
 
 // Verifies the uploaded object and makes it the user's avatar, removing the previously uploaded one.
@@ -44,8 +46,8 @@ export async function POST(request: Request) {
   if (previous?.avatarKey && previous.avatarKey !== parsed.data.storageKey) {
     await client
       .send(new DeleteObjectCommand({ Bucket: config.bucket, Key: previous.avatarKey }))
-      .catch((error: unknown) => console.error("Failed to delete old avatar", previous.avatarKey, error));
+      .catch((error: unknown) => logger.error("Failed to delete old avatar", { avatarKey: previous.avatarKey, error }));
   }
 
-  return NextResponse.json({ image });
+  return NextResponse.json({ image: await resolveReadUrl(parsed.data.storageKey, image) });
 }

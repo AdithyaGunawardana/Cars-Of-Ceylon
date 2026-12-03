@@ -4,8 +4,9 @@ import { useRouter } from "expo-router";
 import { createReport, listReports, updateReportStatus } from "@/lib/api";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
-import { TabButton, errorMessage } from "@/components/ui";
-import type { ReportItem } from "@/lib/types";
+import { SecondaryButton, TabButton, errorMessage } from "@/components/ui";
+import { REPORT_PAGE_SIZE, canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState } from "@/lib/report-queue";
+import type { Pagination, ReportItem } from "@/lib/types";
 
 export default function ReportsScreen() {
   const router = useRouter();
@@ -14,7 +15,10 @@ export default function ReportsScreen() {
   const [reason, setReason] = useState("");
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [reports, setReports] = useState<ReportItem[]>([]);
-  const [status, setStatus] = useState<string>("");
+  const [queue, setQueue] = useState(initialQueueState);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const { status, page } = queue;
   // Role comes from the web session (UI hint only; the API re-checks permissions on every call).
   const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
   // Only moderators load the queue, so everyone else starts out "not loading" (no state change needed in the effect).
@@ -29,8 +33,13 @@ export default function ReportsScreen() {
       try {
         setLoading(true);
         setQueueMessage(null);
-        const payload = await listReports({ status: status || undefined, page: 1, pageSize: 10 });
-        if (active) setReports(payload.items);
+        const payload = await listReports({ status: status || undefined, page, pageSize: REPORT_PAGE_SIZE });
+        if (!active) return;
+        setReports(payload.items);
+        setPagination(payload.pagination);
+        // The last page may vanish after a status update; step back to the new last page.
+        const clamped = clampPage(page, payload.pagination.totalPages);
+        if (clamped !== page) setQueue((q) => ({ ...q, page: clamped }));
       } catch (err) {
         if (active) setQueueMessage(errorMessage(err, "Failed to load report queue."));
       } finally {
@@ -42,7 +51,7 @@ export default function ReportsScreen() {
     return () => {
       active = false;
     };
-  }, [status, isModerator]);
+  }, [status, page, reloadKey, isModerator]);
 
   async function submitReport() {
     if (!vehicleId.trim() || reason.trim().length < 5) {
@@ -62,8 +71,7 @@ export default function ReportsScreen() {
   async function updateStatus(reportId: string, nextStatus: "REVIEWING" | "RESOLVED" | "REJECTED") {
     try {
       await updateReportStatus(reportId, nextStatus);
-      const payload = await listReports({ status: status || undefined, page: 1, pageSize: 10 });
-      setReports(payload.items);
+      setReloadKey((k) => k + 1);
     } catch (err) {
       setQueueMessage(errorMessage(err, "Failed to update report."));
     }
@@ -75,7 +83,7 @@ export default function ReportsScreen() {
         <Text style={styles.sectionTitle}>Submit Report</Text>
         <TextInput value={vehicleId} onChangeText={setVehicleId} placeholder="Vehicle ID" autoCapitalize="none" style={styles.input} placeholderTextColor={palette.muted} />
         <TextInput value={reason} onChangeText={setReason} placeholder="Explain the issue (at least 5 characters)" style={[styles.input, styles.textArea]} multiline maxLength={2000} placeholderTextColor={palette.muted} />
-        <Pressable onPress={submitReport} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Submit Report</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={submitReport} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Submit Report</Text></Pressable>
         {submitMessage ? <Text style={styles.sectionMeta}>{submitMessage}</Text> : null}
       </View>
 
@@ -83,9 +91,9 @@ export default function ReportsScreen() {
         <View style={styles.screenCard}>
           <Text style={styles.sectionTitle}>Moderator Queue</Text>
           <View style={styles.modeRow}>
-            <TabButton active={!status} label="All" onPress={() => setStatus("")} />
-            <TabButton active={status === "PENDING"} label="Pending" onPress={() => setStatus("PENDING")} />
-            <TabButton active={status === "REVIEWING"} label="Reviewing" onPress={() => setStatus("REVIEWING")} />
+            <TabButton active={!status} label="All" onPress={() => setQueue((q) => changeStatus(q, ""))} />
+            <TabButton active={status === "PENDING"} label="Pending" onPress={() => setQueue((q) => changeStatus(q, "PENDING"))} />
+            <TabButton active={status === "REVIEWING"} label="Reviewing" onPress={() => setQueue((q) => changeStatus(q, "REVIEWING"))} />
           </View>
           {loading ? <ActivityIndicator color={palette.primary} /> : null}
           {queueMessage ? <Text style={styles.errorText}>{queueMessage}</Text> : null}
@@ -94,23 +102,30 @@ export default function ReportsScreen() {
               <Text style={styles.cardTitle}>{report.vehicle.manufacturer} {report.vehicle.model}</Text>
               <Text style={styles.cardMeta}>Status: {report.status}</Text>
               <Text style={styles.bodyText}>{report.reason}</Text>
-              <Pressable onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: report.vehicle.id } })}>
+              <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: report.vehicle.id } })}>
                 <Text style={styles.linkText}>Open vehicle</Text>
               </Pressable>
               {/* Mirror server workflow: PENDING -> REVIEWING -> RESOLVED | REJECTED. */}
               <View style={styles.actionRow}>
                 {report.status === "PENDING" ? (
-                  <Pressable onPress={() => updateStatus(report.id, "REVIEWING")} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Review</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Review report" onPress={() => updateStatus(report.id, "REVIEWING")} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Review</Text></Pressable>
                 ) : null}
                 {report.status === "REVIEWING" ? (
                   <>
-                    <Pressable onPress={() => updateStatus(report.id, "RESOLVED")} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Resolve</Text></Pressable>
-                    <Pressable onPress={() => updateStatus(report.id, "REJECTED")} style={styles.dangerButton}><Text style={styles.primaryButtonText}>Reject</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Resolve report" onPress={() => updateStatus(report.id, "RESOLVED")} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Resolve</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Reject report" onPress={() => updateStatus(report.id, "REJECTED")} style={styles.dangerButton}><Text style={styles.primaryButtonText}>Reject</Text></Pressable>
                   </>
                 ) : null}
               </View>
             </View>
           ))}
+          {pagination ? (
+            <View style={styles.paginationRow}>
+              <SecondaryButton label="Prev" onPress={() => setQueue((q) => goToPage(q, q.page - 1, pagination.totalPages))} disabled={loading || !canGoPrev(pagination.page)} />
+              <Text style={styles.sectionMeta}>Page {pagination.page} of {pagination.totalPages || 1}</Text>
+              <SecondaryButton label="Next" onPress={() => setQueue((q) => goToPage(q, q.page + 1, pagination.totalPages))} disabled={loading || !canGoNext(pagination.page, pagination.totalPages)} />
+            </View>
+          ) : null}
         </View>
       ) : null}
     </ScrollView>

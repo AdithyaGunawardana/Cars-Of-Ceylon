@@ -1,3 +1,4 @@
+import { resolveNullableReadUrl } from "@/lib/read-url";
 import { prisma } from "@/lib/prisma";
 
 export async function loadUserProfile(profileUserId: string, viewerUserId?: string) {
@@ -9,6 +10,7 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
         name: true,
         email: true,
         image: true,
+        avatarKey: true,
         profile: true,
         bannedAt: true,
         role: true,
@@ -29,10 +31,11 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
   // Email is private: only the account owner and admins may see it.
   const canSeeEmail = Boolean(viewer && (viewer.id === profileUserId || viewer.role === "ADMIN"));
   // Suspension status is moderator-only information.
-  const { bannedAt, role, ...rest } = user;
+  const { bannedAt, role, avatarKey, ...rest } = user;
   const isModeratorViewer = viewer?.role === "MODERATOR" || viewer?.role === "ADMIN";
   const publicUser = {
     ...rest,
+    image: await resolveNullableReadUrl(avatarKey, user.image),
     email: canSeeEmail ? user.email : null,
     ...(isModeratorViewer ? { bannedAt, role } : {}),
   };

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ScrollView, Text, TextInput } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { requestPasswordReset } from "@/lib/api";
 import { palette, styles } from "@/lib/theme";
-import { Notice, PrimaryButton, errorMessage } from "@/components/ui";
+import { Notice, KeyboardScroll, PrimaryButton, errorMessage } from "@/components/ui";
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
@@ -24,15 +24,17 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.rootCentered}>
-      <ScrollView contentContainerStyle={styles.authCard} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={styles.root}>
+      <KeyboardScroll contentContainerStyle={styles.authScroll}>
+        <View style={styles.authCard}>
         <Text style={styles.kicker}>Account recovery</Text>
         <Text style={styles.heroTitle}>Reset password</Text>
         <Text style={styles.bodyText}>Enter your email and we will send you a link to choose a new password.</Text>
         <TextInput value={email} onChangeText={setEmail} placeholder="Email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={styles.input} placeholderTextColor={palette.muted} />
         <Notice text={message?.text ?? null} tone={message?.tone} />
         <PrimaryButton label={busy ? "Sending..." : "Send reset link"} onPress={submit} disabled={busy || !email.includes("@")} />
-      </ScrollView>
+        </View>
+      </KeyboardScroll>
     </SafeAreaView>
   );
 }
