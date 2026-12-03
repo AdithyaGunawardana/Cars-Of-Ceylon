@@ -110,7 +110,7 @@ export function TimelineSection({ vehicleId, events, canManage, isModerator, onC
               <DraftFields draft={editDraft} onChange={setEditDraft} />
               <View style={styles.actionRow}>
                 <PrimaryButton label="Save event" onPress={() => saveEdit(event)} />
-                <SecondaryButton label="Cancel" onPress={() => setEditingId(null)} />
+                <SecondaryButton label="Cancel" accessibilityLabel={`Cancel editing ${event.title}`} onPress={() => setEditingId(null)} />
               </View>
             </>
           ) : (
@@ -123,7 +123,7 @@ export function TimelineSection({ vehicleId, events, canManage, isModerator, onC
               </Text>
               {event.details ? <Text style={styles.bodyText}>{event.details}</Text> : null}
               {event.sourceUrl && isHttpUrl(event.sourceUrl) ? (
-                <Pressable onPress={() => Linking.openURL(event.sourceUrl!)}>
+                <Pressable accessibilityRole="link" accessibilityLabel={`Open source for ${event.title}`} onPress={() => Linking.openURL(event.sourceUrl!)}>
                   <Text style={styles.linkText}>Open source</Text>
                 </Pressable>
               ) : null}
@@ -136,7 +136,7 @@ export function TimelineSection({ vehicleId, events, canManage, isModerator, onC
                       setEditDraft({ type: event.type, title: event.title, details: event.details ?? "", sourceUrl: event.sourceUrl ?? "" });
                     }}
                   />
-                  <DangerButton label="Delete" onPress={() => confirmDelete(event.id)} />
+                  <DangerButton label="Delete" accessibilityLabel={`Delete ${event.title}`} onPress={() => confirmDelete(event.id)} />
                 </View>
               ) : null}
               {isModerator ? <HideControl targetType="EVENT" targetId={event.id} hidden={Boolean(event.hiddenAt)} onChanged={onChanged} /> : null}

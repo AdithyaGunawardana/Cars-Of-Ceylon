@@ -103,14 +103,14 @@ export function PhotosSection({ vehicleId, photos, canManage, isModerator, onCha
 
       {canManage ? (
         <View style={{ gap: 8 }}>
-          {picked ? <Image source={{ uri: picked.uri }} style={styles.previewImage} /> : null}
+          {picked ? <Image accessibilityLabel="Selected photo preview" source={{ uri: picked.uri }} style={styles.previewImage} /> : null}
           <SecondaryButton label={picked ? "Choose a different photo" : "Choose photo"} onPress={pick} disabled={uploading} />
           {picked ? (
             <>
               <TextInput value={caption} onChangeText={setCaption} placeholder="Caption (optional)" placeholderTextColor={palette.muted} style={styles.input} />
               <View style={styles.actionRow}>
                 <PrimaryButton label={uploading ? `Uploading ${progress}%` : "Upload photo"} onPress={upload} disabled={uploading} />
-                {cancel ? <SecondaryButton label="Cancel" onPress={cancel} /> : null}
+                {cancel ? <SecondaryButton label="Cancel" accessibilityLabel="Cancel photo upload" onPress={cancel} /> : null}
               </View>
             </>
           ) : null}
@@ -121,13 +121,13 @@ export function PhotosSection({ vehicleId, photos, canManage, isModerator, onCha
       {photos.length === 0 ? <Text style={styles.sectionMeta}>No photos yet.</Text> : null}
       {photos.map((photo) => (
         <View key={photo.id} style={styles.listCard}>
-          <Image source={{ uri: mediaUrl(photo.url) }} style={styles.photoImage} />
+          <Image accessibilityLabel={photo.caption ?? "Vehicle photo"} source={{ uri: mediaUrl(photo.url) }} style={styles.photoImage} />
           {editingId === photo.id ? (
             <>
               <TextInput value={editCaption} onChangeText={setEditCaption} placeholder="Caption" placeholderTextColor={palette.muted} style={styles.input} />
               <View style={styles.actionRow}>
                 <PrimaryButton label="Save caption" onPress={() => saveCaption(photo.id)} />
-                <SecondaryButton label="Cancel" onPress={() => setEditingId(null)} />
+                <SecondaryButton label="Cancel" accessibilityLabel="Cancel editing caption" onPress={() => setEditingId(null)} />
               </View>
             </>
           ) : (
@@ -145,7 +145,7 @@ export function PhotosSection({ vehicleId, photos, canManage, isModerator, onCha
                       setEditCaption(photo.caption ?? "");
                     }}
                   />
-                  <DangerButton label="Delete" onPress={() => confirmDelete(photo.id)} />
+                  <DangerButton label="Delete" accessibilityLabel={`Delete photo ${photo.caption ?? ""}`.trim()} onPress={() => confirmDelete(photo.id)} />
                 </View>
               ) : null}
             </>

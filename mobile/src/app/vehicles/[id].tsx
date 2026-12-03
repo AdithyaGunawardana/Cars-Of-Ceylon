@@ -130,7 +130,7 @@ export default function VehicleDetailScreen() {
                   setMessage({ text: "Vehicle updated.", tone: "info" });
                 }}
               />
-              <SecondaryButton label="Cancel" onPress={() => setEditing(false)} />
+              <SecondaryButton label="Cancel" accessibilityLabel="Cancel editing vehicle details" onPress={() => setEditing(false)} />
             </>
           ) : (
             <View style={{ gap: 12 }}>

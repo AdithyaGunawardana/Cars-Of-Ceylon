@@ -48,7 +48,7 @@ export function HideControl({ targetType, targetId, hidden, onChanged }: Props) 
       <Notice text={error} tone="error" />
       <View style={styles.actionRow}>
         {hidden ? <PrimaryButton label="Unhide" onPress={submit} disabled={busy} /> : <DangerButton label="Hide" onPress={submit} disabled={busy} />}
-        <SecondaryButton label="Cancel" onPress={() => setOpen(false)} />
+        <SecondaryButton label="Cancel" accessibilityLabel="Cancel moderation action" onPress={() => setOpen(false)} />
       </View>
     </View>
   );
