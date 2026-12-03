@@ -74,6 +74,36 @@ aws --endpoint-url http://localhost:9000 s3 sync ./local-photo-backup s3://cars-
 
 Remove the old container and volume yourself once you are satisfied; the steps above do not delete anything.
 
+## Production Image
+
+`web/Dockerfile` is multi-stage. The `dev` target is what `docker compose` uses (source bind-mounted, `next dev`). The
+`prod` target (also the default when no `--target` is given) builds a Next.js standalone server that runs as the
+non-root `node` user. It contains no secrets: all configuration comes from the environment at run time.
+
+Build and run (from the repository root; `.env.production` is your own file with `DATABASE_URL`, `AUTH_SECRET`,
+`AUTH_URL`, the `UPLOAD_S3_*` variables and so on):
+
+```bash
+docker build --target prod -t cars-of-ceylon-web web
+docker run --rm -p 3000:3000 --env-file .env.production cars-of-ceylon-web
+```
+
+On start the container runs `prisma migrate deploy` (it exits if the migrations cannot be applied) and then
+`node server.js` on port 3000.
+
+### Storage cleanup in the production image
+
+`npm run storage:cleanup` runs through `tsx`, a dev dependency, so the image ships the job pre-bundled with esbuild
+(`npm run build:storage-cleanup`, run during the image build) as `scripts/storage-cleanup.cjs`. It needs the same
+`DATABASE_URL` and `UPLOAD_S3_*` variables as the app. Run it without `--apply` first and read the report:
+
+```bash
+docker run --rm --env-file .env.production cars-of-ceylon-web node scripts/storage-cleanup.cjs
+docker run --rm --env-file .env.production cars-of-ceylon-web node scripts/storage-cleanup.cjs --apply
+```
+
+The flags `--purge-after-days=30` and `--grace-hours=24` work the same as with `npm run storage:cleanup`.
+
 ## Run Locally (Without Docker)
 
 From `web/`:
