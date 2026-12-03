@@ -99,8 +99,8 @@ export default async function NewVehiclePage({
   if (!session?.user?.id) {
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-10 md:px-10">
-        <h1 className="font-serif text-3xl text-[#271310]">Add Vehicle</h1>
-        <p className="text-sm text-[#504442]">You need to sign in before creating a vehicle record.</p>
+        <h1 className="font-serif text-3xl text-primary">Add Vehicle</h1>
+        <p className="text-sm text-on-surface-variant">You need to sign in before creating a vehicle record.</p>
         <Link href="/login?callbackUrl=/vehicles/new" className={`${primaryButtonClass} w-fit`}>
           Sign in
         </Link>
@@ -113,18 +113,18 @@ export default async function NewVehiclePage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-10 md:px-10">
       <div>
-        <p className="text-xs uppercase tracking-[0.28em] text-[#725a39]">Archive</p>
-        <h1 className="font-serif text-3xl text-[#271310]">Add Vehicle</h1>
-        <p className="mt-1 text-sm text-[#504442]">Create a new vehicle profile with a unique identifier and history base.</p>
+        <p className="text-xs uppercase tracking-[0.28em] text-secondary">Archive</p>
+        <h1 className="font-serif text-3xl text-primary">Add Vehicle</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">Create a new vehicle profile with a unique identifier and history base.</p>
       </div>
 
       {errorMessage ? (
-        <p role="alert" className="rounded-full bg-[#fff0ef] px-4 py-2 text-sm text-[#9e2a2b] ring-1 ring-[#d3c3c0]/70">
+        <p role="alert" className="rounded-full bg-tertiary-surface px-4 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">
           {errorMessage}
         </p>
       ) : null}
 
-      <form action={createVehicle} className="grid gap-3 rounded-[1.5rem] bg-white p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-[#d3c3c0]/70">
+      <form action={createVehicle} className="grid gap-3 rounded-[1.5rem] bg-white p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
         <input name="uniqueIdentifier" placeholder="Unique Identifier (required)" required className={inputClass} />
         <input name="licensePlate" placeholder="License Plate" className={inputClass} />
         <input name="manufacturer" placeholder="Manufacturer" required className={inputClass} />
