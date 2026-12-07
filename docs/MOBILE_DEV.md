@@ -12,6 +12,7 @@ The app is an Expo (SDK 58) React Native app in `mobile/`. During development it
 
 1. **Find the PC's Wi-Fi address**: run `ipconfig` and note the IPv4 address of the Wi-Fi adapter, e.g. `192.168.1.23`.
 2. **Allow the ports through Windows Firewall** (Private network). In an Administrator PowerShell:
+
    ```powershell
    New-NetFirewallRule -DisplayName "Cars of Ceylon dev" -Direction Inbound -Protocol TCP -LocalPort 3000,8081,9000 -Action Allow -Profile Private
    ```
@@ -19,6 +20,7 @@ The app is an Expo (SDK 58) React Native app in `mobile/`. During development it
    - 3000 = web API, 8081 = Expo/Metro bundler, 9000 = MinIO photo storage.
    - Make sure the Wi-Fi network is marked **Private** in Windows settings.
 3. **Make photo uploads work from the phone.** Upload links are signed for one specific host, so MinIO must be addressed by the PC's LAN IP. In `web/.env` set (replace the IP):
+
    ```
    UPLOAD_S3_ENDPOINT="http://192.168.1.23:9000"
    UPLOAD_S3_PUBLIC_BASE_URL="http://192.168.1.23:9000/cars-of-ceylon"
@@ -70,7 +72,6 @@ Use this when the phone cannot reach the PC over Wi-Fi (the phone's browser cann
    adb reverse tcp:8081 tcp:8081
    adb reverse tcp:9000 tcp:9000
    ```
-
 4. Start the app bound to localhost: `cd mobile` then `npm start -- --localhost`.
 5. In Expo Go, open `exp://127.0.0.1:8081` (enter URL manually). The sign-in screen shows `Server: http://localhost:3000`.
 
