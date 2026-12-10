@@ -1,3 +1,4 @@
+import { parseJsonBody } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api-auth";
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const parsed = forgotPasswordSchema.safeParse(await request.json().catch(() => null));
+  const parsed = forgotPasswordSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) return errorResponse("Enter a valid email address.", 400);
 
   const response = NextResponse.json({ ok: true });

@@ -16,4 +16,12 @@ describe("seo", () => {
     await getPublicVehicleSeo("v1");
     expect(findFirst.mock.calls[0][0].where).toEqual({ id: "v1", ...publiclyIndexable });
   });
+
+  it("counts only visible events and photos, so hidden content does not leak into OG images", async () => {
+    findFirst.mockResolvedValue(null);
+    await getPublicVehicleSeo("v1");
+    expect(findFirst.mock.lastCall![0].select._count).toEqual({
+      select: { events: { where: { hiddenAt: null } }, photos: { where: { hiddenAt: null } } },
+    });
+  });
 });
