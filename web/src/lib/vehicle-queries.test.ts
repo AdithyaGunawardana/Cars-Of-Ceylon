@@ -1,9 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 
 // Pure-function tests: keep Prisma (which requires DATABASE_URL) out of the import graph.
-vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+const vehicleMock = vi.hoisted(() => ({ findMany: vi.fn(), count: vi.fn() }));
+vi.mock("@/lib/prisma", () => ({ prisma: { vehicle: vehicleMock } }));
 
-import { buildPublicVehicleWhere, parseVehicleListParams } from "@/lib/vehicle-queries";
+import { buildPublicVehicleWhere, listPublicVehicles, parseVehicleListParams } from "@/lib/vehicle-queries";
+
+describe("listPublicVehicles", () => {
+  it("counts only visible events and photos, so hidden content does not leak into public lists", async () => {
+    vehicleMock.findMany.mockResolvedValue([]);
+    vehicleMock.count.mockResolvedValue(0);
+    await listPublicVehicles({ page: 1, pageSize: 20 } as Parameters<typeof listPublicVehicles>[0]);
+    expect(vehicleMock.findMany.mock.lastCall![0].include._count).toEqual({
+      select: { events: { where: { hiddenAt: null } }, photos: { where: { hiddenAt: null } } },
+    });
+  });
+});
 
 describe("parseVehicleListParams", () => {
   it("drops blank form fields and applies defaults", () => {

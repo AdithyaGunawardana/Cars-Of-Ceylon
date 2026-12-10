@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { requireSession, resolveModerator } from "@/lib/api-auth";
 import { reportIdParamsSchema, updateReportStatusRequestSchema } from "@/lib/contracts/report-contracts";
 import { canTransitionReport } from "@/lib/authz";
@@ -13,13 +14,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const params = await context.params;
   const parsedParams = reportIdParamsSchema.safeParse(params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid report id" }, { status: 400 });
+    return apiError("Invalid report id", 400);
   }
 
-  const payload = await request.json().catch(() => null);
+  const payload = await parseJsonBody(request);
   const parsedBody = updateReportStatusRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid report update", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid report update", parsedBody.error);
   }
 
   const moderator = await resolveModerator(auth.userId);
@@ -32,15 +33,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   });
 
   if (!existing) {
-    return NextResponse.json({ error: "Report not found" }, { status: 404 });
+    return apiError("Report not found", 404);
   }
 
   // Enforce PENDING -> REVIEWING -> RESOLVED | REJECTED.
   if (!canTransitionReport(existing.status, parsedBody.data.status)) {
-    return NextResponse.json(
-      { error: `Cannot move report from ${existing.status} to ${parsedBody.data.status}.` },
-      { status: 409 },
-    );
+    return apiError(`Cannot move report from ${existing.status} to ${parsedBody.data.status}.`, 409);
   }
 
   // Compare-and-set on the old status so two moderators cannot both apply conflicting transitions.
@@ -63,7 +61,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return result;
   });
   if (claimed.count === 0) {
-    return NextResponse.json({ error: "Report was updated by someone else. Refresh and retry." }, { status: 409 });
+    return apiError("Report was updated by someone else. Refresh and retry.", 409);
   }
 
   const report = await prisma.report.findUniqueOrThrow({

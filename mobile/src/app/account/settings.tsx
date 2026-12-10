@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Link } from "expo-router";
+import { PASSWORD_MAX, validateBio, validateName, validateNewPassword } from "@/lib/account-form";
+import { isModeratorRole } from "@/lib/permissions";
 import { changePassword, finalizeAvatar, loadAccount, requestAvatarUpload, sendVerificationEmail, updateAccount } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
 import { useSession } from "@/lib/session-context";
@@ -53,9 +55,14 @@ export default function AccountSettingsScreen() {
     );
   }
 
-  const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
+  const isModerator = isModeratorRole(session?.user.role);
 
   async function saveProfile() {
+    const profileError = validateName(name) ?? validateBio(bio);
+    if (profileError) {
+      setProfileMsg({ text: profileError, tone: "error" });
+      return;
+    }
     try {
       setAccount(await updateAccount({ name: name.trim(), bio: bio.trim() }));
       setProfileMsg({ text: "Profile saved.", tone: "info" });
@@ -91,8 +98,17 @@ export default function AccountSettingsScreen() {
   }
 
   async function submitPassword() {
-    if (newPassword.length < 8) {
-      setPasswordMsg({ text: "The new password must be at least 8 characters.", tone: "error" });
+    const passwordError = validateNewPassword(newPassword);
+    if (passwordError) {
+      setPasswordMsg({ text: passwordError, tone: "error" });
+      return;
+    }
+    if (currentPassword.length > PASSWORD_MAX) {
+      setPasswordMsg({ text: `The current password must be at most ${PASSWORD_MAX} characters.`, tone: "error" });
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setPasswordMsg({ text: "The new password must differ from the current password.", tone: "error" });
       return;
     }
     try {

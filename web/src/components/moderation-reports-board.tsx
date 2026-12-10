@@ -64,7 +64,7 @@ export function ModerationReportsBoard({ reports }: Props) {
       <h2 className="font-serif text-xl text-primary">Report Queue</h2>
       <p className="mt-2 text-sm text-on-surface-variant">Review and transition moderation reports.</p>
 
-      {error ? <p className="mt-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">{error}</p> : null}
 
       <div className="mt-4 space-y-3">
         {reports.length === 0 ? <p className="text-sm text-on-surface-variant">No reports found for this filter.</p> : null}
@@ -102,6 +102,7 @@ export function ModerationReportsBoard({ reports }: Props) {
                 disabled={updatingId === report.id || report.status !== "REVIEWING"}
                 onClick={() => handleStatusChange(report.id, "RESOLVED")}
                 className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-surface hover:bg-primary-container disabled:opacity-60"
+                aria-label={`Resolve report for ${report.vehicle.manufacturer} ${report.vehicle.model}`}
               >
                 Resolve
               </button>
@@ -110,6 +111,7 @@ export function ModerationReportsBoard({ reports }: Props) {
                 disabled={updatingId === report.id || report.status !== "REVIEWING"}
                 onClick={() => handleStatusChange(report.id, "REJECTED")}
                 className="rounded-full border border-tertiary/40 px-3 py-1.5 text-xs font-semibold text-tertiary hover:bg-tertiary-surface disabled:opacity-60"
+                aria-label={`Reject report for ${report.vehicle.manufacturer} ${report.vehicle.model}`}
               >
                 Reject
               </button>

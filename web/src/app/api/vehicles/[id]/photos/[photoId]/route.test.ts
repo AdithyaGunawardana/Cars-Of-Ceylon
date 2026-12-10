@@ -83,15 +83,26 @@ describe("/api/vehicles/:id/photos/:photoId", () => {
   it("updates the caption for the owner and clears blank captions to null", async () => {
     asUser("u1");
     vi.mocked(prisma.vehiclePhoto.findUnique).mockResolvedValue(photoRow as never);
-    vi.mocked(prisma.vehiclePhoto.update).mockResolvedValue({ id: "p1", caption: "New" } as never);
+    vi.mocked(prisma.vehiclePhoto.update).mockResolvedValue({ id: "p1", caption: "New", user: { id: "u1", name: null } } as never);
 
     const response = await PATCH(patchRequest({ caption: "New" }), ctx);
     expect(response.status).toBe(200);
-    expect(updatePhotoSuccessSchema.safeParse(await response.json()).success).toBe(true);
-    expect(prisma.vehiclePhoto.update).toHaveBeenCalledWith({ where: { id: "p1" }, data: { caption: "New" } });
+    const body = await response.json();
+    expect(updatePhotoSuccessSchema.safeParse(body).success).toBe(true);
+    expect(body.photo.uploader).toEqual({ id: "u1", name: null });
+    expect(body.photo).not.toHaveProperty("user");
+    expect(prisma.vehiclePhoto.update).toHaveBeenCalledWith({
+      where: { id: "p1" },
+      data: { caption: "New" },
+      include: { user: { select: { id: true, name: true } } },
+    });
 
     await PATCH(patchRequest({ caption: "   " }), ctx);
-    expect(prisma.vehiclePhoto.update).toHaveBeenLastCalledWith({ where: { id: "p1" }, data: { caption: null } });
+    expect(prisma.vehiclePhoto.update).toHaveBeenLastCalledWith({
+      where: { id: "p1" },
+      data: { caption: null },
+      include: { user: { select: { id: true, name: true } } },
+    });
   });
 
   it("lets a moderator delete: removes the row then the stored object", async () => {

@@ -2,11 +2,16 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { createReport, deleteVehicle, getVehicle, updateVehicle } from "@/lib/api";
+import { vehiclePermissions } from "@/lib/permissions";
+import { isValidReportReason } from "@/lib/report-form";
 import { attributeRows } from "@/lib/format";
+import { classifyLoadFailure, type LoadFailure } from "@/lib/load-failure";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_LINK } from "@/lib/touch";
 import { fieldsFromVehicle } from "@/lib/vehicle-form";
 import type { VehicleDetail } from "@/lib/types";
+import { splitApiFieldErrors } from "@/lib/field-errors";
 import { DangerButton, KeyboardScroll, Notice, SecondaryButton, TabButton, errorMessage } from "@/components/ui";
 import { HideControl } from "@/components/hide-control";
 import { PhotosSection } from "@/components/photos-section";
@@ -20,10 +25,11 @@ export default function VehicleDetailScreen() {
 
   const [vehicle, setVehicle] = useState<VehicleDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<LoadFailure | null>(null);
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   const [reportReason, setReportReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const [reportMessage, setReportMessage] = useState<{ text: string; tone: "info" | "error" } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -35,27 +41,34 @@ export default function VehicleDetailScreen() {
     let active = true;
     getVehicle(vehicleId)
       .then((payload) => active && setVehicle(payload.vehicle))
-      .catch((err) => active && setLoadError(errorMessage(err, "Failed to load vehicle.")))
+      .catch((err) => active && setLoadFailure(classifyLoadFailure(err, "Vehicle not found", "Failed to load vehicle.")))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
   }, [vehicleId]);
 
+  if (loadFailure?.kind === "not-found") {
+    return (
+      <View style={styles.rootCentered}>
+        <Text style={styles.sectionTitle}>{loadFailure.title}</Text>
+        <Text style={styles.sectionMeta}>It may have been removed or made private.</Text>
+        <SecondaryButton label="Go back" onPress={() => router.back()} />
+      </View>
+    );
+  }
+
   if (loading || !vehicle) {
     return (
       <View style={styles.rootCentered}>
         {loading ? <ActivityIndicator color={palette.primary} /> : null}
-        <Notice text={loadError} tone="error" />
+        <Notice text={loadFailure?.kind === "error" ? loadFailure.message : null} tone="error" />
       </View>
     );
   }
 
   // UI hints only; the API re-checks ownership/role on every write.
-  const role = session?.user.role;
-  const isModerator = role === "MODERATOR" || role === "ADMIN";
-  const isOwner = session?.user.id === vehicle.createdBy.id;
-  const canManage = isOwner || isModerator;
+  const { isOwner, isModerator, canManage } = vehiclePermissions(session?.user, vehicle.createdBy.id);
   const rows = attributeRows(vehicle.attributes);
 
   function confirmDelete() {
@@ -78,11 +91,14 @@ export default function VehicleDetailScreen() {
 
   async function submitReport() {
     try {
+      setReasonError(null);
       await createReport({ vehicleId, reason: reportReason.trim() });
       setReportReason("");
       setReportMessage({ text: "Report submitted. A moderator will review it.", tone: "info" });
     } catch (err) {
-      setReportMessage({ text: errorMessage(err, "Failed to submit report."), tone: "error" });
+      const split = splitApiFieldErrors(err, ["reason"] as const, "Failed to submit report.");
+      setReasonError(split.fields.reason ?? null);
+      setReportMessage(split.general ? { text: split.general, tone: "error" } : null);
     }
   }
 
@@ -110,7 +126,7 @@ export default function VehicleDetailScreen() {
           </View>
         ) : null}
         <Text style={styles.bodyText}>{vehicle.description ?? "No description added yet."}</Text>
-        <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/users/[id]", params: { id: vehicle.createdBy.id } })}>
+        <Pressable accessibilityRole="link" hitSlop={HIT_SLOP_LINK} onPress={() => router.push({ pathname: "/users/[id]", params: { id: vehicle.createdBy.id } })}>
           <Text style={styles.linkText}>Added by {vehicle.createdBy.name ?? vehicle.createdBy.email ?? "Unknown"}</Text>
         </Pressable>
       </View>
@@ -130,7 +146,7 @@ export default function VehicleDetailScreen() {
                   setMessage({ text: "Vehicle updated.", tone: "info" });
                 }}
               />
-              <SecondaryButton label="Cancel" onPress={() => setEditing(false)} />
+              <SecondaryButton label="Cancel" accessibilityLabel="Cancel editing vehicle details" onPress={() => setEditing(false)} />
             </>
           ) : (
             <View style={{ gap: 12 }}>
@@ -161,13 +177,14 @@ export default function VehicleDetailScreen() {
       ) : null}
 
       <TimelineSection vehicleId={vehicleId} events={vehicle.events} canManage={canManage} isModerator={isModerator} onChanged={refresh} />
-      <PhotosSection vehicleId={vehicleId} photos={vehicle.photos} canManage={canManage} isModerator={isModerator} onChanged={refresh} />
+      <PhotosSection vehicleId={vehicleId} vehicle={vehicle} photos={vehicle.photos} canManage={canManage} isModerator={isModerator} onChanged={refresh} />
 
       {!isOwner ? (
         <View style={styles.screenCard}>
           <Text style={styles.sectionTitle}>Report this vehicle</Text>
           <TextInput value={reportReason} onChangeText={setReportReason} placeholder="Explain the issue (at least 5 characters)" placeholderTextColor={palette.muted} style={[styles.input, styles.textArea]} multiline maxLength={2000} />
-          <SecondaryButton label="Submit report" onPress={submitReport} disabled={reportReason.trim().length < 5} />
+          <Notice text={reasonError} tone="error" />
+          <SecondaryButton label="Submit report" onPress={submitReport} disabled={!isValidReportReason(reportReason)} />
           <Notice text={reportMessage?.text ?? null} tone={reportMessage?.tone} />
         </View>
       ) : null}

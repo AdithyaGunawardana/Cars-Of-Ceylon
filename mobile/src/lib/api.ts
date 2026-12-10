@@ -4,6 +4,7 @@ import type {
   DeletedVehicle,
   FeedItem,
   ModerationLogItem,
+  OwnReport,
   Pagination,
   Profile,
   ReportItem,
@@ -63,6 +64,7 @@ export type VehicleInput = {
   model: string;
   year: number;
   description?: string | null;
+  visibility?: "PUBLIC" | "PRIVATE";
   attributes?: VehicleAttributes | null;
 };
 
@@ -140,6 +142,14 @@ export function listReports(params: { status?: string; page?: number; pageSize?:
     "/api/reports",
     {},
     { query: { status: params.status, page: params.page ?? 1, pageSize: params.pageSize ?? 10 } },
+  );
+}
+
+export function listOwnReports(params: { page?: number; pageSize?: number } = {}) {
+  return request<{ items: OwnReport[]; pagination: Pagination }>(
+    "/api/account/reports",
+    {},
+    { query: { page: params.page ?? 1, pageSize: params.pageSize ?? 20 } },
   );
 }
 

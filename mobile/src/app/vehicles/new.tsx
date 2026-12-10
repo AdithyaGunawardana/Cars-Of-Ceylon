@@ -17,6 +17,7 @@ export default function NewVehicleScreen() {
         <VehicleForm
           initial={emptyVehicleFields}
           submitLabel="Create vehicle"
+          showVisibility
           onSubmit={async (input) => {
             const { vehicle } = await createVehicle(input);
             // Replace so Back from the new record returns to the list, not this form.

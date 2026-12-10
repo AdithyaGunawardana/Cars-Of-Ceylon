@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { storageCspDirectives, type StorageEnv } from "@/lib/csp";
+import { storageCspDirectives, styleFontCspDirectives, type StorageEnv } from "@/lib/csp";
 
 // Block cross-site state-changing API calls. Native mobile clients send no Origin header and pass through.
 // NextAuth endpoints (callback, signin, signout, session, csrf, ...) have their own CSRF token and are excluded.
@@ -9,7 +9,8 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 // Next reads the nonce from the request's CSP header and stamps it on its own scripts; 'strict-dynamic' lets those
 // scripts load the rest of the bundle. img-src/connect-src/default-src are limited to 'self' plus the origins of
 // UPLOAD_S3_PUBLIC_BASE_URL and UPLOAD_S3_ENDPOINT (see lib/csp.ts); when neither is a valid URL they stay open.
-// Inline styles stay allowed because React style props and Next's font CSS need them.
+// Stylesheets and <style> elements need the nonce too; style="" attributes stay allowed and fonts are same-origin
+// (see styleFontCspDirectives in lib/csp.ts).
 export function buildContentSecurityPolicy(
   nonce: string,
   isDev = process.env.NODE_ENV === "development",
@@ -23,6 +24,7 @@ export function buildContentSecurityPolicy(
     "form-action 'self'",
     "frame-ancestors 'none'",
     ...storageCspDirectives(env),
+    ...styleFontCspDirectives(nonce, isDev),
   ].join("; ");
 }
 

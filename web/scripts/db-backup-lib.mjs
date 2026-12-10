@@ -12,6 +12,8 @@ export function parseArgs(argv, env = {}) {
     file: "",
     force: false,
     docker: "",
+    urlFromFlag: false,
+    allowDbMismatch: false,
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -22,11 +24,15 @@ export function parseArgs(argv, env = {}) {
       if (v === undefined || v.startsWith("--")) throw new Error(`${flag} needs a value`);
       return v;
     };
-    if (flag === "--url") opts.url = value();
+    if (flag === "--url") {
+      opts.url = value();
+      opts.urlFromFlag = true;
+    }
     else if (flag === "--dir") opts.dir = value();
     else if (flag === "--file") opts.file = value();
     else if (flag === "--docker") opts.docker = value();
     else if (flag === "--force") opts.force = true;
+    else if (flag === "--allow-db-mismatch") opts.allowDbMismatch = true;
     else if (flag === "--help" || flag === "-h") opts.help = true;
     else if (!arg.startsWith("--") && !opts.file) opts.file = arg;
     else throw new Error(`Unknown argument: ${redactUrl(arg)}`);
@@ -50,6 +56,39 @@ export function parseDbUrl(url) {
     user: decodeURIComponent(u.username),
     password: decodeURIComponent(u.password),
     database,
+  };
+}
+
+/** Owner read/write only. Honoured on POSIX; Windows ignores POSIX modes (see docs/BACKUPS.md). */
+export const DUMP_FILE_MODE = 0o600;
+
+/** True when the URL embeds a password (never returns or logs the password itself). */
+export function urlHasPassword(url) {
+  try {
+    return new URL(url).password !== "";
+  } catch {
+    return false;
+  }
+}
+
+export const URL_PASSWORD_WARNING =
+  "warning: --url contains a password, which can leak via shell history and process listings. Set DATABASE_URL in the environment instead.";
+
+/** Extract the source database name from `pg_restore --list` output (header line `; dbname: <name>`). */
+export function parseDumpDbName(listOutput) {
+  const m = /^;\s*dbname:\s*(.+?)\s*$/m.exec(String(listOutput));
+  return m ? m[1] : null;
+}
+
+/** Decide whether a restore may proceed given the dump's source DB and the target DB. */
+export function checkDbNameMatch(source, target, allowMismatch = false) {
+  if (source === null || source === undefined) {
+    return { ok: allowMismatch, message: `Cannot read the source database name from the dump header. Pass --allow-db-mismatch to restore into "${target}" anyway.` };
+  }
+  if (source === target) return { ok: true, message: "" };
+  return {
+    ok: allowMismatch,
+    message: `Dump was taken from database "${source}" but the target is "${target}". Pass --allow-db-mismatch if this is intended (e.g. a restore drill).`,
   };
 }
 

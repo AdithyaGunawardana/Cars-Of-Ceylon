@@ -1,3 +1,4 @@
+import { parseJsonBody } from "@/lib/api-errors";
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api-auth";
 import { consumeToken } from "@/lib/auth-tokens";
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const parsed = confirmEmailSchema.safeParse(await request.json().catch(() => null));
+  const parsed = confirmEmailSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) return errorResponse("Invalid verification request", 400);
 
   const email = await consumeToken("verify", parsed.data.token);

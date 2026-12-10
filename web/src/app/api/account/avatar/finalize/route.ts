@@ -1,3 +1,4 @@
+import { parseJsonBody } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
   const auth = await requireSession();
   if (!auth.ok) return auth.response;
 
-  const parsed = avatarFinalizeSchema.safeParse(await request.json().catch(() => null));
+  const parsed = avatarFinalizeSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) return errorResponse("Invalid avatar data", 400);
 
   const config = getUploadStorageConfig();

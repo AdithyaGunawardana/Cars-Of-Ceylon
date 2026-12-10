@@ -15,6 +15,8 @@ export type AlbumPhoto = {
   id: string;
   url: string;
   caption: string | null;
+  // Display name of the uploader; null when they have not set one.
+  uploaderName?: string | null;
   hiddenAt?: string | null;
 };
 
@@ -115,7 +117,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
   return (
     <div className="mt-4">
       {error ? (
-        <p role="alert" className="mb-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">
+        <p id="photo-album-error" role="alert" className="mb-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">
           {error}
         </p>
       ) : null}
@@ -149,7 +151,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                       name="caption"
                       defaultValue={photo.caption ?? ""}
                       maxLength={500}
-                      aria-label="Caption"
+                      aria-label="Caption" aria-describedby={error ? "photo-album-error" : undefined} aria-invalid={error ? true : undefined}
                       className={inputClass}
                     />
                     <div className="flex gap-2">
@@ -164,6 +166,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                 ) : (
                   <>
                     <p className="text-sm text-primary">{photo.caption ?? "Untitled photo"}</p>
+                    {photo.uploaderName ? <p className="text-xs text-on-surface-variant">Added by {photo.uploaderName}</p> : null}
                     {photo.hiddenAt ? (
                       <p className="mt-1 w-fit rounded-full bg-warning-surface px-3 py-1 text-xs text-secondary ring-1 ring-outline-variant/70">
                         Hidden from the public
@@ -184,6 +187,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                             setError(null);
                           }}
                           className={secondaryButtonClass}
+                          aria-label={`Caption: ${photo.caption ?? `${vehicleName} photo ${index + 1}`}`}
                         >
                           Caption
                         </button>
@@ -192,6 +196,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                           disabled={busy}
                           onClick={() => handleDelete(photo.id)}
                           className={dangerButtonClass}
+                          aria-label={`Delete photo: ${photo.caption ?? `${vehicleName} photo ${index + 1}`}`}
                         >
                           {busy ? "Deleting..." : "Delete"}
                         </button>
@@ -224,7 +229,10 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
               className="max-h-[75vh] max-w-full rounded-xl object-contain"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-primary">{current.caption ?? "Untitled photo"}</p>
+              <div>
+                <p className="text-sm text-primary">{current.caption ?? "Untitled photo"}</p>
+                {current.uploaderName ? <p className="text-xs text-on-surface-variant">Added by {current.uploaderName}</p> : null}
+              </div>
               <div className="flex gap-2">
                 {photos.length > 1 ? (
                   <>

@@ -1,9 +1,11 @@
+import { parseJsonBody } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { photoIdParamsSchema, updatePhotoRequestSchema } from "@/lib/contracts/photo-contracts";
 import { prisma } from "@/lib/prisma";
+import { photoUploaderInclude, withUploader } from "@/lib/vehicle-queries";
 import { createS3Client } from "@/lib/storage";
 import { getUploadStorageConfig } from "@/lib/upload-config";
 
@@ -40,7 +42,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const auth = await authorize(context);
   if (auth.error) return auth.error;
 
-  const payload = await request.json().catch(() => null);
+  const payload = await parseJsonBody(request);
   const parsedBody = updatePhotoRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
     return NextResponse.json({ error: "Invalid photo data", details: parsedBody.error.flatten() }, { status: 400 });
@@ -49,9 +51,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   const photo = await prisma.vehiclePhoto.update({
     where: { id: auth.photo.id },
     data: { caption: parsedBody.data.caption || null },
+    include: photoUploaderInclude,
   });
 
-  return NextResponse.json({ photo });
+  return NextResponse.json({ photo: withUploader(photo) });
 }
 
 // Delete a photo record and, best-effort, its stored object (owner/moderator/admin).

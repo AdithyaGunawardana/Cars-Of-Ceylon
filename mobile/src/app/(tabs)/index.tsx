@@ -5,6 +5,7 @@ import { listVehicles } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/hooks";
 import { attributeRows } from "@/lib/format";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_LINK } from "@/lib/touch";
 import { BODY_TYPES, FUEL_TYPES, TRANSMISSIONS, type Pagination, type VehicleListItem, type VehicleSort } from "@/lib/types";
 import { activeFilterCount, emptyFilters, SORT_OPTIONS, toQuery, type FilterState } from "@/lib/vehicle-filters";
 import { ChoiceRow, Notice, PrimaryButton, SecondaryButton, TabButton, errorMessage } from "@/components/ui";
@@ -147,7 +148,7 @@ export default function VehiclesScreen() {
               </View>
             </View>
             {item.createdBy?.id ? (
-              <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/users/[id]", params: { id: item.createdBy!.id } })}>
+              <Pressable accessibilityRole="link" hitSlop={HIT_SLOP_LINK} onPress={() => router.push({ pathname: "/users/[id]", params: { id: item.createdBy!.id } })}>
                 <Text style={styles.linkText}>Added by {item.createdBy.name ?? "Unknown"}</Text>
               </Pressable>
             ) : null}

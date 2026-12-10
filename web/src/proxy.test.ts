@@ -22,7 +22,16 @@ describe("proxy page CSP", () => {
     expect(policy).toContain("base-uri 'self'");
     expect(policy).toContain("form-action 'self'");
     expect(policy).toContain("frame-ancestors 'none'");
-    expect(policy).not.toContain("unsafe-inline");
+    expect(policy).not.toContain("script-src 'self' 'unsafe-inline'");
+  });
+
+  it("nonces style elements, allows style attributes and keeps fonts same-origin", () => {
+    const policy = proxy(pageReq()).headers.get("content-security-policy") ?? "";
+    const nonce = nonceOf(policy);
+    expect(policy).toContain(`style-src-elem 'self' 'nonce-${nonce}'`);
+    expect(policy).toContain("style-src-attr 'unsafe-inline'");
+    expect(policy).toContain("font-src 'self'");
+    expect(policy).not.toMatch(/font-src[^;]*data:/);
   });
 
   it("generates a fresh nonce for every request", () => {

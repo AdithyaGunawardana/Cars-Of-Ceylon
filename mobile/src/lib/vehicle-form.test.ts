@@ -9,6 +9,20 @@ const valid: VehicleFormFields = {
   year: "1960",
 };
 
+describe("buildVehicleInput visibility", () => {
+  it("omits visibility when not given", () => {
+    const result = buildVehicleInput(valid);
+    expect(result.ok && "visibility" in result.value).toBe(false);
+  });
+
+  it("includes visibility when given", () => {
+    const result = buildVehicleInput(valid, "PRIVATE");
+    expect(result.ok && result.value.visibility).toBe("PRIVATE");
+    const pub = buildVehicleInput(valid, "PUBLIC");
+    expect(pub.ok && pub.value.visibility).toBe("PUBLIC");
+  });
+});
+
 describe("buildVehicleInput", () => {
   it("builds a minimal payload and sends null for blank optional fields", () => {
     expect(buildVehicleInput(valid)).toEqual({

@@ -1,9 +1,11 @@
+import { parseJsonBody } from "@/lib/api-errors";
 import { DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { photoFinalizeRequestSchema, photoVehicleParamsSchema } from "@/lib/contracts/photo-contracts";
 import { prisma } from "@/lib/prisma";
+import { photoUploaderInclude, withUploader } from "@/lib/vehicle-queries";
 import { createS3Client, isValidStorageKey } from "@/lib/storage";
 import { resolveReadUrl } from "@/lib/read-url";
 import { buildObjectUrl, getUploadStorageConfig, uploadRules } from "@/lib/upload-config";
@@ -19,7 +21,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "Invalid vehicle id" }, { status: 400 });
   }
 
-  const json = await request.json().catch(() => null);
+  const json = await parseJsonBody(request);
   const parsedBody = photoFinalizeRequestSchema.safeParse(json);
   if (!parsedBody.success) {
     return NextResponse.json({ error: "Invalid photo data", details: parsedBody.error.flatten() }, { status: 400 });
@@ -74,9 +76,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         storageKey: parsedBody.data.storageKey,
         caption: parsedBody.data.caption,
       },
+      include: photoUploaderInclude,
     });
 
-    return NextResponse.json({ photo: { ...photo, url: await resolveReadUrl(photo.storageKey, photo.url) } }, { status: 201 });
+    return NextResponse.json(
+      { photo: { ...withUploader(photo), url: await resolveReadUrl(photo.storageKey, photo.url) } },
+      { status: 201 },
+    );
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ error: "This upload has already been finalized" }, { status: 409 });
