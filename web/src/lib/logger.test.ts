@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { logger, redact, REDACTED, reportError } from "./logger";
+import { logger, redact, redactString, REDACTED, reportError } from "./logger";
 
 describe("logger", () => {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -79,5 +79,23 @@ describe("logger", () => {
     expect(parsed.msg).toBe("kaboom");
     expect(parsed.context.token).toBe(REDACTED);
     expect(() => reportError("string failure")).not.toThrow();
+  });
+
+  it("redactString masks URL credentials, signed query params, bearer/JWT tokens and emails", () => {
+    expect(redactString("connect postgres://user:pw@db:5432/x failed")).not.toMatch(/user|pw@/);
+    expect(redactString("https://b.s3.amazonaws.com/k?X-Amz-Signature=abc123&a=1")).toBe(
+      `https://b.s3.amazonaws.com/k?X-Amz-Signature=${REDACTED}&a=1`,
+    );
+    expect(redactString("Authorization: Bearer abc.def")).toBe(`Authorization: Bearer ${REDACTED}`);
+    expect(redactString("jwt eyJhbGciOi.eyJzdWIiOi.sig")).toBe(`jwt ${REDACTED}`);
+    expect(redactString("no mail for jane@example.com")).toBe(`no mail for ${REDACTED}`);
+    expect(redactString("plain message")).toBe("plain message");
+  });
+
+  it("redacts secrets inside error messages and log messages", () => {
+    logger.error("send to jane@example.com failed", { error: new Error("bad smtp://u:p@host") });
+    const out = error.mock.calls[0][0] as string;
+    expect(out).not.toContain("jane@example.com");
+    expect(out).not.toContain("u:p@");
   });
 });
