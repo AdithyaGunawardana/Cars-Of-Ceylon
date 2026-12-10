@@ -1,4 +1,4 @@
-import { ApiError, refreshSession, request, resetApiClientState, setSignedOutHandler, signInWithPassword, signOutDevice } from "./api-client";
+import { ApiError, NOT_FOUND_MESSAGE, SERVER_ERROR_MESSAGE, refreshSession, request, resetApiClientState, setSignedOutHandler, signInWithPassword, signOutDevice } from "./api-client";
 import type { StoredAuth } from "./token-store";
 
 // In-memory stand-in for the keychain.
@@ -181,6 +181,42 @@ describe("request", () => {
     mockStored = { refreshToken: "r", refreshTokenExpiresAt: "2099-01-01T00:00:00Z", user: USER };
     fetchMock.mockResolvedValueOnce(reply(200, pair(1))).mockResolvedValueOnce(reply(400, { error: "Invalid vehicle data", details: { fieldErrors: { year: ["bad"] } } }));
     await expect(request("/api/vehicles", { json: {} })).rejects.toMatchObject({ message: "Invalid vehicle data", status: 400, details: { fieldErrors: { year: ["bad"] } } });
+  });
+
+  describe("HTTP error messages", () => {
+    const failWith = (status: number, body?: unknown) =>
+      fetchMock.mockImplementation(() => Promise.resolve(reply(status, body)));
+
+    it.each([500, 503])("shows a generic message for %i without a server message", async (status) => {
+      failWith(status);
+      await expect(request("/api/vehicles", {}, { auth: false })).rejects.toMatchObject({ message: SERVER_ERROR_MESSAGE, status });
+    });
+
+    it.each([500, 503])("hides internal server text for %i", async (status) => {
+      failWith(status, { error: "prisma exploded at db:5432" });
+      await expect(request("/api/vehicles", {}, { auth: false })).rejects.toMatchObject({ message: SERVER_ERROR_MESSAGE, status });
+    });
+
+    it("gives 404 a clear not-found message and flag without a server message", async () => {
+      failWith(404);
+      const error = await request("/api/vehicles/x", {}, { auth: false }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).message).toBe(NOT_FOUND_MESSAGE);
+      expect((error as ApiError).notFound).toBe(true);
+    });
+
+    it("keeps the server message for 404 and flags it", async () => {
+      failWith(404, { error: "Vehicle not found" });
+      const error = await request("/api/vehicles/x", {}, { auth: false }).catch((e: unknown) => e);
+      expect((error as ApiError).message).toBe("Vehicle not found");
+      expect((error as ApiError).notFound).toBe(true);
+    });
+
+    it("does not flag other statuses as not found", async () => {
+      failWith(403, { error: "Forbidden" });
+      const error = await request("/api/vehicles/x", {}, { auth: false }).catch((e: unknown) => e);
+      expect((error as ApiError).notFound).toBe(false);
+    });
   });
 
   it("explains a network failure in plain words", async () => {
