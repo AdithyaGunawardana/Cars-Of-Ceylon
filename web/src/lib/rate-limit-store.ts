@@ -21,6 +21,8 @@ export interface RateLimitStore {
   reset(): Promise<void>;
   /** Delete windows that ended at or before `now`. Returns how many were removed. */
   purgeExpired(now: number): Promise<number>;
+  /** Delete every counter whose key starts with `prefix` (literal match, no wildcards). Returns how many were removed. */
+  deleteByPrefix(prefix: string): Promise<number>;
 }
 
 // Per-process store: the default. State is not shared between server instances.
@@ -59,6 +61,17 @@ export class MemoryRateLimitStore implements RateLimitStore {
 
   async purgeExpired(now: number): Promise<number> {
     return this.sweep(now);
+  }
+
+  async deleteByPrefix(prefix: string): Promise<number> {
+    let removed = 0;
+    for (const bucketKey of this.buckets.keys()) {
+      if (bucketKey.startsWith(prefix)) {
+        this.buckets.delete(bucketKey);
+        removed += 1;
+      }
+    }
+    return removed;
   }
 
   private sweep(now: number) {
