@@ -15,6 +15,8 @@ export type AlbumPhoto = {
   id: string;
   url: string;
   caption: string | null;
+  // Display name of the uploader; null when they have not set one.
+  uploaderName?: string | null;
   hiddenAt?: string | null;
 };
 
@@ -164,6 +166,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                 ) : (
                   <>
                     <p className="text-sm text-primary">{photo.caption ?? "Untitled photo"}</p>
+                    {photo.uploaderName ? <p className="text-xs text-on-surface-variant">Added by {photo.uploaderName}</p> : null}
                     {photo.hiddenAt ? (
                       <p className="mt-1 w-fit rounded-full bg-warning-surface px-3 py-1 text-xs text-secondary ring-1 ring-outline-variant/70">
                         Hidden from the public
@@ -226,7 +229,10 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
               className="max-h-[75vh] max-w-full rounded-xl object-contain"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-primary">{current.caption ?? "Untitled photo"}</p>
+              <div>
+                <p className="text-sm text-primary">{current.caption ?? "Untitled photo"}</p>
+                {current.uploaderName ? <p className="text-xs text-on-surface-variant">Added by {current.uploaderName}</p> : null}
+              </div>
               <div className="flex gap-2">
                 {photos.length > 1 ? (
                   <>

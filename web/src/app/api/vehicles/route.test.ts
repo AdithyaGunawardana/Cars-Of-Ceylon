@@ -149,5 +149,46 @@ describe("/api/vehicles route", () => {
         },
       });
     });
+
+    describe("visibility", () => {
+      const base = { uniqueIdentifier: "ABC-1", manufacturer: "Toyota", model: "Corolla", year: 1999 };
+      const post = (body: unknown) =>
+        POST(
+          new Request("http://localhost/api/vehicles", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+        );
+
+      beforeEach(() => {
+        vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u1" } } as never);
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u1", role: "USER", bannedAt: null } as never);
+        vi.mocked(prisma.vehicle.create).mockResolvedValue({ id: "v1" } as never);
+      });
+
+      it("defaults to PUBLIC when omitted", async () => {
+        expect((await post(base)).status).toBe(201);
+        expect(prisma.vehicle.create).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ visibility: "PUBLIC" }) }),
+        );
+      });
+
+      it("accepts PRIVATE", async () => {
+        expect((await post({ ...base, visibility: "PRIVATE" })).status).toBe(201);
+        expect(prisma.vehicle.create).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ visibility: "PRIVATE" }) }),
+        );
+      });
+
+      it("rejects an invalid visibility with details", async () => {
+        const response = await post({ ...base, visibility: "SECRET" });
+        const payload = await response.json();
+        expect(response.status).toBe(400);
+        expect(payload.error).toBe("Invalid vehicle data");
+        expect(payload.details.fieldErrors.visibility).toBeDefined();
+        expect(prisma.vehicle.create).not.toHaveBeenCalled();
+      });
+    });
   });
 });

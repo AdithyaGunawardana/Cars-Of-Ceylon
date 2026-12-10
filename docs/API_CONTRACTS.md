@@ -101,6 +101,7 @@ Every route file under `web/src/app/api` (verified against the handlers on `deve
 | POST | `/api/account/avatar/upload-url` | Required | 20 / hour / user | `account/avatar/upload-url/route.ts` |
 | POST | `/api/account/avatar/finalize` | Required | none | `account/avatar/finalize/route.ts` |
 | GET | `/api/account/deleted-vehicles` | Required | none | `account/deleted-vehicles/route.ts` |
+| GET | `/api/account/reports` | Required | none | `account/reports/route.ts` |
 | GET | `/api/feed` | Required (401 no/invalid session, 403 suspended) | none | `feed/route.ts` |
 | GET | `/api/users/:id` | Optional | none | `users/[id]/route.ts` |
 | POST, DELETE | `/api/users/:id/follow` | Required | none | `users/[id]/follow/route.ts` |
@@ -233,7 +234,7 @@ Authorization: Required (User role)
   "model": "string (required)",
   "year": "number (required, 1886–2100)",
   "description": "string or null",
-  "visibility": "PUBLIC | PRIVATE (default: PUBLIC)"
+  "visibility": "PUBLIC | PRIVATE (optional, default: PUBLIC when omitted; invalid values return 400 with details)"
 }
 ```
 
@@ -286,7 +287,9 @@ Authorization: Optional (Permissions enforced)
       "createdAt": "ISO datetime", "updatedAt": "ISO datetime" }
   ],
   "photos": [
-    { "id": "string", "vehicleId": "string", "userId": "string", "storageKey": "string",
+    { "id": "string", "vehicleId": "string", "userId": "string",
+      "uploader": { "id": "string", "name": "string or null" },
+      "storageKey": "string",
       "url": "string (URL)", "caption": "string or null", "hiddenAt": "ISO datetime or null",
       "createdAt": "ISO datetime" }
   ]
@@ -382,14 +385,14 @@ Allowed types: `image/jpeg`, `image/png`, `image/webp`. Max 10 MB. Response (200
 POST /api/vehicles/:id/photos/finalize
 { "storageKey": "<from step 1>", "caption": "optional" }
 ```
-`201 { photo }`. `400` if the key was not issued to this user for this vehicle, the object is missing, or it violates size/type rules. `409` if already finalized.
+`201 { photo }` (same photo shape as in vehicle detail, including `uploader`). `400` if the key was not issued to this user for this vehicle, the object is missing, or it violates size/type rules. `409` if already finalized.
 
 ### Edit caption / delete
 ```
-PATCH  /api/vehicles/:id/photos/:photoId   { "caption": "string | null" }   -> 200 { photo }
+PATCH  /api/vehicles/:id/photos/:photoId   { "caption": "string | null" }   -> 200 { photo }  (includes `uploader`)
 DELETE /api/vehicles/:id/photos/:photoId                                    -> 204
 ```
-`404` if the photo does not belong to the vehicle in the URL. Delete also removes the stored object (best effort).
+`uploader` is `{ id, name }` only (never email), the same public reference as `createdBy`; `userId` is kept for backward compatibility. Name is shown even for a banned uploader, as for `createdBy`. `404` if the photo does not belong to the vehicle in the URL. Delete also removes the stored object (best effort).
 
 ---
 
@@ -456,6 +459,40 @@ Authorization: Required (Moderator | Admin role)
 - `401 Unauthorized`: Not authenticated
 - `403 Forbidden`: User role is not Moderator or Admin
 - `400`: Invalid query parameters
+
+---
+
+### List My Reports
+
+```
+GET /api/account/reports?page=1&pageSize=20&status=PENDING
+Authorization: Required (session cookie or Bearer; 401 signed out, 403 suspended)
+```
+
+The signed-in user's own reports, newest first (`createdAt desc`, `id desc`). Route: `web/src/app/api/account/reports/route.ts`. No rate limit (like the other session-gated GETs).
+
+**Query Parameters** (`listReportsQuerySchema`, same offset pagination as `GET /api/reports` and `GET /api/vehicles`): `page` (default 1), `pageSize` (1-50, default 20), optional `status`. Invalid values return `400`.
+
+**Response (200 OK)** (`ownReportListWireSchema`, strict, `web/src/lib/contracts/response-schemas.ts`):
+
+```json
+{
+  "items": [
+    {
+      "id": "cl...",
+      "vehicleId": "cl...",
+      "vehicle": { "id": "cl...", "manufacturer": "Austin", "model": "A40", "year": 1960 },
+      "reason": "Looks fake to me",
+      "status": "PENDING",
+      "createdAt": "2026-01-02T00:00:00.000Z",
+      "moderatedAt": null
+    }
+  ],
+  "pagination": { "page": 1, "pageSize": 20, "total": 1, "totalPages": 1 }
+}
+```
+
+Privacy rules: the moderator's identity is never returned (only `moderatedAt`). `vehicle` is `null` when the caller can no longer view the vehicle (soft-deleted, hidden by moderation, or private and not theirs); `vehicleId` is always present.
 
 ---
 

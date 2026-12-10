@@ -163,14 +163,14 @@ describe("POST /api/vehicles/:id/photos/finalize", () => {
     // Finalization persists metadata only after permission, key, and object checks pass.
     mockContributor();
     s3Send.mockResolvedValue({ ContentLength: 1024, ContentType: "image/png" });
-    vi.mocked(prisma.vehiclePhoto.create).mockResolvedValue({ id: "p1" } as never);
+    vi.mocked(prisma.vehiclePhoto.create).mockResolvedValue({ id: "p1", user: { id: "u1", name: "Ann" } } as never);
 
     const response = await POST(finalizeRequest(VALID_KEY, "test"), { params: Promise.resolve({ id: "v1" }) });
     const payload = await response.json();
 
     expect(response.status).toBe(201);
     expect(photoFinalizeSuccessSchema.safeParse(payload).success).toBe(true);
-    expect(payload.photo).toEqual({ id: "p1" });
+    expect(payload.photo).toEqual({ id: "p1", uploader: { id: "u1", name: "Ann" } });
     expect(prisma.vehiclePhoto.create).toHaveBeenCalledWith({
       data: {
         vehicleId: "v1",
@@ -179,6 +179,7 @@ describe("POST /api/vehicles/:id/photos/finalize", () => {
         storageKey: VALID_KEY,
         caption: "test",
       },
+      include: { user: { select: { id: true, name: true } } },
     });
   });
 

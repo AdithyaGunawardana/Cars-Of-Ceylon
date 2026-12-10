@@ -39,6 +39,7 @@ describe("/api/vehicles/:id route", () => {
         id: "v1",
         visibility: "PRIVATE",
         createdByUserId: "u-owner",
+        photos: [],
       } as never);
       vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u-other" } } as never);
 
@@ -77,13 +78,16 @@ describe("/api/vehicles/:id route", () => {
       vi.mocked(prisma.vehicle.findUnique).mockResolvedValue({
         id: "v1",
         visibility: "PUBLIC",
-        photos: [],
+        photos: [{ id: "p1", storageKey: "k", url: "http://localhost/k", user: { id: "u2", name: "Ann" } }],
       } as never);
 
       const response = await GET(new Request("http://localhost/api/vehicles/v1"), {
         params: Promise.resolve({ id: "v1" }),
       });
       const payload = await response.json();
+      // The photo's `user` relation is exposed as `uploader` ({ id, name } only).
+      expect(payload.vehicle.photos[0].uploader).toEqual({ id: "u2", name: "Ann" });
+      expect(payload.vehicle.photos[0]).not.toHaveProperty("user");
 
       expect(response.status).toBe(200);
       expect(vehicleDetailSuccessSchema.safeParse(payload).success).toBe(true);
