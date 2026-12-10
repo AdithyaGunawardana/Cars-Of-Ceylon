@@ -58,6 +58,8 @@ export const photoWireSchema = z
     id: idString,
     vehicleId: idString,
     userId: idString,
+    // Public reference to the uploader (same shape as createdBy); never carries email or other personal data.
+    uploader: publicUserRefSchema,
     storageKey: z.string(),
     url: z.string().url(),
     caption: z.string().nullable(),

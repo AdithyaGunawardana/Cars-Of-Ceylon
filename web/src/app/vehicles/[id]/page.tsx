@@ -183,6 +183,7 @@ export default async function VehicleDetailPage({
             id: photo.id,
             url: photo.url,
             caption: photo.caption,
+            uploaderName: photo.uploader.name,
             hiddenAt: photo.hiddenAt?.toISOString() ?? null,
           }))}
         />
