@@ -28,6 +28,27 @@ describe("vehicles (real Postgres)", () => {
     expect(parsed.vehicle.events.map((e) => e.type)).toEqual(["CREATED"]);
   });
 
+  it("creates a PRIVATE vehicle that others cannot see (written, not run: DB down)", async () => {
+    const owner = await createUser();
+    const stranger = await createUser();
+    actAs(owner);
+
+    const created = await call(createVehicleRoute, {
+      json: { uniqueIdentifier: "IT-PRIV-CREATE", manufacturer: "Austin", model: "A40", year: 1955, visibility: "PRIVATE" },
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.vehicle.visibility).toBe("PRIVATE");
+
+    expect((await call(getVehicle, { params: { id: created.body.vehicle.id } })).status).toBe(200);
+    const ownerList = await call(listVehicles, { query: { pageSize: 50 } });
+    expect(ownerList.body.items.some((v: { uniqueIdentifier: string }) => v.uniqueIdentifier === "IT-PRIV-CREATE")).toBe(false);
+
+    actAs(stranger);
+    expect((await call(getVehicle, { params: { id: created.body.vehicle.id } })).status).toBe(404);
+    actAs(null);
+    expect((await call(getVehicle, { params: { id: created.body.vehicle.id } })).status).toBe(404);
+  });
+
   it("rejects unauthenticated creation and duplicate identifiers/plates", async () => {
     const owner = await createUser();
     expect((await call(createVehicleRoute, { json: { uniqueIdentifier: "IT-1", manufacturer: "A", model: "B", year: 1990 } })).status).toBe(401);

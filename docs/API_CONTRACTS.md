@@ -234,7 +234,7 @@ Authorization: Required (User role)
   "model": "string (required)",
   "year": "number (required, 1886–2100)",
   "description": "string or null",
-  "visibility": "PUBLIC | PRIVATE (default: PUBLIC)"
+  "visibility": "PUBLIC | PRIVATE (optional, default: PUBLIC when omitted; invalid values return 400 with details)"
 }
 ```
 
