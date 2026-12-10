@@ -7,6 +7,7 @@ import { mediaUrl } from "@/lib/config";
 import { classifyLoadFailure } from "@/lib/load-failure";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_BUTTON } from "@/lib/touch";
 import { BanControl } from "@/components/ban-control";
 import { SecondaryButton, errorMessage } from "@/components/ui";
 import type { Profile } from "@/lib/types";
@@ -100,7 +101,7 @@ export function ProfileView({ userId }: { userId: string }) {
           </Link>
         ) : null}
         {userId !== session?.user.id ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={following ? "Unfollow this user" : "Follow this user"} onPress={toggleFollow} style={styles.primaryButton}>
+          <Pressable hitSlop={HIT_SLOP_BUTTON} accessibilityRole="button" accessibilityLabel={following ? "Unfollow this user" : "Follow this user"} onPress={toggleFollow} style={styles.primaryButton}>
             <Text style={styles.primaryButtonText}>{following ? "Unfollow" : "Follow"}</Text>
           </Pressable>
         ) : null}
