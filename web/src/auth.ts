@@ -123,6 +123,8 @@ export async function getAuthSession(): Promise<Session | null> {
   return {
     user: { id: claims.userId, role: claims.role, name: user.name, email: user.email, image: await resolveNullableReadUrl(user.avatarKey, user.image) },
     expires: new Date(claims.expiresAt).toISOString(),
-    issuedAt: claims.issuedAt,
+    // Password changes sign out by session start: an access token minted by a refresh of an older device session
+    // is rejected even if it was minted after the change.
+    issuedAt: claims.sessionStartedAt,
   };
 }
