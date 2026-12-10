@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { loadAuthzUser, requireSession } from "@/lib/api-auth";
-import { canViewVehicle } from "@/lib/authz";
+import { listOwnReports } from "@/lib/account-reports";
 import { listReportsQuerySchema } from "@/lib/contracts/report-contracts";
-import { prisma } from "@/lib/prisma";
 
 // The signed-in user's own reports, newest first. Offset pagination (`page`, `pageSize` max 50, default 20, response
 // `{ items, pagination }`) matches GET /api/reports and GET /api/vehicles. `status` may filter.
@@ -25,52 +24,7 @@ export async function GET(request: Request) {
   const loaded = await loadAuthzUser(auth.userId);
   if (!loaded.ok) return loaded.response;
 
-  const where = { createdById: auth.userId, ...(status ? { status } : {}) };
-  const [rows, total] = await Promise.all([
-    prisma.report.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      select: {
-        id: true,
-        vehicleId: true,
-        reason: true,
-        status: true,
-        createdAt: true,
-        moderatedAt: true,
-        vehicle: {
-          select: {
-            id: true,
-            manufacturer: true,
-            model: true,
-            year: true,
-            visibility: true,
-            createdByUserId: true,
-            deletedAt: true,
-            hiddenAt: true,
-          },
-        },
-      },
-    }),
-    prisma.report.count({ where }),
-  ]);
-
-  const items = rows.map((row) => {
-    const { vehicle } = row;
-    const visible = canViewVehicle(loaded.user, vehicle);
-    return {
-      id: row.id,
-      vehicleId: row.vehicleId,
-      vehicle: visible
-        ? { id: vehicle.id, manufacturer: vehicle.manufacturer, model: vehicle.model, year: vehicle.year }
-        : null,
-      reason: row.reason,
-      status: row.status,
-      createdAt: row.createdAt.toISOString(),
-      moderatedAt: row.moderatedAt ? row.moderatedAt.toISOString() : null,
-    };
-  });
+  const { items, total } = await listOwnReports(loaded.user, auth.userId, { status, page, pageSize });
 
   return NextResponse.json({ items, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
 }
