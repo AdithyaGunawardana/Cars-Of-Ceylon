@@ -13,6 +13,7 @@ export default async function DeletedVehiclesPage() {
   const session = await getAuthSession();
   if (!session?.user?.id) redirect("/login?callbackUrl=/account/vehicles");
 
+  // Visibility (lib/visibility.ts): owner-only page, the signed-in user's own deleted vehicles.
   const vehicles = await prisma.vehicle.findMany({
     where: { createdByUserId: session.user.id, deletedAt: { not: null } },
     orderBy: { deletedAt: "desc" },

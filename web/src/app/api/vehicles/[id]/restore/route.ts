@@ -16,6 +16,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     return errorResponse("Invalid vehicle id", 400);
   }
 
+  // Visibility (lib/visibility.ts): owner/moderator only (resolveVehicleManager), who can always see the vehicle.
   const access = await resolveVehicleManager(parsedParams.data.id, auth.userId, { includeDeleted: true });
   if (!access.ok) return access.response;
   const { vehicle, user } = access;

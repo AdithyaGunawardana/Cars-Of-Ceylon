@@ -1,12 +1,13 @@
 import { prisma } from "@/lib/prisma";
+import { contentCountSelect, listedVehicleWhere } from "@/lib/visibility";
 
-// Only vehicles anyone can see may feed public metadata (titles, descriptions, OG images, sitemap).
-export const publiclyIndexable = { visibility: "PUBLIC", deletedAt: null, hiddenAt: null } as const;
+// Only vehicles a signed-out visitor can see may feed public metadata (titles, descriptions, OG images, sitemap):
+// PUBLIC, not hidden, not deleted, on a PUBLIC account. It uses the `createdBy` key, so combine with AND, not spread,
+// when adding an owner condition.
+export const publiclyIndexable = listedVehicleWhere(null);
 
 // Event/photo counts shown to the public: moderator-hidden content is not counted.
-export const visibleContentCount = {
-  select: { events: { where: { hiddenAt: null } }, photos: { where: { hiddenAt: null } } },
-} as const;
+export const visibleContentCount = contentCountSelect(false);
 
 export async function getPublicVehicleSeo(id: string) {
   return prisma.vehicle.findFirst({

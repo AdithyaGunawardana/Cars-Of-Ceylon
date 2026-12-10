@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 const MAX_URLS = 5000;
 
+// Anonymous view (publiclyIndexable = lib/visibility.ts listedVehicleWhere(null)): vehicles of private accounts are
+// never listed, and neither are private accounts, which have no anonymously visible vehicles.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
   const [vehicles, owners] = await Promise.all([

@@ -9,17 +9,18 @@ import { PhotoUploadForm } from "@/components/photo-upload-form";
 import { TimelineEventList } from "@/components/timeline-event-list";
 import { VehicleManagementForm } from "@/components/vehicle-management-form";
 import { VehicleReportForm } from "@/components/vehicle-report-form";
-import { canManageVehicle as userCanManageVehicle, canViewVehicle, isModerator } from "@/lib/authz";
-import { prisma } from "@/lib/prisma";
+import { canManageVehicle as userCanManageVehicle, isModerator } from "@/lib/authz";
 import { getPublicVehicleSeo, truncate } from "@/lib/seo";
 import { ATTRIBUTE_LABELS, labelForOption, readAttributes, type VehicleAttributes } from "@/lib/vehicle-attributes";
 import { withReadUrls } from "@/lib/read-url";
 import { getVehicleDetail, redactHiddenContent } from "@/lib/vehicle-queries";
+import { resolveViewer, viewerCanSeeVehicle } from "@/lib/visibility";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const vehicle = await getPublicVehicleSeo(id);
-  // Non-public records are never described in metadata and are kept out of search indexes.
+  // Metadata is for a signed-out visitor: non-public records and vehicles of private accounts are never described
+  // and are kept out of search indexes (same result as a missing vehicle).
   if (!vehicle) return { title: "Vehicle", robots: { index: false, follow: false } };
 
   const title = `${vehicle.year} ${vehicle.manufacturer} ${vehicle.model}`;
@@ -51,15 +52,10 @@ export default async function VehicleDetailPage({
   }
 
   // Compute permissions once and pass them to the contribution/management controls.
-  const currentUser = session?.user?.id
-    ? await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { id: true, role: true },
-      })
-    : null;
+  const currentUser = await resolveViewer(session?.user?.id);
 
-  // Match API behavior: private records are visible to owner, moderators and admins only.
-  if (!canViewVehicle(currentUser, found)) {
+  // Match API behavior (lib/visibility.ts): anything this viewer may not see is a 404, like a missing vehicle.
+  if (!(await viewerCanSeeVehicle(currentUser, found))) {
     notFound();
   }
 

@@ -32,6 +32,7 @@ const reportInclude = {
 } satisfies Prisma.ReportInclude;
 
 // Single implementation behind GET /api/reports and the moderation page.
+// Visibility (lib/visibility.ts): moderator-only (both callers check the role); moderators see every reported vehicle.
 export async function listReports(query: ReportListQuery) {
   const { status, page, pageSize } = query;
   const where: Prisma.ReportWhereInput = status ? { status } : {};

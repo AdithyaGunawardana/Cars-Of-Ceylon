@@ -35,6 +35,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return apiError(`File too large. Max is ${uploadRules.maxBytes} bytes.`, 400);
   }
 
+  // Visibility (lib/visibility.ts): owner/moderator only (resolveVehicleManager), who can always see the vehicle.
   const access = await resolveVehicleManager(parsedParams.data.id, auth.userId);
   if (!access.ok) return access.response;
   const { vehicle, user: currentUser } = access;

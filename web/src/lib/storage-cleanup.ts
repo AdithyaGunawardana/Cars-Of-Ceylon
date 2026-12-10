@@ -56,6 +56,7 @@ export async function findOrphanedObjects(options: Pick<CleanupOptions, "s3" | "
       if (candidates.length > 0) {
         let referencedKeys: Set<string>;
         if (prefix === "vehicles/") {
+          // Visibility (lib/visibility.ts): maintenance job, not a read path: only checks which keys are still referenced.
           const photos = await prisma.vehiclePhoto.findMany({
             where: { storageKey: { in: candidates } },
             select: { storageKey: true },
@@ -83,6 +84,7 @@ export async function purgeDeletedVehicles(options: CleanupOptions) {
   const days = options.purgeDeletedAfterDays ?? DEFAULT_PURGE_AFTER_DAYS;
   const cutoff = new Date((options.now ?? new Date()).getTime() - days * 24 * 60 * 60 * 1000);
 
+  // Visibility (lib/visibility.ts): maintenance job (purge), nothing is returned to users.
   const vehicles = await prisma.vehicle.findMany({
     where: { deletedAt: { not: null, lt: cutoff } },
     select: { id: true, photos: { select: { storageKey: true } } },

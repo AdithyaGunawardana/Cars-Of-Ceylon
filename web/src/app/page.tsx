@@ -3,6 +3,7 @@ import { getAuthSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { resolveReadUrl } from "@/lib/read-url";
 import { publiclyIndexable } from "@/lib/seo";
+import { listedContentWhere } from "@/lib/visibility";
 
 // Live numbers and recent records: render per request (no database at build time).
 export const dynamic = "force-dynamic";
@@ -10,12 +11,14 @@ export const dynamic = "force-dynamic";
 const cardClass =
   "rounded-2xl bg-surface-lowest p-5 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70";
 
+// The landing page shows the public archive as a signed-out visitor sees it (lib/visibility.ts, viewer null), for
+// everyone: no private-account content, whoever is signed in.
 export default async function Home() {
   const [session, vehicleCount, eventCount, photoCount, recent] = await Promise.all([
     getAuthSession(),
     prisma.vehicle.count({ where: publiclyIndexable }),
-    prisma.vehicleEvent.count({ where: { hiddenAt: null, vehicle: publiclyIndexable } }),
-    prisma.vehiclePhoto.count({ where: { hiddenAt: null, vehicle: publiclyIndexable } }),
+    prisma.vehicleEvent.count({ where: listedContentWhere(null) }),
+    prisma.vehiclePhoto.count({ where: listedContentWhere(null) }),
     prisma.vehicle.findMany({
       where: publiclyIndexable,
       orderBy: { createdAt: "desc" },

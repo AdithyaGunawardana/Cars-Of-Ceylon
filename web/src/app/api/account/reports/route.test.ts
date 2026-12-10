@@ -6,7 +6,22 @@ vi.mock("@/lib/api-auth", () => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: { report: { findMany: vi.fn(), count: vi.fn() } },
+  prisma: {
+    report: { findMany: vi.fn(), count: vi.fn() },
+    // Vehicle owners: "owner" is PUBLIC unless a test overrides it; "private-owner" is a PRIVATE account
+    // (lib/visibility.ts loadAccountAccess).
+    user: {
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+        where.id.in.map((id) => ({ id, profileVisibility: id.startsWith("private-") ? "PRIVATE" : "PUBLIC" })),
+      ),
+    },
+    follow: {
+      findMany: vi.fn(async () => [
+        { followeeId: "private-followed", status: "ACCEPTED" },
+        { followeeId: "private-pending", status: "PENDING" },
+      ]),
+    },
+  },
 }));
 
 import { loadAuthzUser, requireSession } from "@/lib/api-auth";
@@ -91,6 +106,18 @@ describe("GET /api/account/reports", () => {
     expect(body.pagination).toEqual({ page: 1, pageSize: 20, total: 0, totalPages: 0 });
     expect((await get("?pageSize=500")).status).toBe(400);
     expect((await get("?page=0")).status).toBe(400);
+  });
+
+  it("returns vehicle null for a PUBLIC vehicle of a private account unless the caller follows it (ACCEPTED)", async () => {
+    vi.mocked(prisma.report.findMany).mockResolvedValue([
+      row("r1", { createdByUserId: "private-owner" }),
+      row("r2", { createdByUserId: "private-pending" }),
+      row("r3", { createdByUserId: "private-followed" }),
+    ] as never);
+    vi.mocked(prisma.report.count).mockResolvedValue(3 as never);
+
+    const body = ownReportListWireSchema.parse(await (await get()).json());
+    expect(body.items.map((i) => i.vehicle === null)).toEqual([true, true, false]);
   });
 
   it("returns vehicle null when the vehicle is deleted or hidden, but keeps the vehicleId", async () => {

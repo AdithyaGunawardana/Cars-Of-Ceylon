@@ -11,6 +11,8 @@ import { loadUserProfile } from "@/lib/user-profile";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
+  // Metadata is anonymous (publiclyIndexable): a private account counts 0 vehicles here, so its vehicles never leak
+  // and the page is not indexed.
   const user = await prisma.user.findFirst({
     where: { id, bannedAt: null },
     select: { name: true, profile: true, _count: { select: { vehicles: { where: publiclyIndexable } } } },

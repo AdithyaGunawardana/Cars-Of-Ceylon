@@ -35,7 +35,9 @@ describe("loadUserProfile", () => {
     expect(r!.user.email).toBeNull();
     expect(r!.user).not.toHaveProperty("bannedAt");
     expect(r!.user).not.toHaveProperty("role");
-    expect(p.vehicle.findMany.mock.calls[0][0].where).toEqual({ createdByUserId: "t", deletedAt: null, visibility: "PUBLIC", hiddenAt: null });
+    expect(p.vehicle.findMany.mock.calls[0][0].where).toEqual({
+      AND: [{ visibility: "PUBLIC", deletedAt: null, hiddenAt: null, createdBy: { profileVisibility: "PUBLIC" } }, { createdByUserId: "t" }],
+    });
   });
 
   it("the owner sees own email and private vehicles but no moderator fields", async () => {
@@ -62,9 +64,16 @@ describe("loadUserProfile", () => {
 
   it("reports following state for another viewer", async () => {
     setup({ id: "o", role: "USER" });
-    p.follow.findFirst.mockResolvedValue({ id: "f" });
+    p.follow.findFirst.mockResolvedValue({ status: "ACCEPTED" });
     const r = await loadUserProfile("t", "o");
     expect(r!.relationship).toEqual({ isSelf: false, isFollowing: true });
-    expect(p.follow.findFirst).toHaveBeenCalledWith({ where: { followerId: "o", followeeId: "t" } });
+    expect(p.follow.findFirst).toHaveBeenCalledWith({ where: { followerId: "o", followeeId: "t" }, select: { status: true } });
+  });
+
+  it("does not report a PENDING follow request as following", async () => {
+    setup({ id: "o", role: "USER" });
+    p.follow.findFirst.mockResolvedValue({ status: "PENDING" });
+    const r = await loadUserProfile("t", "o");
+    expect(r!.relationship).toEqual({ isSelf: false, isFollowing: false });
   });
 });

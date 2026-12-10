@@ -22,7 +22,14 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     $transaction: vi.fn(),
     moderationLog: { create: vi.fn() },
-    user: { findUnique: vi.fn() },
+    // Vehicle owners are PUBLIC accounts unless a test says otherwise (lib/visibility.ts loadAccountAccess).
+    user: {
+      findUnique: vi.fn(),
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+        where.id.in.map((id) => ({ id, profileVisibility: "PUBLIC" })),
+      ),
+    },
+    follow: { findMany: vi.fn(async () => []) },
     vehicle: { findUnique: vi.fn() },
     report: {
       count: vi.fn(),

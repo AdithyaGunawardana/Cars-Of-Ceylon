@@ -66,6 +66,8 @@ export async function resolveVehicleManager(
     user: AuthzUser;
   }>
 > {
+  // Visibility (lib/visibility.ts): managers only. Owners and moderators can always see the vehicle; other callers get
+  // 403 (pre-existing behaviour for write paths, also for PRIVATE vehicles), never any vehicle data.
   const [vehicle, user] = await Promise.all([
     prisma.vehicle.findUnique({
       where: { id: vehicleId },

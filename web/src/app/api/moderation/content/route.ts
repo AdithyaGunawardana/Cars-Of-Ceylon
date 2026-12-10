@@ -22,6 +22,7 @@ export async function POST(request: Request) {
 
   const hiddenAt = hidden ? new Date() : null;
 
+  // Visibility (lib/visibility.ts): moderator-only (resolveModerator above); moderators see everything.
   const result = await prisma.$transaction(async (tx) => {
     // Each model has the same `id` / `hiddenAt` shape, so branch explicitly to keep Prisma's types intact.
     let currentlyHidden: boolean;

@@ -3,6 +3,7 @@ import { getAuthSession } from "@/auth";
 import { isModerator } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { resolveNullableReadUrl } from "@/lib/read-url";
+import { listedVehicleWhere, type Viewer } from "@/lib/visibility";
 
 // Shared by GET /api/users and the web people search, so both return identical results.
 // The name match is backed by the GIN trigram index User_name_trgm_idx (migration user_name_trgm_index).
@@ -38,10 +39,15 @@ export function bioPreview(profile: unknown): string | null {
   return trimmed.length > BIO_PREVIEW_LENGTH ? `${trimmed.slice(0, BIO_PREVIEW_LENGTH - 1).trimEnd()}…` : trimmed;
 }
 
-// The single place that decides which vehicles count towards a person's `vehicleCount`.
-// Swap this out when private-account rules land.
-export function vehicleCountFilter(): Prisma.VehicleWhereInput {
-  return { visibility: "PUBLIC", deletedAt: null, hiddenAt: null };
+// The search viewer as a visibility viewer (lib/visibility.ts). Only the moderator flag matters for the rule.
+export function toVisibilityViewer(viewer: UserSearchViewer): Viewer {
+  return viewer ? { id: viewer.id, role: viewer.moderator ? "MODERATOR" : "USER" } : null;
+}
+
+// The single place that decides which vehicles count towards a person's `vehicleCount`: the vehicles this viewer
+// may see in lists. A private account still appears in results, but its count is 0 unless the viewer may see them.
+export function vehicleCountFilter(viewer: UserSearchViewer): Prisma.VehicleWhereInput {
+  return listedVehicleWhere(toVisibilityViewer(viewer));
 }
 
 // Optional session -> viewer. Suspended accounts are treated like signed-out visitors, so a banned moderator
@@ -96,10 +102,15 @@ export async function searchUsers(params: UserSearchParams, viewer: UserSearchVi
     ? await Promise.all([
         prisma.vehicle.groupBy({
           by: ["createdByUserId"],
-          where: { ...vehicleCountFilter(), createdByUserId: { in: ids } },
+          where: { AND: [vehicleCountFilter(viewer), { createdByUserId: { in: ids } }] },
           _count: { _all: true },
         }),
-        prisma.follow.groupBy({ by: ["followeeId"], where: { followeeId: { in: ids } }, _count: { _all: true } }),
+        // Only ACCEPTED follows count as followers.
+        prisma.follow.groupBy({
+          by: ["followeeId"],
+          where: { followeeId: { in: ids }, status: "ACCEPTED" },
+          _count: { _all: true },
+        }),
       ])
     : [[], []];
   const vehiclesByUser = new Map(vehicleCounts.map((row) => [row.createdByUserId, row._count._all]));

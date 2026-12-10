@@ -21,6 +21,7 @@ async function authorize(context: RouteContext) {
     return { error: NextResponse.json({ error: "Invalid photo id" }, { status: 400 }) };
   }
 
+  // Visibility (lib/visibility.ts): manager-only (resolveVehicleManager below); returns no photo data before that check.
   const photo = await prisma.vehiclePhoto.findUnique({
     where: { id: parsedParams.data.photoId },
     select: { id: true, vehicleId: true, storageKey: true },

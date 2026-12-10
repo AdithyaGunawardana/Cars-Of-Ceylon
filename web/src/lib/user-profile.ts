@@ -1,6 +1,6 @@
 import { resolveNullableReadUrl } from "@/lib/read-url";
 import { prisma } from "@/lib/prisma";
-import { visibleContentCount } from "@/lib/seo";
+import { contentCountSelect, listedVehicleWhere } from "@/lib/visibility";
 
 export async function loadUserProfile(profileUserId: string, viewerUserId?: string) {
   const [user, viewer] = await Promise.all([
@@ -47,22 +47,25 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
 
   const [vehicles, followerCount, followingCount, followRecord] = await Promise.all([
     prisma.vehicle.findMany({
-      where: {
-        createdByUserId: profileUserId,
-        deletedAt: null,
-        ...(canSeePrivateVehicles ? {} : { visibility: "PUBLIC" as const, hiddenAt: null }),
-      },
+      // Owner and moderators see every non-deleted vehicle of the profile (their reach is unchanged). Everyone else
+      // sees the listed vehicles they may see (lib/visibility.ts): none at all for a private account unless they
+      // are an ACCEPTED follower.
+      where: canSeePrivateVehicles
+        ? { createdByUserId: profileUserId, deletedAt: null }
+        : { AND: [listedVehicleWhere(viewer), { createdByUserId: profileUserId }] },
       orderBy: { createdAt: "desc" },
       include: {
         // Owner and moderators see hidden content, so they get full counts; everyone else only visible content.
-        _count: canSeePrivateVehicles ? { select: { events: true, photos: true } } : visibleContentCount,
+        _count: contentCountSelect(canSeePrivateVehicles),
       },
     }),
-    prisma.follow.count({ where: { followeeId: profileUserId } }),
-    prisma.follow.count({ where: { followerId: profileUserId } }),
+    // Only ACCEPTED follows count; PENDING requests are not followers yet.
+    prisma.follow.count({ where: { followeeId: profileUserId, status: "ACCEPTED" } }),
+    prisma.follow.count({ where: { followerId: profileUserId, status: "ACCEPTED" } }),
     viewer && viewer.id !== profileUserId
       ? prisma.follow.findFirst({
           where: { followerId: viewer.id, followeeId: profileUserId },
+          select: { status: true },
         })
       : Promise.resolve(null),
   ]);
@@ -76,7 +79,7 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
     },
     relationship: {
       isSelf: viewer?.id === profileUserId,
-      isFollowing: Boolean(followRecord),
+      isFollowing: followRecord?.status === "ACCEPTED",
     },
     vehicles,
   };
