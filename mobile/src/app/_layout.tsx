@@ -36,6 +36,7 @@ function RootStack() {
         <Stack.Screen name="vehicles/[id]" options={{ title: "Vehicle" }} />
         <Stack.Screen name="vehicles/new" options={{ title: "Add vehicle" }} />
         <Stack.Screen name="account/settings" options={{ title: "Account" }} />
+        <Stack.Screen name="account/follow-requests" options={{ title: "Follow requests" }} />
         <Stack.Screen name="account/deleted" options={{ title: "Deleted vehicles" }} />
         <Stack.Screen name="moderation/log" options={{ title: "Audit log" }} />
         <Stack.Screen name="users/[id]" options={{ title: "Profile" }} />

@@ -9,11 +9,12 @@ import {
   vehicleIdParamsSchema,
   updateVehicleSuccessSchema,
 } from "@/lib/contracts/vehicle-contracts";
-import { canManageVehicle, canViewVehicle } from "@/lib/authz";
+import { canManageVehicle } from "@/lib/authz";
 import { writeModerationLog } from "@/lib/moderation-log";
 import { prisma } from "@/lib/prisma";
 import { withReadUrls } from "@/lib/read-url";
 import { getVehicleDetail, redactHiddenContent } from "@/lib/vehicle-queries";
+import { viewerCanSeeVehicle, viewerFromSession } from "@/lib/visibility";
 
 // Returns one vehicle with timeline/photos and enforces private visibility rules.
 export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
@@ -30,13 +31,11 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
     return apiError("Vehicle not found", 404);
   }
 
-  // Deleted, hidden and private records are only visible to the owner / moderators (see canViewVehicle).
+  // Deleted, hidden and private records, and vehicles of private accounts, follow lib/visibility.ts.
   const session = await getAuthSession();
-  const viewer = session?.user?.id
-    ? await prisma.user.findUnique({ where: { id: session.user.id }, select: { id: true, role: true } })
-    : null;
+  const viewer = await viewerFromSession(session);
   // Return 404 for unauthorized access to avoid leaking record existence.
-  if (!canViewVehicle(viewer, found)) {
+  if (!(await viewerCanSeeVehicle(viewer, found))) {
     return apiError("Vehicle not found", 404);
   }
 

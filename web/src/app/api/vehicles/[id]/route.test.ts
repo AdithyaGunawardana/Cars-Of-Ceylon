@@ -1,4 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Real visibility rules by default. The 403 tests below arrange a vehicle the caller may see, so a non-manager gets
+// 403 (not the "not found" answer resolveVehicleManager gives for a vehicle the caller may not see; that path is
+// covered in lib/api-auth.test.ts and tests/integration/private-profiles-review.integration.test.ts).
+vi.mock("@/lib/visibility", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/visibility")>();
+  return { ...actual, viewerCanSeeVehicle: vi.fn(actual.viewerCanSeeVehicle) };
+});
 import { apiErrorSchema } from "@/lib/contracts/api-contracts";
 import { vehicleDetailSuccessSchema, updateVehicleSuccessSchema } from "@/lib/contracts/vehicle-contracts";
 
@@ -24,6 +32,7 @@ vi.mock("@/lib/prisma", () => ({
 import { Prisma } from "@prisma/client";
 import { getAuthSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { viewerCanSeeVehicle } from "@/lib/visibility";
 import { DELETE, GET, PATCH } from "./route";
 
 describe("/api/vehicles/:id route", () => {
@@ -115,6 +124,7 @@ describe("/api/vehicles/:id route", () => {
     });
 
     it("returns 403 when user cannot manage vehicle", async () => {
+      vi.mocked(viewerCanSeeVehicle).mockResolvedValueOnce(true);
       vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u-other" } } as never);
       vi.mocked(prisma.vehicle.findUnique).mockResolvedValue({ id: "v1", createdByUserId: "u-owner" } as never);
       vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u-other", role: "USER" } as never);
@@ -183,6 +193,7 @@ describe("/api/vehicles/:id route", () => {
 
   describe("DELETE /api/vehicles/:id", () => {
     it("returns 403 when user cannot delete vehicle", async () => {
+      vi.mocked(viewerCanSeeVehicle).mockResolvedValueOnce(true);
       vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u-other" } } as never);
       vi.mocked(prisma.vehicle.findUnique).mockResolvedValue({ id: "v1", createdByUserId: "u-owner" } as never);
       vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u-other", role: "USER" } as never);

@@ -145,7 +145,8 @@ describe("profile response schemas", () => {
     const base = {
       user: { id: "1" },
       stats: { vehicleCount: 0, followerCount: 0, followingCount: 0 },
-      relationship: { isSelf: true, isFollowing: false },
+      relationship: { isSelf: true, isFollowing: false, followStatus: "NONE" },
+      locked: false,
       vehicles: [vehicle],
     };
     expect(ok(userProfileResponseSchema, base)).toBe(true);
@@ -154,11 +155,16 @@ describe("profile response schemas", () => {
     expect(ok(userProfileResponseSchema, { ...base, vehicles: undefined })).toBe(false);
   });
   it("followMutationResponseSchema", () => {
-    expect(ok(followMutationResponseSchema, { following: true })).toBe(true);
+    expect(ok(followMutationResponseSchema, { following: true, status: "ACCEPTED" })).toBe(true);
+    expect(ok(followMutationResponseSchema, { following: false, status: "PENDING" })).toBe(true);
+    expect(ok(followMutationResponseSchema, { following: false, status: null })).toBe(true);
+    expect(ok(followMutationResponseSchema, { following: true, status: "NONE" })).toBe(false);
+    expect(ok(followMutationResponseSchema, { following: true })).toBe(false);
     expect(ok(followMutationResponseSchema, { following: "yes" })).toBe(false);
   });
   it("accountResponseSchema", () => {
-    const user = { id: "1", name: null, email: "a@b.test", image: null, bio: null, emailVerified: false };
+    const user = { id: "1", name: null, email: "a@b.test", image: null, bio: null, emailVerified: false, profileVisibility: "PUBLIC" };
+    expect(ok(accountResponseSchema, { user: { ...user, profileVisibility: "HIDDEN" } })).toBe(false);
     expect(ok(accountResponseSchema, { user })).toBe(true);
     expect(ok(accountResponseSchema, { user: { ...user, email: "nope" } })).toBe(false);
     expect(ok(accountResponseSchema, { user: { ...user, name: undefined } })).toBe(false);
@@ -172,5 +178,27 @@ describe("userSearchQuerySchema", () => {
     expect(userSearchQuerySchema.parse({ q: "  ann " })).toEqual({ q: "ann", page: 1, pageSize: 20 });
     expect(userSearchQuerySchema.safeParse({ q: " a " }).success).toBe(false);
     expect(userSearchQuerySchema.safeParse({ q: "ab", pageSize: "51" }).success).toBe(false);
+  });
+});
+
+describe("follow management contracts", () => {
+  it("followRequestActionSchema accepts only accept/decline and no extra keys", async () => {
+    const { followRequestActionSchema } = await import("./user-contracts");
+    expect(ok(followRequestActionSchema, { action: "accept" })).toBe(true);
+    expect(ok(followRequestActionSchema, { action: "decline" })).toBe(true);
+    expect(ok(followRequestActionSchema, { action: "block" })).toBe(false);
+    expect(ok(followRequestActionSchema, { action: "accept", extra: 1 })).toBe(false);
+    expect(ok(followRequestActionSchema, {})).toBe(false);
+  });
+  it("followRequestsQuerySchema applies paging defaults and bounds", async () => {
+    const { followRequestsQuerySchema } = await import("./user-contracts");
+    expect(followRequestsQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+    expect(ok(followRequestsQuerySchema, { pageSize: "51" })).toBe(false);
+    expect(ok(followRequestsQuerySchema, { page: "0" })).toBe(false);
+  });
+  it("updateAccountSchema accepts profileVisibility only as PUBLIC|PRIVATE", async () => {
+    expect(ok(updateAccountSchema, { profileVisibility: "PRIVATE" })).toBe(true);
+    expect(ok(updateAccountSchema, { profileVisibility: "PUBLIC" })).toBe(true);
+    expect(ok(updateAccountSchema, { profileVisibility: "private" })).toBe(false);
   });
 });

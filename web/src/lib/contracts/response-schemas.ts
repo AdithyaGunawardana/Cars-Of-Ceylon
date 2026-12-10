@@ -152,6 +152,7 @@ export const profileWireSchema = z
         email: z.string().nullable(),
         image: z.string().nullable(),
         profile: z.unknown(),
+        profileVisibility: z.enum(["PUBLIC", "PRIVATE"]),
         // Present only when the viewer is a moderator/admin.
         bannedAt: isoDate.nullable().optional(),
         role: z.enum(["USER", "MODERATOR", "ADMIN"]).optional(),
@@ -164,7 +165,11 @@ export const profileWireSchema = z
         followingCount: z.number().int(),
       })
       .strict(),
-    relationship: z.object({ isSelf: z.boolean(), isFollowing: z.boolean() }).strict(),
+    relationship: z
+      .object({ isSelf: z.boolean(), isFollowing: z.boolean(), followStatus: z.enum(["NONE", "PENDING", "ACCEPTED"]) })
+      .strict(),
+    // True for a PRIVATE account whose viewer is not owner/moderator/ACCEPTED follower (vehicles is then []).
+    locked: z.boolean(),
     vehicles: z.array(z.object({ ...vehicleFields, _count: countsSchema }).strict()),
   })
   .strict();
@@ -186,3 +191,22 @@ export const userSearchItemWireSchema = z
 export const userSearchWireSchema = z
   .object({ items: z.array(userSearchItemWireSchema), pagination: paginationWireSchema })
   .strict();
+
+// POST/DELETE /api/users/:id/follow. DELETE answers status null.
+export const followMutationWireSchema = z
+  .object({ following: z.boolean(), status: z.enum(["PENDING", "ACCEPTED"]).nullable() })
+  .strict();
+
+// GET /api/account/follow-requests.
+export const followRequestListWireSchema = z
+  .object({
+    items: z.array(
+      z.object({ followerId: idString, name: z.string().nullable(), image: z.string().nullable(), createdAt: isoDate }).strict(),
+    ),
+    pagination: paginationWireSchema,
+    pendingCount: z.number().int().min(0),
+  })
+  .strict();
+
+// PATCH /api/account/follow-requests/:followerId and DELETE /api/account/followers/:followerId.
+export const followRequestActionWireSchema = z.object({ ok: z.literal(true) }).strict();

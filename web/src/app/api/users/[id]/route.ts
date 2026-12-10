@@ -12,7 +12,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
 
   const session = await getAuthSession();
-  const profile = await loadUserProfile(parsedParams.data.id, session?.user?.id);
+  const profile = await loadUserProfile(parsedParams.data.id, session?.user?.id, session?.issuedAt);
 
   if (!profile) {
     return apiError("User not found", 404);

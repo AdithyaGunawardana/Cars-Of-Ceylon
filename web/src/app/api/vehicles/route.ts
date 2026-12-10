@@ -1,12 +1,15 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { getAuthSession } from "@/auth";
 import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { requireSession } from "@/lib/api-auth";
 import { createVehicleRequestSchema, vehicleListQuerySchema } from "@/lib/contracts/vehicle-contracts";
 import { prisma } from "@/lib/prisma";
 import { listPublicVehicles } from "@/lib/vehicle-queries";
+import { viewerFromSession } from "@/lib/visibility";
 
-// Lists public vehicles with filters/pagination.
+// Lists the vehicles the caller may see (lib/visibility.ts) with filters/pagination. The session is optional:
+// signed-in owners, moderators and ACCEPTED followers also get PUBLIC vehicles of private accounts.
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const parsed = vehicleListQuerySchema.safeParse(Object.fromEntries(searchParams));
@@ -15,7 +18,9 @@ export async function GET(request: Request) {
     return apiError("Invalid query parameters", 400);
   }
 
-  return NextResponse.json(await listPublicVehicles(parsed.data));
+  const session = await getAuthSession();
+  const viewer = await viewerFromSession(session);
+  return NextResponse.json(await listPublicVehicles(parsed.data, viewer));
 }
 
 // Creates a new vehicle record for the authenticated contributor.

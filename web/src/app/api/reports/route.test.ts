@@ -9,7 +9,14 @@ vi.mock("@/auth", () => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    user: { findUnique: vi.fn() },
+    // Vehicle owners are PUBLIC accounts unless a test says otherwise (lib/visibility.ts loadAccountAccess).
+    user: {
+      findUnique: vi.fn(),
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+        where.id.in.map((id) => ({ id, profileVisibility: "PUBLIC" })),
+      ),
+    },
+    follow: { findMany: vi.fn(async () => []) },
     vehicle: { findUnique: vi.fn() },
     report: {
       findMany: vi.fn(),
@@ -167,6 +174,19 @@ describe("/api/reports route", () => {
       vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u1" } } as never);
       vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u1", role: "USER" } as never);
       vi.mocked(prisma.vehicle.findUnique).mockResolvedValue({ id: "v1", visibility: "PRIVATE", createdByUserId: "o1" } as never);
+
+      const response = await POST(reportRequest());
+
+      expect(response.status).toBe(404);
+      expect(prisma.report.create).not.toHaveBeenCalled();
+    });
+
+    it("returns 404 for a PUBLIC vehicle of a private account the reporter does not follow (ACCEPTED)", async () => {
+      vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u1" } } as never);
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u1", role: "USER" } as never);
+      vi.mocked(prisma.vehicle.findUnique).mockResolvedValue({ id: "v1", visibility: "PUBLIC", createdByUserId: "o1" } as never);
+      vi.mocked(prisma.user.findMany).mockResolvedValueOnce([{ id: "o1", profileVisibility: "PRIVATE" }] as never);
+      vi.mocked(prisma.follow.findMany).mockResolvedValueOnce([{ followeeId: "o1", status: "PENDING" }] as never);
 
       const response = await POST(reportRequest());
 

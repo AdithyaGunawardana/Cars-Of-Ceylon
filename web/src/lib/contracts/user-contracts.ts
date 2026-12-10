@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+export const profileVisibilitySchema = z.enum(["PUBLIC", "PRIVATE"]);
+export const followStatusSchema = z.enum(["PENDING", "ACCEPTED"]);
+export const relationshipFollowStatusSchema = z.enum(["NONE", "PENDING", "ACCEPTED"]);
+
 export const userIdParamsSchema = z.object({
   id: z.string().min(1),
 });
@@ -10,6 +14,7 @@ export const userProfileSchema = z.object({
   email: z.string().email().nullable().optional(),
   image: z.string().url().nullable().optional(),
   profile: z.unknown().nullable().optional(),
+  profileVisibility: profileVisibilitySchema.optional(),
 }).passthrough();
 
 export const userProfileVehicleSchema = z.object({
@@ -32,13 +37,29 @@ export const userProfileResponseSchema = z.object({
   relationship: z.object({
     isSelf: z.boolean(),
     isFollowing: z.boolean(),
+    followStatus: relationshipFollowStatusSchema,
   }),
+  // True when the account is PRIVATE and the viewer is not the owner, a moderator or an ACCEPTED follower.
+  locked: z.boolean(),
   vehicles: z.array(userProfileVehicleSchema),
 });
 
+// `following` is true only for ACCEPTED; `status` is the follow row's state ("PENDING" = request awaiting approval).
+// DELETE (unfollow / cancel request) answers { following: false, status: null }.
 export const followMutationResponseSchema = z.object({
   following: z.boolean(),
+  status: followStatusSchema.nullable(),
 });
+
+// Owner-side follow management (GET/PATCH /api/account/follow-requests, DELETE /api/account/followers/:followerId).
+export const followerIdParamsSchema = z.object({ followerId: z.string().min(1) });
+
+export const followRequestsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const followRequestActionSchema = z.object({ action: z.enum(["accept", "decline"]) }).strict();
 
 // Account self-service (profile editing + password change).
 const httpUrl = z
@@ -54,6 +75,7 @@ export const updateAccountSchema = z
     bio: z.string().trim().max(500).optional(),
     // Empty string / null clears the avatar.
     image: z.union([httpUrl, z.literal(""), z.null()]).optional(),
+    profileVisibility: profileVisibilitySchema.optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, "Nothing to update");
@@ -77,6 +99,7 @@ export const accountResponseSchema = z.object({
     image: z.string().nullable(),
     bio: z.string().nullable(),
     emailVerified: z.boolean(),
+    profileVisibility: profileVisibilitySchema,
   }),
 });
 

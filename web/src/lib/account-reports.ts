@@ -1,5 +1,6 @@
-import { canViewVehicle, type AuthzUser } from "@/lib/authz";
+import type { AuthzUser } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
+import { canViewVehicleWith, loadAccountAccess } from "@/lib/visibility";
 
 type ReportStatus = NonNullable<Parameters<typeof prisma.report.count>[0]>["where"] extends infer W
   ? W extends { status?: infer S }
@@ -46,9 +47,11 @@ export async function listOwnReports(
     prisma.report.count({ where }),
   ]);
 
+  // Same rule as the vehicle detail page, so a report never reveals a vehicle the reporter can no longer open.
+  const access = await loadAccountAccess(user, rows.map((row) => row.vehicle.createdByUserId));
   const items = rows.map((row) => {
     const { vehicle } = row;
-    const visible = canViewVehicle(user, vehicle);
+    const visible = canViewVehicleWith(user, vehicle, access.get(vehicle.createdByUserId)!);
     return {
       id: row.id,
       vehicleId: row.vehicleId,

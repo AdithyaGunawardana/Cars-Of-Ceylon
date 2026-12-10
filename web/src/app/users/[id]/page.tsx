@@ -7,13 +7,16 @@ import { BanUserControl } from "@/components/moderation-actions";
 import { canBanUser } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { publiclyIndexable, truncate } from "@/lib/seo";
+import type { FollowStatus } from "@/lib/follow-ui";
 import { loadUserProfile } from "@/lib/user-profile";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
+  // Metadata is anonymous (publiclyIndexable): a private account counts 0 vehicles here, so its vehicles never leak
+  // and the page is not indexed.
   const user = await prisma.user.findFirst({
     where: { id, bannedAt: null },
-    select: { name: true, profile: true, _count: { select: { vehicles: { where: publiclyIndexable } } } },
+    select: { name: true, profile: true, profileVisibility: true, _count: { select: { vehicles: { where: publiclyIndexable } } } },
   });
   if (!user) return { title: "Member", robots: { index: false } };
 
@@ -26,7 +29,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       160,
     ),
     // Profiles without public vehicles add nothing to search results.
-    robots: user._count.vehicles === 0 ? { index: false } : undefined,
+    // Private accounts are never indexed (their vehicles are not public); the page itself shows a locked card.
+    robots: user.profileVisibility === "PRIVATE" || user._count.vehicles === 0 ? { index: false } : undefined,
   };
 }
 
@@ -37,7 +41,7 @@ export default async function UserProfilePage({
 }) {
   const { id } = await params;
   const session = await getAuthSession();
-  const profile = await loadUserProfile(id, session?.user?.id);
+  const profile = await loadUserProfile(id, session?.user?.id, session?.issuedAt);
 
   if (!profile) {
     notFound();
@@ -62,7 +66,12 @@ export default async function UserProfilePage({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.28em] text-secondary">Community profile</p>
-            <h1 className="font-serif text-3xl text-primary">{profile.user.name ?? "User profile"}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-serif text-3xl text-primary">{profile.user.name ?? "User profile"}</h1>
+              {profile.user.profileVisibility === "PRIVATE" ? (
+                <span className="rounded-full bg-surface-low px-3 py-1 text-xs text-secondary ring-1 ring-outline-variant/70">Private account</span>
+              ) : null}
+            </div>
             {profile.user.email ? <p className="mt-2 text-sm text-on-surface-variant">{profile.user.email}</p> : null}
             {profile.user.profile && typeof profile.user.profile === "object" ? (
               <p className="mt-3 text-sm text-primary">
@@ -76,7 +85,7 @@ export default async function UserProfilePage({
             userId={profile.user.id}
             signedIn={Boolean(session?.user?.id)}
             isSelf={profile.relationship.isSelf}
-            initialIsFollowing={profile.relationship.isFollowing}
+            initialStatus={profile.relationship.followStatus as FollowStatus}
           />
         </div>
 
@@ -92,12 +101,23 @@ export default async function UserProfilePage({
         ) : null}
 
         <div className="mt-4 flex flex-wrap gap-2 text-xs text-on-surface-variant">
-          <span className="rounded-full bg-surface-low px-3 py-1 ring-1 ring-outline-variant/70">Vehicles: {profile.stats.vehicleCount}</span>
+          {profile.locked ? null : (
+            <span className="rounded-full bg-surface-low px-3 py-1 ring-1 ring-outline-variant/70">Vehicles: {profile.stats.vehicleCount}</span>
+          )}
           <span className="rounded-full bg-surface-low px-3 py-1 ring-1 ring-outline-variant/70">Followers: {profile.stats.followerCount}</span>
           <span className="rounded-full bg-surface-low px-3 py-1 ring-1 ring-outline-variant/70">Following: {profile.stats.followingCount}</span>
         </div>
       </section>
 
+      {profile.locked ? (
+        <section className="rounded-[1.5rem] bg-surface-lowest p-6 text-center shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+          <p className="text-sm text-on-surface-variant">
+            {profile.relationship.followStatus === "PENDING"
+              ? "This account is private. Your follow request is waiting for approval."
+              : "This account is private. Follow to see their vehicles."}
+          </p>
+        </section>
+      ) : (
       <section className="rounded-[1.5rem] bg-surface-lowest p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
         <h2 className="font-serif text-xl text-primary">Vehicles</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -128,6 +148,7 @@ export default async function UserProfilePage({
           ))}
         </div>
       </section>
+      )}
     </main>
   );
 }

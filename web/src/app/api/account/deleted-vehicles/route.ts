@@ -11,6 +11,7 @@ export async function GET() {
   const auth = await requireSession();
   if (!auth.ok) return auth.response;
 
+  // Visibility (lib/visibility.ts): owner-only, the caller's own deleted vehicles.
   const vehicles = await prisma.vehicle.findMany({
     where: { createdByUserId: auth.userId, deletedAt: { not: null } },
     orderBy: { deletedAt: "desc" },

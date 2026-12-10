@@ -30,12 +30,18 @@ describe("sitemap", () => {
     ]);
   });
 
-  it("queries only PUBLIC, non-hidden, non-deleted vehicles", async () => {
+  it("queries only PUBLIC, non-hidden, non-deleted vehicles of PUBLIC accounts", async () => {
     vehicleFindMany.mockResolvedValue([]);
     userFindMany.mockResolvedValue([]);
     await sitemap();
     expect(vehicleFindMany.mock.calls[0][0].where).toEqual(publiclyIndexable);
-    expect(publiclyIndexable).toEqual({ visibility: "PUBLIC", deletedAt: null, hiddenAt: null });
+    // Anonymous view: vehicles of private accounts are never indexable (lib/visibility.ts).
+    expect(publiclyIndexable).toEqual({
+      visibility: "PUBLIC",
+      deletedAt: null,
+      hiddenAt: null,
+      createdBy: { profileVisibility: "PUBLIC" },
+    });
   });
 
   it("lists only non-banned users who own an indexable vehicle", async () => {

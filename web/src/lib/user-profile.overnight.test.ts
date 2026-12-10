@@ -46,15 +46,24 @@ describe("loadUserProfile vehicle visibility", () => {
   it.each([
     ["another user", { id: "u2", role: "USER" as const }],
     ["a signed-out caller", null],
-  ])("restricts to PUBLIC, non-hidden vehicles for %s", async (_label, viewer) => {
+  ])("restricts to listed (PUBLIC, non-hidden, account rule) vehicles for %s", async (_label, viewer) => {
     setup(viewer);
     await loadUserProfile("owner", viewer?.id);
+    const accountRule = viewer
+      ? { OR: [{ profileVisibility: "PUBLIC" }, { id: "u2" }, { followers: { some: { followerId: "u2", status: "ACCEPTED" } } }] }
+      : { profileVisibility: "PUBLIC" };
     expect(vehicleWhere()).toEqual({
-      createdByUserId: "owner",
-      deletedAt: null,
-      visibility: "PUBLIC",
-      hiddenAt: null,
+      AND: [{ visibility: "PUBLIC", deletedAt: null, hiddenAt: null, createdBy: accountRule }, { createdByUserId: "owner" }],
     });
+  });
+
+  it("counts ACCEPTED follows only", async () => {
+    setup(null);
+    await loadUserProfile("owner");
+    expect(vi.mocked(prisma.follow.count).mock.calls.map((call) => call[0]!.where)).toEqual([
+      { followeeId: "owner", status: "ACCEPTED" },
+      { followerId: "owner", status: "ACCEPTED" },
+    ]);
   });
 
   it.each(["MODERATOR", "ADMIN"] as const)("lets a %s see private vehicles", async (role) => {

@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { loadAuthzUser, requireSession, resolveModerator } from "@/lib/api-auth";
 import { listReportsQuerySchema, createReportRequestSchema } from "@/lib/contracts/report-contracts";
-import { canViewVehicle } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { listReports } from "@/lib/report-queries";
 import { rateLimit } from "@/lib/rate-limit";
+import { viewerCanSeeVehicle } from "@/lib/visibility";
 
 const REPORT_LIMIT = 5;
 const REPORT_WINDOW_MS = 15 * 60 * 1000;
@@ -50,12 +50,12 @@ export async function POST(request: Request) {
     select: { id: true, visibility: true, createdByUserId: true, deletedAt: true, hiddenAt: true },
   });
 
-  // Private vehicles are invisible to non-owners, so reporting them must look like "not found".
+  // Vehicles the reporter may not see (private vehicles, private accounts they do not follow) must look like "not found".
   const loaded = await loadAuthzUser(auth.userId);
   if (!loaded.ok) return loaded.response;
   const reporter = loaded.user;
 
-  if (!vehicle || !canViewVehicle(reporter, vehicle)) {
+  if (!vehicle || !(await viewerCanSeeVehicle(reporter, vehicle))) {
     return apiError("Vehicle not found", 404);
   }
 

@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { vehicleListQuerySchema, vehicleListSuccessSchema } from "@/lib/contracts/vehicle-contracts";
 
+// Signed-out caller: the list is the anonymous view.
+vi.mock("@/auth", () => ({ getAuthSession: vi.fn(async () => null) }));
+
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     vehicle: {
@@ -72,6 +75,7 @@ describe("mobile discovery contract for /api/vehicles", () => {
           visibility: "PUBLIC",
           deletedAt: null,
           hiddenAt: null,
+          createdBy: { profileVisibility: "PUBLIC" },
           manufacturer: { contains: "Toyota", mode: "insensitive" },
           model: { contains: "Corolla", mode: "insensitive" },
           year: 1999,

@@ -55,6 +55,19 @@ enum VehicleVisibility {
   PRIVATE
 }
 
+// Account-level visibility. PRIVATE: the account's PUBLIC vehicles (and their events/photos) are only visible to the
+// owner, moderators/admins and ACCEPTED followers (see src/lib/visibility.ts).
+enum ProfileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+// Following a PRIVATE account starts PENDING until the owner accepts. Only ACCEPTED follows count anywhere.
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+}
+
 // Core identity and moderation roles.
 model User {
   id             String    @id @default(cuid())
@@ -70,6 +83,7 @@ model User {
   avatarKey      String?
   bannedAt       DateTime?
   banReason      String?
+  profileVisibility ProfileVisibility @default(PUBLIC)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -158,6 +172,8 @@ model Follow {
   // Social graph for profile following.
   followerId   String
   followeeId   String
+  // Defaults to ACCEPTED so rows written by older code paths stay valid; requests to PRIVATE accounts set PENDING.
+  status       FollowStatus @default(ACCEPTED)
   createdAt    DateTime @default(now())
 
   follower     User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
@@ -165,6 +181,8 @@ model Follow {
 
   @@id([followerId, followeeId])
   @@index([followeeId])
+  // Follower counts / pending-request lists per account.
+  @@index([followeeId, status])
 }
 
 model Report {

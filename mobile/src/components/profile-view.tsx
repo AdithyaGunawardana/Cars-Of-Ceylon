@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Link, useRouter } from "expo-router";
+import { followButtonFor, followStatusOf, isLocked, isPrivateProfile, statusFromMutation } from "@/lib/follow-state";
 import { isModeratorRole } from "@/lib/permissions";
 import { followUser, listOwnReports, loadProfile, unfollowUser } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
@@ -10,7 +11,7 @@ import { palette, styles } from "@/lib/theme";
 import { HIT_SLOP_BUTTON } from "@/lib/touch";
 import { BanControl } from "@/components/ban-control";
 import { SecondaryButton, errorMessage } from "@/components/ui";
-import type { OwnReport, Profile } from "@/lib/types";
+import type { FollowStatus, OwnReport, Profile } from "@/lib/types";
 
 export function ProfileView({ userId }: { userId: string }) {
   const router = useRouter();
@@ -18,7 +19,8 @@ export function ProfileView({ userId }: { userId: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
-  const [following, setFollowing] = useState(false);
+  const [followStatus, setFollowStatus] = useState<FollowStatus>("NONE");
+  const [followBusy, setFollowBusy] = useState(false);
   const [notFoundTitle, setNotFoundTitle] = useState<string | null>(null);
   const [ownReports, setOwnReports] = useState<OwnReport[] | null>(null);
   const isSelf = userId === session?.user.id;
@@ -49,7 +51,7 @@ export function ProfileView({ userId }: { userId: string }) {
         const payload = await loadProfile(userId);
         if (!active) return;
         setProfile(payload);
-        setFollowing(payload.relationship.isFollowing);
+        setFollowStatus(followStatusOf(payload.relationship));
       } catch (err) {
         if (active) {
           const failure = classifyLoadFailure(err, "User not found", "Failed to load profile.");
@@ -68,19 +70,30 @@ export function ProfileView({ userId }: { userId: string }) {
   }, [userId]);
 
   async function toggleFollow() {
+    if (followBusy) return;
+    setFollowBusy(true);
     try {
-      if (following) {
-        await unfollowUser(userId);
-        setFollowing(false);
-      } else {
-        await followUser(userId);
-        setFollowing(true);
+      const result = followStatus === "NONE" ? await followUser(userId) : await unfollowUser(userId);
+      const next = statusFromMutation(result);
+      setFollowStatus(next);
+      setMessage(null);
+      // Access to a private account's vehicles changes with the follow, so reload what the caller may see.
+      if (isPrivateProfile(profile?.user.profileVisibility) || isLocked(profile ?? {})) {
+        try {
+          setProfile(await loadProfile(userId));
+        } catch {
+          // The follow itself succeeded; keep the current view.
+        }
       }
     } catch (err) {
       setMessage(errorMessage(err, "Follow action failed."));
+    } finally {
+      setFollowBusy(false);
     }
   }
 
+  const followButton = followButtonFor(followStatus);
+  const locked = profile ? isLocked(profile) : false;
   const isModerator = isModeratorRole(session?.user.role);
 
   if (notFoundTitle) {
@@ -117,9 +130,22 @@ export function ProfileView({ userId }: { userId: string }) {
             Account settings
           </Link>
         ) : null}
+        {isPrivateProfile(profile.user.profileVisibility) ? (
+          <View style={styles.chipRow}>
+            <View style={styles.chip}><Text style={styles.chipText}>Private account</Text></View>
+          </View>
+        ) : null}
         {userId !== session?.user.id ? (
-          <Pressable hitSlop={HIT_SLOP_BUTTON} accessibilityRole="button" accessibilityLabel={following ? "Unfollow this user" : "Follow this user"} onPress={toggleFollow} style={styles.primaryButton}>
-            <Text style={styles.primaryButtonText}>{following ? "Unfollow" : "Follow"}</Text>
+          <Pressable
+            hitSlop={HIT_SLOP_BUTTON}
+            accessibilityRole="button"
+            accessibilityLabel={followButton.accessibilityLabel}
+            accessibilityState={{ disabled: followBusy, busy: followBusy }}
+            disabled={followBusy}
+            onPress={toggleFollow}
+            style={[followButton.variant === "primary" ? styles.primaryButton : styles.secondaryButton, followBusy ? styles.buttonDisabled : null]}
+          >
+            <Text style={followButton.variant === "primary" ? styles.primaryButtonText : styles.secondaryButtonText}>{followButton.label}</Text>
           </Pressable>
         ) : null}
         <View style={styles.chipRow}>
@@ -131,7 +157,8 @@ export function ProfileView({ userId }: { userId: string }) {
 
       <View style={styles.screenCard}>
         <Text style={styles.sectionTitle}>Vehicles</Text>
-        {profile.vehicles.map((vehicle) => (
+        {locked ? <Text style={styles.sectionMeta}>This account is private. Follow to see their vehicles.</Text> : null}
+        {!locked && profile.vehicles.map((vehicle) => (
           <Pressable key={vehicle.id} style={styles.listCard} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: vehicle.id } })}>
             <Text style={styles.cardTitle}>{vehicle.manufacturer} {vehicle.model}</Text>
             <Text style={styles.cardMeta}>{vehicle.uniqueIdentifier}</Text>

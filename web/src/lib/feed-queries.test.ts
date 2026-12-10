@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const p = vi.hoisted(() => ({
   follow: { findMany: vi.fn() },
+  user: { findUnique: vi.fn() },
   vehicle: { findMany: vi.fn(), count: vi.fn() },
   vehicleEvent: { findMany: vi.fn(), count: vi.fn() },
   vehiclePhoto: { findMany: vi.fn(), count: vi.fn() },
@@ -22,6 +23,7 @@ beforeEach(() => {
   p.vehicle.count.mockResolvedValue(0);
   p.vehicleEvent.count.mockResolvedValue(0);
   p.vehiclePhoto.count.mockResolvedValue(0);
+  p.user.findUnique.mockResolvedValue({ id: "me", role: "USER" });
 });
 
 describe("listFollowFeed", () => {
@@ -36,8 +38,14 @@ describe("listFollowFeed", () => {
     p.follow.findMany.mockResolvedValue([{ followeeId: "u1" }, { followeeId: "u2" }]);
     await listFollowFeed("me", 2, 5);
     const author = { in: ["u1", "u2"] };
-    const pub = { visibility: "PUBLIC", deletedAt: null, hiddenAt: null };
-    expect(p.vehicle.findMany.mock.calls[0][0].where).toMatchObject({ ...pub, createdByUserId: author, createdBy: { bannedAt: null } });
+    const pub = {
+      visibility: "PUBLIC",
+      deletedAt: null,
+      hiddenAt: null,
+      createdBy: { OR: [{ profileVisibility: "PUBLIC" }, { id: "me" }, { followers: { some: { followerId: "me", status: "ACCEPTED" } } }] },
+    };
+    expect(p.follow.findMany.mock.calls[0][0].where).toEqual({ followerId: "me", status: "ACCEPTED" });
+    expect(p.vehicle.findMany.mock.calls[0][0].where).toEqual({ AND: [pub, { createdByUserId: author, createdBy: { bannedAt: null } }] });
     for (const model of [p.vehicleEvent, p.vehiclePhoto]) {
       const where = model.findMany.mock.calls[0][0].where;
       expect(where).toMatchObject({ userId: author, hiddenAt: null, vehicle: pub, user: { bannedAt: null } });

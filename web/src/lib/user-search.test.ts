@@ -37,8 +37,18 @@ describe("bioPreview", () => {
 });
 
 describe("vehicleCountFilter", () => {
-  it("counts only live, public, unhidden vehicles", () => {
-    expect(vehicleCountFilter()).toEqual({ visibility: "PUBLIC", deletedAt: null, hiddenAt: null });
+  const live = { visibility: "PUBLIC", deletedAt: null, hiddenAt: null };
+  it("counts only live, public, unhidden vehicles of PUBLIC accounts for signed-out viewers", () => {
+    expect(vehicleCountFilter(null)).toEqual({ ...live, createdBy: { profileVisibility: "PUBLIC" } });
+  });
+  it("adds the viewer's own and ACCEPTED-followed private accounts for signed-in viewers", () => {
+    expect(vehicleCountFilter({ id: "v", moderator: false })).toEqual({
+      ...live,
+      createdBy: { OR: [{ profileVisibility: "PUBLIC" }, { id: "v" }, { followers: { some: { followerId: "v", status: "ACCEPTED" } } }] },
+    });
+  });
+  it("keeps the moderator reach (every live, public, unhidden vehicle)", () => {
+    expect(vehicleCountFilter({ id: "m", moderator: true })).toEqual(live);
   });
 });
 
@@ -71,7 +81,9 @@ describe("searchUsers", () => {
     const result = await searchUsers({ q: "an", page: 1, pageSize: 20 }, null);
     expect(result.items).toEqual([{ id: "u1", name: "Ann", image: null, bio: "hi", vehicleCount: 3, followerCount: 2 }]);
     expect(result.pagination).toEqual({ page: 1, pageSize: 20, total: 41, totalPages: 3 });
-    expect(db.vehicle.groupBy.mock.lastCall![0].where).toEqual({ ...vehicleCountFilter(), createdByUserId: { in: ["u1"] } });
+    expect(db.vehicle.groupBy.mock.lastCall![0].where).toEqual({ AND: [vehicleCountFilter(null), { createdByUserId: { in: ["u1"] } }] });
+    // Followers are ACCEPTED follows only.
+    expect(db.follow.groupBy.mock.lastCall![0].where).toEqual({ followeeId: { in: ["u1"] }, status: "ACCEPTED" });
   });
 
   it("adds email and banned for moderators", async () => {

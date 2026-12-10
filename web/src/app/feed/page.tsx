@@ -20,7 +20,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
 
   const requested = Number((await searchParams).page);
   const page = Number.isInteger(requested) && requested >= 1 && requested <= 100 ? requested : 1;
-  const { items, pagination, followingCount } = await listFollowFeed(session.user.id, page, PAGE_SIZE);
+  const { items, pagination, followingCount } = await listFollowFeed(session.user.id, page, PAGE_SIZE, session.issuedAt);
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">

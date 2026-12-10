@@ -3,6 +3,7 @@ import { getAuthSession } from "@/auth";
 import { apiError } from "@/lib/api-errors";
 import { canManageVehicle, isModerator, type AuthzUser } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
+import { viewerCanSeeVehicle } from "@/lib/visibility";
 
 // Guard results: callers do `if (!guard.ok) return guard.response;` and then use the typed payload.
 export type Guard<T> = ({ ok: true } & T) | { ok: false; response: NextResponse };
@@ -66,10 +67,14 @@ export async function resolveVehicleManager(
     user: AuthzUser;
   }>
 > {
+  // Visibility (lib/visibility.ts): managers only. Owners and moderators can always see the vehicle. Other callers get
+  // 403 only for a vehicle they may see; a vehicle they may not see (PRIVATE, hidden, or on a private account they do
+  // not follow) answers 404 exactly like a missing one, so write paths are no existence oracle. Soft-deleted vehicles
+  // in the restore flow keep their 403.
   const [vehicle, user] = await Promise.all([
     prisma.vehicle.findUnique({
       where: { id: vehicleId },
-      select: { id: true, createdByUserId: true, deletedAt: true, deletedById: true },
+      select: { id: true, createdByUserId: true, deletedAt: true, deletedById: true, visibility: true, hiddenAt: true },
     }),
     prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } }),
   ]);
@@ -81,7 +86,14 @@ export async function resolveVehicleManager(
     return { ok: false, response: errorResponse("Unauthorized", 401) };
   }
   if (!canManageVehicle(user, vehicle)) {
+    if (!vehicle.deletedAt && !(await viewerCanSeeVehicle(user, vehicle))) {
+      return { ok: false, response: errorResponse("Vehicle not found", 404) };
+    }
     return { ok: false, response: errorResponse("Forbidden", 403) };
   }
-  return { ok: true, vehicle, user };
+  return {
+    ok: true,
+    vehicle: { id: vehicle.id, createdByUserId: vehicle.createdByUserId, deletedAt: vehicle.deletedAt, deletedById: vehicle.deletedById },
+    user,
+  };
 }

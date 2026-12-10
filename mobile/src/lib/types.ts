@@ -84,6 +84,8 @@ export type Profile = {
     email?: string | null;
     image?: string | null;
     profile?: unknown;
+    // Additive (private profiles); absent on older servers, which means PUBLIC.
+    profileVisibility?: ProfileVisibility;
   };
   stats: {
     vehicleCount: number;
@@ -93,9 +95,23 @@ export type Profile = {
   relationship: {
     isSelf: boolean;
     isFollowing: boolean;
+    // Additive; absent on older servers (derive from isFollowing, see follow-state.ts).
+    followStatus?: FollowStatus;
   };
+  // True when the account is PRIVATE and the caller may not see its vehicles. Absent on older servers (= false).
+  locked?: boolean;
   vehicles: VehicleListItem[];
 };
+
+export type ProfileVisibility = "PUBLIC" | "PRIVATE";
+export type FollowStatus = "NONE" | "PENDING" | "ACCEPTED";
+
+// Mirrors followMutationWireSchema (POST/DELETE /api/users/:id/follow); DELETE answers status null.
+export type FollowMutation = { following: boolean; status: "PENDING" | "ACCEPTED" | null };
+
+// Mirrors followRequestListWireSchema (GET /api/account/follow-requests).
+export type FollowRequest = { followerId: string; name: string | null; image: string | null; createdAt: string };
+export type FollowRequestPage = { items: FollowRequest[]; pagination: Pagination; pendingCount: number };
 
 // Mirrors ownReportWireSchema (web/src/lib/contracts/response-schemas.ts, GET /api/account/reports).
 export type OwnReport = {
@@ -139,6 +155,8 @@ export type Account = {
   image: string | null;
   bio: string | null;
   emailVerified: boolean;
+  // Additive; absent on older servers, which means PUBLIC.
+  profileVisibility?: ProfileVisibility;
 };
 
 export type DeletedVehicle = {

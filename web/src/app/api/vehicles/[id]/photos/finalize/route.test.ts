@@ -1,4 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The vehicles in these tests are visible to every caller, so a non-manager gets 403 (not the "not found" answer that
+// resolveVehicleManager gives for a vehicle the caller may not see; that path is covered in lib/api-auth.test.ts and
+// tests/integration/private-profiles-review.integration.test.ts).
+vi.mock("@/lib/visibility", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/visibility")>()),
+  viewerCanSeeVehicle: vi.fn(async () => true),
+}));
 import { photoApiErrorSchema, photoFinalizeSuccessSchema } from "@/lib/contracts/photo-contracts";
 
 // Mock auth so tests can exercise access control deterministically.

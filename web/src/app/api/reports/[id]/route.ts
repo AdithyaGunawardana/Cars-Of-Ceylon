@@ -27,6 +27,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!moderator.ok) return moderator.response;
   const currentUser = moderator.user;
 
+  // Visibility (lib/visibility.ts): moderator-only (resolveModerator above).
   const existing = await prisma.report.findUnique({
     where: { id: parsedParams.data.id },
     select: { id: true, status: true },

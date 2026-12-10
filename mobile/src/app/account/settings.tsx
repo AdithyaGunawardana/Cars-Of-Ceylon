@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Switch, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Link } from "expo-router";
 import { PASSWORD_MAX, validateBio, validateName, validateNewPassword } from "@/lib/account-form";
@@ -31,6 +31,9 @@ export default function AccountSettingsScreen() {
   const [passwordMsg, setPasswordMsg] = useState<Msg>(null);
 
   const [verifyMsg, setVerifyMsg] = useState<Msg>(null);
+
+  const [privacyBusy, setPrivacyBusy] = useState(false);
+  const [privacyMsg, setPrivacyMsg] = useState<Msg>(null);
 
   useEffect(() => {
     let active = true;
@@ -68,6 +71,20 @@ export default function AccountSettingsScreen() {
       setProfileMsg({ text: "Profile saved.", tone: "info" });
     } catch (err) {
       setProfileMsg({ text: errorMessage(err, "Could not save your profile."), tone: "error" });
+    }
+  }
+
+  async function setPrivateAccount(isPrivate: boolean) {
+    try {
+      setPrivacyBusy(true);
+      setPrivacyMsg(null);
+      const updated = await updateAccount({ profileVisibility: isPrivate ? "PRIVATE" : "PUBLIC" });
+      setAccount(updated);
+      setPrivacyMsg({ text: isPrivate ? "Your account is now private." : "Your account is now public.", tone: "info" });
+    } catch (err) {
+      setPrivacyMsg({ text: errorMessage(err, "Could not change your account privacy."), tone: "error" });
+    } finally {
+      setPrivacyBusy(false);
     }
   }
 
@@ -141,6 +158,28 @@ export default function AccountSettingsScreen() {
         <TextInput value={bio} onChangeText={setBio} placeholder="Bio (optional)" placeholderTextColor={palette.muted} style={[styles.input, styles.textArea]} multiline maxLength={500} />
         <PrimaryButton label="Save profile" onPress={saveProfile} />
         <Notice text={profileMsg?.text ?? null} tone={profileMsg?.tone} />
+      </View>
+
+      <View style={styles.screenCard}>
+        <Text style={styles.sectionTitle}>Privacy</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
+          <Text style={[styles.bodyText, { flex: 1 }]}>Private account</Text>
+          <Switch
+            value={account.profileVisibility === "PRIVATE"}
+            onValueChange={setPrivateAccount}
+            disabled={privacyBusy}
+            accessibilityLabel="Private account"
+            trackColor={{ false: palette.border, true: palette.secondary }}
+            thumbColor={palette.paper}
+          />
+        </View>
+        <Text style={styles.sectionMeta}>
+          Only people you approve can see your public vehicles, events and photos. Anyone can still see your name, photo and bio. Switching back to public approves all pending requests.
+        </Text>
+        <Notice text={privacyMsg?.text ?? null} tone={privacyMsg?.tone} />
+        <Link href="/account/follow-requests" style={styles.linkText}>
+          Follow requests
+        </Link>
       </View>
 
       <View style={styles.screenCard}>

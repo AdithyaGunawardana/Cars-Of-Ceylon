@@ -3,9 +3,10 @@
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ChangeEvent, FormEvent, useState } from "react";
+import { visibilityPatchBody, visibilitySavedMessage } from "@/lib/follow-ui";
 import { inputClass, primaryButtonClass, readApiError, secondaryButtonClass, textareaClass } from "@/lib/client-utils";
 
-type Props = { initial: { name: string; bio: string; image: string }; storageEnabled?: boolean };
+type Props = { initial: { name: string; bio: string; image: string; profileVisibility: "PUBLIC" | "PRIVATE" }; storageEnabled?: boolean };
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
 function NoticeBox({ notice, id }: { notice: Notice; id?: string }) {
@@ -27,6 +28,9 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
   const [avatar, setAvatar] = useState(initial.image);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState<Notice>(null);
+  const [isPrivate, setIsPrivate] = useState(initial.profileVisibility === "PRIVATE");
+  const [privacyNotice, setPrivacyNotice] = useState<Notice>(null);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
 
   // Direct-to-storage upload: presign -> PUT -> finalize (the server re-checks size and type).
   async function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
@@ -105,6 +109,29 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
     }
     setProfileNotice({ kind: "ok", text: "Profile saved." });
     router.refresh();
+  }
+
+  async function savePrivacy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSavingPrivacy(true);
+    setPrivacyNotice(null);
+    try {
+      const response = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(visibilityPatchBody(isPrivate)),
+      });
+      if (!response.ok) {
+        setPrivacyNotice({ kind: "error", text: await readApiError(response, "Failed to save privacy setting.") });
+        return;
+      }
+      setPrivacyNotice({ kind: "ok", text: visibilitySavedMessage(isPrivate) });
+      router.refresh();
+    } catch {
+      setPrivacyNotice({ kind: "error", text: "Failed to save privacy setting." });
+    } finally {
+      setSavingPrivacy(false);
+    }
   }
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
@@ -196,6 +223,29 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
 
         <button type="submit" disabled={savingProfile} className={`${primaryButtonClass} justify-self-start`}>
           {savingProfile ? "Saving..." : "Save profile"}
+        </button>
+      </form>
+
+      <form onSubmit={savePrivacy} className="grid gap-3 rounded-[1.5rem] bg-white p-6 ring-1 ring-outline-variant/70">
+        <h2 className="font-serif text-xl text-primary">Privacy</h2>
+        <NoticeBox notice={privacyNotice} id="privacy-error" />
+        <label className="flex items-start gap-3 text-sm text-primary">
+          <input
+            type="checkbox"
+            name="profileVisibility"
+            checked={isPrivate}
+            onChange={(e) => setIsPrivate(e.target.checked)}
+            aria-describedby={privacyNotice?.kind === "error" ? "privacy-help privacy-error" : "privacy-help"}
+            className="mt-1 h-4 w-4 accent-primary"
+          />
+          <span className="font-semibold">Private account</span>
+        </label>
+        <p id="privacy-help" className="text-sm text-on-surface-variant">
+          Only people you approve can see your public vehicles, events and photos. Anyone can still see your name, photo and bio.
+          Switching back to public approves all pending requests.
+        </p>
+        <button type="submit" disabled={savingPrivacy} className={`${primaryButtonClass} justify-self-start`}>
+          {savingPrivacy ? "Saving..." : "Save privacy"}
         </button>
       </form>
 

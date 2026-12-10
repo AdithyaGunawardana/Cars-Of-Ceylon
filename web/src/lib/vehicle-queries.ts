@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { vehicleListQuerySchema } from "@/lib/contracts/vehicle-contracts";
 import { prisma } from "@/lib/prisma";
-import { visibleContentCount } from "@/lib/seo";
+import { contentCountSelect, listedVehicleSql, listedVehicleWhere, type Viewer } from "@/lib/visibility";
 
 export type VehicleListQuery = ReturnType<typeof vehicleListQuerySchema.parse>;
 
@@ -17,7 +17,9 @@ export function parseVehicleListParams(raw: Record<string, string | string[] | u
   return vehicleListQuerySchema.safeParse(cleaned);
 }
 
-export function buildPublicVehicleWhere(query: VehicleListQuery): Prisma.VehicleWhereInput {
+// Filters on top of "vehicles this viewer can see in lists" (lib/visibility.ts). The filter keys below never collide
+// with the visibility keys (visibility, deletedAt, hiddenAt, createdBy).
+export function buildPublicVehicleWhere(query: VehicleListQuery, viewer: Viewer): Prisma.VehicleWhereInput {
   const { manufacturer, model, year, yearFrom, yearTo, search, color, fuelType, transmission, bodyType } = query;
 
   // Structured attribute filters read the JSON column (see lib/vehicle-attributes.ts).
@@ -29,9 +31,7 @@ export function buildPublicVehicleWhere(query: VehicleListQuery): Prisma.Vehicle
   ];
 
   return {
-    visibility: "PUBLIC",
-    deletedAt: null,
-    hiddenAt: null,
+    ...listedVehicleWhere(viewer),
     ...(manufacturer ? { manufacturer: { contains: manufacturer, mode: "insensitive" } } : {}),
     ...(model ? { model: { contains: model, mode: "insensitive" } } : {}),
     ...(year ? { year } : {}),
@@ -55,12 +55,13 @@ function escapeLike(value: string) {
   return value.replace(/[\\%_]/g, (char) => "\\" + char);
 }
 
-// Ranked full-text search over public vehicles. Combines Postgres full-text matching (stemming-free "simple"
+// Ranked full-text search over the vehicles `viewer` may see in lists (lib/visibility.ts). Combines Postgres full-text matching (stemming-free "simple"
 // config, so plates and model codes tokenize predictably) with substring matching so partial words such as
 // "coro" still find "Corolla". Timeline titles/details are searchable too.
 // Every WHERE arm is backed by a GIN index (migration search_gin_indexes); keep the expressions identical to it.
 // Matching is per field group (vehicle fields, or a single event), `d.doc` is only used for ranking.
-export async function searchPublicVehicleIds(q: string): Promise<string[]> {
+// Visibility is applied only in the final WHERE (listedVehicleSql), so the GIN-backed arms above stay untouched.
+export async function searchPublicVehicleIds(q: string, viewer: Viewer): Promise<string[]> {
   const like = `%${escapeLike(q)}%`;
   // `d.doc` is one search document per vehicle: its own fields plus the text of its visible timeline events.
   const rows = await prisma.$queryRaw<{ id: string }[]>`
@@ -90,7 +91,7 @@ export async function searchPublicVehicleIds(q: string): Promise<string[]> {
         coalesce((SELECT string_agg(e."title" || ' ' || coalesce(e."details", ''), ' ') FROM "VehicleEvent" e WHERE e."vehicleId" = v."id" AND e."hiddenAt" IS NULL), '')
       ) AS doc
     ) d
-    WHERE v."visibility" = 'PUBLIC' AND v."deletedAt" IS NULL AND v."hiddenAt" IS NULL
+    WHERE ${listedVehicleSql(viewer)}
     ORDER BY
       ts_rank(d.doc, websearch_to_tsquery('simple', ${q})) DESC,
       (v."manufacturer" ILIKE ${like} OR v."model" ILIKE ${like}) DESC,
@@ -109,18 +110,20 @@ const orderByForSort = {
 
 const listInclude = {
   createdBy: { select: { id: true, name: true } },
-  _count: visibleContentCount,
+  // Listed vehicles are shown with public counts (moderator-hidden content excluded), whoever is looking.
+  _count: contentCountSelect(false),
 } satisfies Prisma.VehicleInclude;
 
 // Single implementation behind both GET /api/vehicles and the /vehicles page so filters never drift.
-export async function listPublicVehicles(query: VehicleListQuery) {
-  const where = buildPublicVehicleWhere(query);
+// `viewer` decides which private-account vehicles appear (owner, moderators, ACCEPTED followers).
+export async function listPublicVehicles(query: VehicleListQuery, viewer: Viewer) {
+  const where = buildPublicVehicleWhere(query, viewer);
   const { page, pageSize, q } = query;
   const sort = query.sort ?? (q ? "relevance" : "newest");
   const paging = { skip: (page - 1) * pageSize, take: pageSize };
 
   // Text search narrows to ranked ids first; the remaining filters still apply on top.
-  const rankedIds = q ? await searchPublicVehicleIds(q) : null;
+  const rankedIds = q ? await searchPublicVehicleIds(q, viewer) : null;
   const scopedWhere: Prisma.VehicleWhereInput = rankedIds ? { AND: [where, { id: { in: rankedIds } }] } : where;
 
   if (rankedIds && sort === "relevance") {
@@ -128,6 +131,7 @@ export async function listPublicVehicles(query: VehicleListQuery) {
     const matchingIds = new Set(matching.map((row) => row.id));
     const ordered = rankedIds.filter((id) => matchingIds.has(id));
     const pageIds = ordered.slice(paging.skip, paging.skip + paging.take);
+    // pageIds come from `matching`, which already applied the viewer's visibility (scopedWhere).
     const rows = await prisma.vehicle.findMany({ where: { id: { in: pageIds } }, include: listInclude });
     const byId = new Map(rows.map((row) => [row.id, row]));
     const items = pageIds.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
@@ -169,7 +173,8 @@ export function withUploader<T extends { user: { id: string; name: string | null
   return { ...rest, uploader: user };
 }
 
-// Full vehicle record used by GET /api/vehicles/:id and the detail page.
+// Full vehicle record used by GET /api/vehicles/:id and the detail page. No visibility filter: callers must check
+// `viewerCanSeeVehicle` (lib/visibility.ts) and answer "not found" when it is false.
 export async function getVehicleDetail(id: string) {
   const vehicle = await prisma.vehicle.findUnique({
     where: { id },

@@ -87,6 +87,8 @@ describe("api wrappers", () => {
     ["loadProfile", () => api.loadProfile("u1"), "/api/users/u1", undefined],
     ["followUser", () => api.followUser("u1"), "/api/users/u1/follow", { method: "POST" }],
     ["unfollowUser", () => api.unfollowUser("u1"), "/api/users/u1/follow", { method: "DELETE" }],
+    ["respondToFollowRequest", () => api.respondToFollowRequest("u9", "accept"), "/api/account/follow-requests/u9", { method: "PATCH", json: { action: "accept" } }],
+    ["removeFollower", () => api.removeFollower("u9"), "/api/account/followers/u9", { method: "DELETE" }],
     ["changePassword", () => api.changePassword("a", "b"), "/api/account/password", { json: { currentPassword: "a", newPassword: "b" } }],
     ["requestAvatarUpload", () => api.requestAvatarUpload({ fileType: "image/png", fileSize: 1 }), "/api/account/avatar/upload-url", { json: { fileType: "image/png", fileSize: 1 } }],
     ["finalizeAvatar", () => api.finalizeAvatar("k"), "/api/account/avatar/finalize", { json: { storageKey: "k" } }],
@@ -112,5 +114,18 @@ describe("api wrappers", () => {
     req.mockResolvedValueOnce({ user: { id: "u1", name: "N" } });
     await expect(api.updateAccount({ name: "N" })).resolves.toEqual({ id: "u1", name: "N" });
     expect(req).toHaveBeenCalledWith("/api/account", { method: "PATCH", json: { name: "N" } });
+  });
+
+  it("listFollowRequests passes page and pageSize with defaults", async () => {
+    await api.listFollowRequests();
+    expect(req).toHaveBeenLastCalledWith("/api/account/follow-requests", {}, { query: { page: 1, pageSize: 20 } });
+    await api.listFollowRequests({ page: 3, pageSize: 5 });
+    expect(req).toHaveBeenLastCalledWith("/api/account/follow-requests", {}, { query: { page: 3, pageSize: 5 } });
+  });
+
+  it("updateAccount carries profileVisibility", async () => {
+    req.mockResolvedValueOnce({ user: { id: "u1", profileVisibility: "PRIVATE" } });
+    await expect(api.updateAccount({ profileVisibility: "PRIVATE" })).resolves.toEqual({ id: "u1", profileVisibility: "PRIVATE" });
+    expect(req).toHaveBeenLastCalledWith("/api/account", { method: "PATCH", json: { profileVisibility: "PRIVATE" } });
   });
 });

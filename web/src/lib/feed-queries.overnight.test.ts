@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     follow: { findMany: vi.fn() },
+    user: { findUnique: vi.fn() },
     vehicle: { findMany: vi.fn(), count: vi.fn() },
     vehicleEvent: { findMany: vi.fn(), count: vi.fn() },
     vehiclePhoto: { findMany: vi.fn(), count: vi.fn() },
@@ -13,7 +14,20 @@ vi.mock("@/lib/read-url", () => ({ withReadUrls: vi.fn(async (rows: unknown[]) =
 import { prisma } from "@/lib/prisma";
 import { listFollowFeed } from "./feed-queries";
 
-const PUBLIC = { visibility: "PUBLIC", deletedAt: null, hiddenAt: null };
+// What viewer u1 (a regular user) may see in lists: PUBLIC vehicles of PUBLIC accounts, of their own account, or of
+// accounts they follow with an ACCEPTED follow (lib/visibility.ts).
+const PUBLIC = {
+  visibility: "PUBLIC",
+  deletedAt: null,
+  hiddenAt: null,
+  createdBy: {
+    OR: [
+      { profileVisibility: "PUBLIC" },
+      { id: "u1" },
+      { followers: { some: { followerId: "u1", status: "ACCEPTED" } } },
+    ],
+  },
+};
 
 describe("listFollowFeed", () => {
   beforeEach(() => {
@@ -24,6 +38,7 @@ describe("listFollowFeed", () => {
     vi.mocked(prisma.vehicle.count).mockResolvedValue(0);
     vi.mocked(prisma.vehicleEvent.count).mockResolvedValue(0);
     vi.mocked(prisma.vehiclePhoto.count).mockResolvedValue(0);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u1", role: "USER" } as never);
   });
 
   it("returns an empty feed without querying content when the user follows nobody", async () => {
@@ -38,11 +53,12 @@ describe("listFollowFeed", () => {
 
     await listFollowFeed("u1", 2, 10);
 
-    expect(prisma.follow.findMany).toHaveBeenCalledWith({ where: { followerId: "u1" }, select: { followeeId: true } });
+    // PENDING follow requests never feed the feed.
+    expect(prisma.follow.findMany).toHaveBeenCalledWith({ where: { followerId: "u1", status: "ACCEPTED" }, select: { followeeId: true } });
     const authors = { in: ["a", "b"] };
 
     const vehicleWhere = vi.mocked(prisma.vehicle.findMany).mock.calls[0][0]!;
-    expect(vehicleWhere.where).toEqual({ ...PUBLIC, createdByUserId: authors, createdBy: { bannedAt: null } });
+    expect(vehicleWhere.where).toEqual({ AND: [PUBLIC, { createdByUserId: authors, createdBy: { bannedAt: null } }] });
     expect(vehicleWhere.take).toBe(20);
 
     const eventWhere = vi.mocked(prisma.vehicleEvent.findMany).mock.calls[0][0]!;

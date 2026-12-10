@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 type RouteContext = { params: Promise<{ id: string; eventId: string }> };
 
 // Event must belong to the vehicle in the URL, otherwise it is treated as missing.
+// Visibility (lib/visibility.ts): only called after resolveVehicleManager (owner/moderator), and returns ids only.
 async function findEventOfVehicle(vehicleId: string, eventId: string) {
   const event = await prisma.vehicleEvent.findUnique({
     where: { id: eventId },

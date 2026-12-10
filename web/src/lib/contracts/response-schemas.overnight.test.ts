@@ -53,9 +53,10 @@ const samples: [string, { safeParse: (v: unknown) => { success: boolean } }, unk
     "profileWireSchema",
     profileWireSchema,
     {
-      user: { id: "u", name: null, email: null, image: null, profile: null },
+      user: { id: "u", name: null, email: null, image: null, profile: null, profileVisibility: "PUBLIC" },
       stats: { vehicleCount: 0, followerCount: 0, followingCount: 0 },
-      relationship: { isSelf: false, isFollowing: false },
+      relationship: { isSelf: false, isFollowing: false, followStatus: "NONE" },
+      locked: false,
       vehicles: [{ ...vehicleFields, _count: { photos: 0, events: 0 } }],
     },
   ],
