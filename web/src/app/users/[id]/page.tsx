@@ -40,7 +40,7 @@ export default async function UserProfilePage({
 }) {
   const { id } = await params;
   const session = await getAuthSession();
-  const profile = await loadUserProfile(id, session?.user?.id);
+  const profile = await loadUserProfile(id, session?.user?.id, session?.issuedAt);
 
   if (!profile) {
     notFound();

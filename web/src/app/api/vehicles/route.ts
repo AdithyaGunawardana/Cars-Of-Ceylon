@@ -6,7 +6,7 @@ import { requireSession } from "@/lib/api-auth";
 import { createVehicleRequestSchema, vehicleListQuerySchema } from "@/lib/contracts/vehicle-contracts";
 import { prisma } from "@/lib/prisma";
 import { listPublicVehicles } from "@/lib/vehicle-queries";
-import { resolveViewer } from "@/lib/visibility";
+import { viewerFromSession } from "@/lib/visibility";
 
 // Lists the vehicles the caller may see (lib/visibility.ts) with filters/pagination. The session is optional:
 // signed-in owners, moderators and ACCEPTED followers also get PUBLIC vehicles of private accounts.
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   }
 
   const session = await getAuthSession();
-  const viewer = await resolveViewer(session?.user?.id);
+  const viewer = await viewerFromSession(session);
   return NextResponse.json(await listPublicVehicles(parsed.data, viewer));
 }
 

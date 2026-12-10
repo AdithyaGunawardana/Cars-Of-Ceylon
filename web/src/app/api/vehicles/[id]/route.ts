@@ -14,7 +14,7 @@ import { writeModerationLog } from "@/lib/moderation-log";
 import { prisma } from "@/lib/prisma";
 import { withReadUrls } from "@/lib/read-url";
 import { getVehicleDetail, redactHiddenContent } from "@/lib/vehicle-queries";
-import { resolveViewer, viewerCanSeeVehicle } from "@/lib/visibility";
+import { viewerCanSeeVehicle, viewerFromSession } from "@/lib/visibility";
 
 // Returns one vehicle with timeline/photos and enforces private visibility rules.
 export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
@@ -33,7 +33,7 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
 
   // Deleted, hidden and private records, and vehicles of private accounts, follow lib/visibility.ts.
   const session = await getAuthSession();
-  const viewer = await resolveViewer(session?.user?.id);
+  const viewer = await viewerFromSession(session);
   // Return 404 for unauthorized access to avoid leaking record existence.
   if (!(await viewerCanSeeVehicle(viewer, found))) {
     return apiError("Vehicle not found", 404);

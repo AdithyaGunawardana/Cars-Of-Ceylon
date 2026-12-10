@@ -16,10 +16,11 @@ const actorSelect = { id: true, name: true } as const;
 // newest first, limited to what this user may see (lib/visibility.ts): that also drops events/photos a followed
 // person added to somebody else's vehicle the user may not see.
 // Each source is over-fetched to `page * pageSize` so the merged list can be sliced for any page.
-export async function listFollowFeed(userId: string, page: number, pageSize: number) {
+// `issuedAt` (Session.issuedAt) lets a suspended or signed-out session read only what a signed-out visitor could.
+export async function listFollowFeed(userId: string, page: number, pageSize: number, issuedAt?: number) {
   const [follows, viewer] = await Promise.all([
     prisma.follow.findMany({ where: { followerId: userId, status: "ACCEPTED" }, select: { followeeId: true } }),
-    resolveViewer(userId),
+    resolveViewer(userId, issuedAt),
   ]);
   const followeeIds = follows.map((follow) => follow.followeeId);
   if (followeeIds.length === 0) {

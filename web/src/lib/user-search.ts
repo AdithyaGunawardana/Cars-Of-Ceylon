@@ -3,7 +3,7 @@ import { getAuthSession } from "@/auth";
 import { isModerator } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { resolveNullableReadUrl } from "@/lib/read-url";
-import { listedVehicleWhere, type Viewer } from "@/lib/visibility";
+import { listedVehicleWhere, resolveViewer, type Viewer } from "@/lib/visibility";
 
 // Shared by GET /api/users and the web people search, so both return identical results.
 // The name match is backed by the GIN trigram index User_name_trgm_idx (migration user_name_trgm_index).
@@ -50,18 +50,16 @@ export function vehicleCountFilter(viewer: UserSearchViewer): Prisma.VehicleWher
   return listedVehicleWhere(toVisibilityViewer(viewer));
 }
 
-// Optional session -> viewer. Suspended accounts are treated like signed-out visitors, so a banned moderator
-// gets no extra reach.
-export async function resolveSearchViewer(userId: string | null | undefined): Promise<UserSearchViewer> {
-  if (!userId) return null;
-  const account = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, bannedAt: true } });
-  if (!account || account.bannedAt) return null;
-  return { id: account.id, moderator: isModerator(account) };
+// Optional session -> viewer. Suspended accounts (and sessions signed out by a password reset) are treated like
+// signed-out visitors, so a banned moderator gets no extra reach. Same rule as every other read path (resolveViewer).
+export async function resolveSearchViewer(userId: string | null | undefined, issuedAt?: number): Promise<UserSearchViewer> {
+  const account = await resolveViewer(userId, issuedAt);
+  return account ? { id: account.id, moderator: isModerator(account) } : null;
 }
 
 export async function getSearchViewerFromSession(): Promise<UserSearchViewer> {
   const session = await getAuthSession();
-  return resolveSearchViewer(session?.user?.id);
+  return resolveSearchViewer(session?.user?.id, session?.issuedAt);
 }
 
 type Row = {

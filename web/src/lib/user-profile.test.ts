@@ -12,8 +12,8 @@ import { loadUserProfile } from "@/lib/user-profile";
 
 const target = { id: "t", name: "T", email: "t@x.lk", image: null, avatarKey: null, profile: null, bannedAt: new Date(0), role: "USER" };
 
-function setup(viewer: { id: string; role: string } | null) {
-  p.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => (where.id === "t" ? target : viewer));
+function setup(viewer: { id: string; role: string } | null, profileUser: Record<string, unknown> = target) {
+  p.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => (where.id === "t" ? profileUser : viewer));
 }
 
 beforeEach(() => {
@@ -41,7 +41,8 @@ describe("loadUserProfile", () => {
   });
 
   it("the owner sees own email and private vehicles but no moderator fields", async () => {
-    setup({ id: "t", role: "USER" });
+    // `target` is suspended (for the moderator tests); a suspended viewer reads like a signed-out visitor, see below.
+    setup({ id: "t", role: "USER" }, { ...target, bannedAt: null });
     const r = await loadUserProfile("t", "t");
     expect(r!.user.email).toBe("t@x.lk");
     expect(r!.user).not.toHaveProperty("bannedAt");
@@ -77,8 +78,26 @@ describe("loadUserProfile", () => {
     expect(r!.relationship).toEqual({ isSelf: false, isFollowing: false, followStatus: "PENDING" });
   });
 
+  it("a suspended viewer (even the owner) reads the profile like a signed-out visitor", async () => {
+    // The viewer row is the suspended `target` itself.
+    setup(null);
+    p.user.findUnique.mockImplementation(async () => ({ ...target, profileVisibility: "PRIVATE" }));
+    const r = await loadUserProfile("t", "t");
+    expect(r!.user.email).toBeNull();
+    expect(r!.relationship.isSelf).toBe(false);
+    expect(r).toMatchObject({ locked: true, vehicles: [] });
+    expect(p.vehicle.findMany).not.toHaveBeenCalled();
+  });
+
+  it("a session issued before a password reset reads the profile like a signed-out visitor", async () => {
+    const self = { ...target, bannedAt: null, sessionsValidAfter: new Date(2000) };
+    setup(null, self);
+    expect((await loadUserProfile("t", "t", 1000))!.user.email).toBeNull();
+    expect((await loadUserProfile("t", "t", 3000))!.user.email).toBe("t@x.lk");
+  });
+
   describe("locked profiles of PRIVATE accounts", () => {
-    const privateTarget = { ...target, profileVisibility: "PRIVATE" };
+    const privateTarget = { ...target, bannedAt: null, profileVisibility: "PRIVATE" };
     const setupPrivate = (viewer: { id: string; role: string } | null) =>
       p.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => (where.id === "t" ? privateTarget : viewer));
 

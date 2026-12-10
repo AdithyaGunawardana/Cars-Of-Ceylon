@@ -172,9 +172,27 @@ describe("lookups", () => {
 
   it("resolveViewer loads id and role from the database", async () => {
     expect(await resolveViewer(undefined)).toBeNull();
-    db.user.findUnique.mockResolvedValueOnce({ id: "u", role: "ADMIN" });
+    db.user.findUnique.mockResolvedValueOnce({ id: "u", role: "ADMIN", bannedAt: null, sessionsValidAfter: null });
     expect(await resolveViewer("u")).toEqual({ id: "u", role: "ADMIN" });
-    expect(db.user.findUnique).toHaveBeenCalledWith({ where: { id: "u" }, select: { id: true, role: true } });
+    expect(db.user.findUnique).toHaveBeenCalledWith({
+      where: { id: "u" },
+      select: { id: true, role: true, bannedAt: true, sessionsValidAfter: true },
+    });
+  });
+
+  it("resolveViewer treats suspended accounts and signed-out sessions as a signed-out visitor", async () => {
+    db.user.findUnique.mockResolvedValueOnce(null);
+    expect(await resolveViewer("gone")).toBeNull();
+    db.user.findUnique.mockResolvedValueOnce({ id: "m", role: "MODERATOR", bannedAt: new Date(), sessionsValidAfter: null });
+    expect(await resolveViewer("m")).toBeNull();
+    const reset = { id: "u", role: "USER", bannedAt: null, sessionsValidAfter: new Date(2000) };
+    db.user.findUnique.mockResolvedValueOnce(reset);
+    expect(await resolveViewer("u", 1000)).toBeNull();
+    db.user.findUnique.mockResolvedValueOnce(reset);
+    expect(await resolveViewer("u", 2000)).toEqual({ id: "u", role: "USER" });
+    // Without a session issue time (no session at hand) only the ban is checked.
+    db.user.findUnique.mockResolvedValueOnce(reset);
+    expect(await resolveViewer("u")).toEqual({ id: "u", role: "USER" });
   });
 });
 

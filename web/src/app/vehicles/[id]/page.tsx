@@ -14,7 +14,7 @@ import { getPublicVehicleSeo, truncate } from "@/lib/seo";
 import { ATTRIBUTE_LABELS, labelForOption, readAttributes, type VehicleAttributes } from "@/lib/vehicle-attributes";
 import { withReadUrls } from "@/lib/read-url";
 import { getVehicleDetail, redactHiddenContent } from "@/lib/vehicle-queries";
-import { resolveViewer, viewerCanSeeVehicle } from "@/lib/visibility";
+import { viewerCanSeeVehicle, viewerFromSession } from "@/lib/visibility";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -52,7 +52,7 @@ export default async function VehicleDetailPage({
   }
 
   // Compute permissions once and pass them to the contribution/management controls.
-  const currentUser = await resolveViewer(session?.user?.id);
+  const currentUser = await viewerFromSession(session);
 
   // Match API behavior (lib/visibility.ts): anything this viewer may not see is a 404, like a missing vehicle.
   if (!(await viewerCanSeeVehicle(currentUser, found))) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getAuthSession } from "@/auth";
 import { ModerationReportsBoard } from "@/components/moderation-reports-board";
-import { prisma } from "@/lib/prisma";
+import { viewerFromSession } from "@/lib/visibility";
 import { listReports, parseReportListParams } from "@/lib/report-queries";
 
 export default async function ModerationReportsPage({
@@ -26,10 +26,8 @@ export default async function ModerationReportsPage({
     );
   }
 
-  const currentUser = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { id: true, role: true },
-  });
+  // Suspended moderators (and sessions signed out by a password reset) get no moderator reach, like the API.
+  const currentUser = await viewerFromSession(session);
 
   if (!currentUser || (currentUser.role !== "MODERATOR" && currentUser.role !== "ADMIN")) {
     return (

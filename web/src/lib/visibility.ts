@@ -53,10 +53,24 @@ export function canViewVehicleWith(viewer: Viewer | undefined, vehicle: VehicleV
 // --- Lookups ----------------------------------------------------------------------------------------------------
 
 // Loads the viewer's identity and role from the database (never trust a cached session role).
-// Suspension is deliberately not considered here: visibility for banned accounts is unchanged by this module.
-export async function resolveViewer(userId: string | null | undefined): Promise<Viewer> {
+// A suspended account, and a session issued before the account's sessionsValidAfter (password reset), read exactly like
+// a signed-out visitor: no owner, moderator or ACCEPTED-follower reach. This matches requireSession (writes), mobile
+// token refresh and people search (lib/user-search.ts), so a ban or a reset cuts access to private-account content at once.
+// `issuedAt` is the session's issue time in ms (Session.issuedAt); pass it whenever a session is at hand.
+export async function resolveViewer(userId: string | null | undefined, issuedAt?: number): Promise<Viewer> {
   if (!userId) return null;
-  return prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } });
+  const account = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true, bannedAt: true, sessionsValidAfter: true },
+  });
+  if (!account || account.bannedAt) return null;
+  if (issuedAt !== undefined && account.sessionsValidAfter && issuedAt < account.sessionsValidAfter.getTime()) return null;
+  return { id: account.id, role: account.role };
+}
+
+// The viewer behind an optional session (getAuthSession()); see resolveViewer.
+export function viewerFromSession(session: { user?: { id?: string | null } | null; issuedAt?: number } | null | undefined) {
+  return resolveViewer(session?.user?.id, session?.issuedAt);
 }
 
 // "NONE" when there is no follow row (or no viewer).

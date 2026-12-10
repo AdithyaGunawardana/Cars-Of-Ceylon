@@ -6,7 +6,7 @@ import { BODY_TYPES, FUEL_TYPES, TRANSMISSIONS, labelForOption } from "@/lib/veh
 import { USER_SEARCH_MAX_QUERY, USER_SEARCH_MIN_QUERY, userSearchQuerySchema } from "@/lib/contracts/user-contracts";
 import { getSearchViewerFromSession, searchUsers } from "@/lib/user-search";
 import { listPublicVehicles, parseVehicleListParams } from "@/lib/vehicle-queries";
-import { resolveViewer } from "@/lib/visibility";
+import { viewerFromSession } from "@/lib/visibility";
 
 // Every filter that must survive pagination links.
 const FILTER_KEYS = [
@@ -153,7 +153,7 @@ export default async function VehiclesPage({
   const filtersInvalid = !parsed.success;
   const query = parsed.success ? parsed.data : parseVehicleListParams({}).data!;
 
-  const viewer = await resolveViewer((await getAuthSession())?.user?.id);
+  const viewer = await viewerFromSession(await getAuthSession());
   const { items: vehicles, pagination } = await listPublicVehicles(query, viewer);
 
   // Preserve active filters in pagination links.

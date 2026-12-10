@@ -4,7 +4,7 @@ import { getAuthSession } from "@/auth";
 import { isModerator } from "@/lib/authz";
 import { moderationLogQuerySchema } from "@/lib/contracts/moderation-contracts";
 import { listModerationLog } from "@/lib/moderation-log";
-import { prisma } from "@/lib/prisma";
+import { viewerFromSession } from "@/lib/visibility";
 
 const ACTION_LABELS: Record<string, string> = {
   REPORT_REVIEWING: "Report moved to reviewing",
@@ -32,7 +32,8 @@ export default async function ModerationLogPage({
   const session = await getAuthSession();
   if (!session?.user?.id) redirect("/login?callbackUrl=/moderation/log");
 
-  const viewer = await prisma.user.findUnique({ where: { id: session.user.id }, select: { id: true, role: true } });
+  // Suspended moderators (and sessions signed out by a password reset) get no moderator reach, like the API.
+  const viewer = await viewerFromSession(session);
   if (!isModerator(viewer)) {
     return (
       <main className="mx-auto w-full max-w-4xl px-6 py-10 md:px-10">

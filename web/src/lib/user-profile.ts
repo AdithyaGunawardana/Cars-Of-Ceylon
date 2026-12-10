@@ -1,8 +1,10 @@
 import { resolveNullableReadUrl } from "@/lib/read-url";
 import { prisma } from "@/lib/prisma";
-import { contentCountSelect, listedVehicleWhere } from "@/lib/visibility";
+import { contentCountSelect, listedVehicleWhere, resolveViewer } from "@/lib/visibility";
 
-export async function loadUserProfile(profileUserId: string, viewerUserId?: string) {
+// `viewerIssuedAt` is the viewer's session issue time (Session.issuedAt): a suspended viewer or a session signed out by a
+// password reset reads the profile like a signed-out visitor (lib/visibility.ts resolveViewer).
+export async function loadUserProfile(profileUserId: string, viewerUserId?: string, viewerIssuedAt?: number) {
   const [user, viewer] = await Promise.all([
     prisma.user.findUnique({
       where: { id: profileUserId },
@@ -18,12 +20,7 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
         profileVisibility: true,
       },
     }),
-    viewerUserId
-      ? prisma.user.findUnique({
-          where: { id: viewerUserId },
-          select: { id: true, role: true },
-        })
-      : Promise.resolve(null),
+    resolveViewer(viewerUserId, viewerIssuedAt),
   ]);
 
   if (!user) {
