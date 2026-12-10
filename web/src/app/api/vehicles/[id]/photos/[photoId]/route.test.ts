@@ -7,6 +7,7 @@ vi.mock("@/lib/visibility", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/visibility")>()),
   viewerCanSeeVehicle: vi.fn(async () => true),
 }));
+import { Prisma } from "@prisma/client";
 import { apiErrorSchema } from "@/lib/contracts/api-contracts";
 import { updatePhotoSuccessSchema } from "@/lib/contracts/photo-contracts";
 
@@ -134,4 +135,30 @@ describe("/api/vehicles/:id/photos/:photoId", () => {
     expect((await DELETE(new Request("http://localhost"), ctx)).status).toBe(204);
     expect(prisma.vehiclePhoto.delete).toHaveBeenCalled();
   });
+  it("returns 404 when the photo is deleted between lookup and update (P2025)", async () => {
+    asUser("u1");
+    vi.mocked(prisma.vehiclePhoto.findUnique).mockResolvedValue(photoRow as never);
+    vi.mocked(prisma.vehiclePhoto.update).mockRejectedValue(new Prisma.PrismaClientKnownRequestError("mock", { code: "P2025", clientVersion: "test" }));
+
+    const response = await PATCH(patchRequest({ caption: "Front" }), ctx);
+    const payload = await response.json();
+
+    expect(response.status).toBe(404);
+    expect(apiErrorSchema.safeParse(payload).success).toBe(true);
+    expect(payload.error).toBe("Photo not found");
+  });
+
+  it("returns 404 and skips the object delete when the photo is already gone (P2025)", async () => {
+    asUser("u1");
+    vi.mocked(prisma.vehiclePhoto.findUnique).mockResolvedValue(photoRow as never);
+    vi.mocked(prisma.vehiclePhoto.delete).mockRejectedValue(new Prisma.PrismaClientKnownRequestError("mock", { code: "P2025", clientVersion: "test" }));
+
+    const response = await DELETE(new Request("http://localhost"), ctx);
+    const payload = await response.json();
+
+    expect(response.status).toBe(404);
+    expect(payload.error).toBe("Photo not found");
+    expect(s3Send).not.toHaveBeenCalled();
+  });
+
 });

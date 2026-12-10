@@ -1,4 +1,4 @@
-import { apiError, parseJsonBody, validationError } from "@/lib/api-errors";
+import { apiError, hasPrismaCode, parseJsonBody, validationError } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
@@ -53,13 +53,18 @@ export async function PATCH(request: Request, context: RouteContext) {
     return validationError("Invalid photo data", parsedBody.error);
   }
 
-  const photo = await prisma.vehiclePhoto.update({
-    where: { id: auth.photo.id },
-    data: { caption: parsedBody.data.caption || null },
-    include: photoUploaderInclude,
-  });
-
-  return NextResponse.json({ photo: withUploader(photo) });
+  try {
+    const photo = await prisma.vehiclePhoto.update({
+      where: { id: auth.photo.id },
+      data: { caption: parsedBody.data.caption || null },
+      include: photoUploaderInclude,
+    });
+    return NextResponse.json({ photo: withUploader(photo) });
+  } catch (error) {
+    // Photo deleted between the lookup and the write.
+    if (hasPrismaCode(error, "P2025")) return apiError("Photo not found", 404);
+    throw error;
+  }
 }
 
 // Delete a photo record and, best-effort, its stored object (owner/moderator/admin).
@@ -67,7 +72,13 @@ export async function DELETE(_request: Request, context: RouteContext) {
   const auth = await authorize(context);
   if (auth.error) return auth.error;
 
-  await prisma.vehiclePhoto.delete({ where: { id: auth.photo.id } });
+  try {
+    await prisma.vehiclePhoto.delete({ where: { id: auth.photo.id } });
+  } catch (error) {
+    // Already deleted by a concurrent request.
+    if (hasPrismaCode(error, "P2025")) return apiError("Photo not found", 404);
+    throw error;
+  }
 
   // The DB row is the source of truth; a failed object delete only leaves an orphan to clean up later.
   const storageConfig = getUploadStorageConfig();
