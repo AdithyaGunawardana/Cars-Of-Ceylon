@@ -168,3 +168,21 @@ export const profileWireSchema = z
     vehicles: z.array(z.object({ ...vehicleFields, _count: countsSchema }).strict()),
   })
   .strict();
+
+// GET /api/users. `email` and `banned` appear only for moderator/admin viewers.
+export const userSearchItemWireSchema = z
+  .object({
+    id: idString,
+    name: z.string().nullable(),
+    image: z.string().nullable(),
+    bio: z.string().nullable(),
+    vehicleCount: z.number().int().min(0),
+    followerCount: z.number().int().min(0),
+    email: z.string().optional(),
+    banned: z.literal(true).optional(),
+  })
+  .strict();
+
+export const userSearchWireSchema = z
+  .object({ items: z.array(userSearchItemWireSchema), pagination: paginationWireSchema })
+  .strict();

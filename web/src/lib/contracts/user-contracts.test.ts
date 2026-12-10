@@ -165,3 +165,12 @@ describe("profile response schemas", () => {
     expect(ok(accountResponseSchema, { user: { ...user, emailVerified: "no" } })).toBe(false);
   });
 });
+
+describe("userSearchQuerySchema", () => {
+  it("trims q and applies paging defaults", async () => {
+    const { userSearchQuerySchema } = await import("./user-contracts");
+    expect(userSearchQuerySchema.parse({ q: "  ann " })).toEqual({ q: "ann", page: 1, pageSize: 20 });
+    expect(userSearchQuerySchema.safeParse({ q: " a " }).success).toBe(false);
+    expect(userSearchQuerySchema.safeParse({ q: "ab", pageSize: "51" }).success).toBe(false);
+  });
+});
