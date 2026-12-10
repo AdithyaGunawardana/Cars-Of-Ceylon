@@ -28,6 +28,8 @@ describe("SignInScreen", () => {
     await fireEvent.changeText(screen.getByPlaceholderText("Password (8+ characters)"), "secret-pass");
     await fireEvent.press(screen.getAllByText("Sign In").at(-1)!);
     await waitFor(() => expect(mockSignIn).toHaveBeenCalledWith("nimal@example.com", "secret-pass"));
+    // Let handleSubmit's finally (setLoading(false)) land inside the test, not after unmount.
+    await waitFor(() => expect(screen.queryByText("Working...")).toBeNull());
   });
 
   it("shows the server's message when sign-in fails", async () => {
@@ -58,5 +60,6 @@ describe("SignInScreen", () => {
     await fireEvent.changeText(screen.getByPlaceholderText("Name"), "Nimal Perera");
     await fireEvent.press(screen.getByText("Create Account"));
     await waitFor(() => expect(mockRegister).toHaveBeenCalledWith("Nimal Perera", "new@example.com", "secret-pass"));
+    await waitFor(() => expect(screen.queryByText("Working...")).toBeNull());
   });
 });
