@@ -76,7 +76,7 @@ describe("GET /api/users/:id", () => {
 
     expect(response.status).toBe(200);
     expect(userProfileResponseSchema.safeParse(payload).success).toBe(true);
-    expect(payload.relationship).toEqual({ isSelf: true, isFollowing: false });
+    expect(payload.relationship).toEqual({ isSelf: true, isFollowing: false, followStatus: "NONE" });
     expect(payload.stats).toEqual({ vehicleCount: 1, followerCount: 3, followingCount: 7 });
     expect(payload.vehicles).toHaveLength(1);
     // Owner sees their own email.

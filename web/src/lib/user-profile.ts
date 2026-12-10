@@ -15,6 +15,7 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
         profile: true,
         bannedAt: true,
         role: true,
+        profileVisibility: true,
       },
     }),
     viewerUserId
@@ -45,29 +46,37 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
     viewer && (viewer.id === profileUserId || viewer.role === "MODERATOR" || viewer.role === "ADMIN"),
   );
 
-  const [vehicles, followerCount, followingCount, followRecord] = await Promise.all([
-    prisma.vehicle.findMany({
-      // Owner and moderators see every non-deleted vehicle of the profile (their reach is unchanged). Everyone else
-      // sees the listed vehicles they may see (lib/visibility.ts): none at all for a private account unless they
-      // are an ACCEPTED follower.
-      where: canSeePrivateVehicles
-        ? { createdByUserId: profileUserId, deletedAt: null }
-        : { AND: [listedVehicleWhere(viewer), { createdByUserId: profileUserId }] },
-      orderBy: { createdAt: "desc" },
-      include: {
-        // Owner and moderators see hidden content, so they get full counts; everyone else only visible content.
-        _count: contentCountSelect(canSeePrivateVehicles),
-      },
-    }),
-    // Only ACCEPTED follows count; PENDING requests are not followers yet.
-    prisma.follow.count({ where: { followeeId: profileUserId, status: "ACCEPTED" } }),
-    prisma.follow.count({ where: { followerId: profileUserId, status: "ACCEPTED" } }),
+  // Follow state first: it decides whether a PRIVATE account is locked for this viewer.
+  const followRecord =
     viewer && viewer.id !== profileUserId
-      ? prisma.follow.findFirst({
+      ? await prisma.follow.findFirst({
           where: { followerId: viewer.id, followeeId: profileUserId },
           select: { status: true },
         })
-      : Promise.resolve(null),
+      : null;
+  const followStatus = followRecord?.status ?? "NONE";
+  // Locked = PRIVATE account and the viewer is not the owner, a moderator/admin or an ACCEPTED follower.
+  const locked = user.profileVisibility === "PRIVATE" && !canSeePrivateVehicles && followStatus !== "ACCEPTED";
+
+  const [vehicles, followerCount, followingCount] = await Promise.all([
+    // A locked profile never queries vehicles: it returns none and stats.vehicleCount is 0.
+    locked
+      ? Promise.resolve([])
+      : prisma.vehicle.findMany({
+          // Owner and moderators see every non-deleted vehicle of the profile (their reach is unchanged). Everyone
+          // else sees the listed vehicles they may see (lib/visibility.ts).
+          where: canSeePrivateVehicles
+            ? { createdByUserId: profileUserId, deletedAt: null }
+            : { AND: [listedVehicleWhere(viewer), { createdByUserId: profileUserId }] },
+          orderBy: { createdAt: "desc" },
+          include: {
+            // Owner and moderators see hidden content, so they get full counts; everyone else only visible content.
+            _count: contentCountSelect(canSeePrivateVehicles),
+          },
+        }),
+    // Only ACCEPTED follows count; PENDING requests are not followers yet.
+    prisma.follow.count({ where: { followeeId: profileUserId, status: "ACCEPTED" } }),
+    prisma.follow.count({ where: { followerId: profileUserId, status: "ACCEPTED" } }),
   ]);
 
   return {
@@ -79,8 +88,10 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
     },
     relationship: {
       isSelf: viewer?.id === profileUserId,
-      isFollowing: followRecord?.status === "ACCEPTED",
+      isFollowing: followStatus === "ACCEPTED",
+      followStatus,
     },
+    locked,
     vehicles,
   };
 }

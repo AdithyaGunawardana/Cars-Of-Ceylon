@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   // and the page is not indexed.
   const user = await prisma.user.findFirst({
     where: { id, bannedAt: null },
-    select: { name: true, profile: true, _count: { select: { vehicles: { where: publiclyIndexable } } } },
+    select: { name: true, profile: true, profileVisibility: true, _count: { select: { vehicles: { where: publiclyIndexable } } } },
   });
   if (!user) return { title: "Member", robots: { index: false } };
 
@@ -28,7 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       160,
     ),
     // Profiles without public vehicles add nothing to search results.
-    robots: user._count.vehicles === 0 ? { index: false } : undefined,
+    // Private accounts are never indexed (their vehicles are not public); the page itself shows a locked card.
+    robots: user.profileVisibility === "PRIVATE" || user._count.vehicles === 0 ? { index: false } : undefined,
   };
 }
 

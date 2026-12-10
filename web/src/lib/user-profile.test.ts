@@ -46,7 +46,7 @@ describe("loadUserProfile", () => {
     expect(r!.user.email).toBe("t@x.lk");
     expect(r!.user).not.toHaveProperty("bannedAt");
     expect(p.vehicle.findMany.mock.calls[0][0].where).toEqual({ createdByUserId: "t", deletedAt: null });
-    expect(r!.relationship).toEqual({ isSelf: true, isFollowing: false });
+    expect(r!.relationship).toEqual({ isSelf: true, isFollowing: false, followStatus: "NONE" });
     expect(p.follow.findFirst).not.toHaveBeenCalled();
   });
 
@@ -66,7 +66,7 @@ describe("loadUserProfile", () => {
     setup({ id: "o", role: "USER" });
     p.follow.findFirst.mockResolvedValue({ status: "ACCEPTED" });
     const r = await loadUserProfile("t", "o");
-    expect(r!.relationship).toEqual({ isSelf: false, isFollowing: true });
+    expect(r!.relationship).toEqual({ isSelf: false, isFollowing: true, followStatus: "ACCEPTED" });
     expect(p.follow.findFirst).toHaveBeenCalledWith({ where: { followerId: "o", followeeId: "t" }, select: { status: true } });
   });
 
@@ -74,6 +74,47 @@ describe("loadUserProfile", () => {
     setup({ id: "o", role: "USER" });
     p.follow.findFirst.mockResolvedValue({ status: "PENDING" });
     const r = await loadUserProfile("t", "o");
-    expect(r!.relationship).toEqual({ isSelf: false, isFollowing: false });
+    expect(r!.relationship).toEqual({ isSelf: false, isFollowing: false, followStatus: "PENDING" });
+  });
+
+  describe("locked profiles of PRIVATE accounts", () => {
+    const privateTarget = { ...target, profileVisibility: "PRIVATE" };
+    const setupPrivate = (viewer: { id: string; role: string } | null) =>
+      p.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => (where.id === "t" ? privateTarget : viewer));
+
+    it("locks for anonymous, strangers and PENDING requesters: no vehicles query, vehicleCount 0, counts kept", async () => {
+      p.follow.count.mockResolvedValueOnce(4).mockResolvedValueOnce(2);
+      setupPrivate(null);
+      const anon = await loadUserProfile("t");
+      expect(anon).toMatchObject({ locked: true, vehicles: [], stats: { vehicleCount: 0, followerCount: 4, followingCount: 2 } });
+      expect(anon!.user.profileVisibility).toBe("PRIVATE");
+      expect(anon!.relationship.followStatus).toBe("NONE");
+
+      for (const status of [null, { status: "PENDING" }]) {
+        setupPrivate({ id: "o", role: "USER" });
+        p.follow.findFirst.mockResolvedValue(status);
+        const r = await loadUserProfile("t", "o");
+        expect(r!.locked).toBe(true);
+        expect(r!.vehicles).toEqual([]);
+      }
+      expect(p.vehicle.findMany).not.toHaveBeenCalled();
+    });
+
+    it("unlocks for an ACCEPTED follower, the owner and moderators", async () => {
+      setupPrivate({ id: "o", role: "USER" });
+      p.follow.findFirst.mockResolvedValue({ status: "ACCEPTED" });
+      expect((await loadUserProfile("t", "o"))!.locked).toBe(false);
+      for (const viewer of [{ id: "t", role: "USER" }, { id: "m", role: "MODERATOR" }, { id: "a", role: "ADMIN" }]) {
+        setupPrivate(viewer);
+        p.follow.findFirst.mockResolvedValue(null);
+        expect((await loadUserProfile("t", viewer.id))!.locked).toBe(false);
+      }
+    });
+
+    it("never locks a PUBLIC account", async () => {
+      setupPrivate(null);
+      p.user.findUnique.mockImplementation(async () => ({ ...target, profileVisibility: "PUBLIC" }));
+      expect((await loadUserProfile("t"))!.locked).toBe(false);
+    });
   });
 });
