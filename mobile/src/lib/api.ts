@@ -12,6 +12,7 @@ import type {
   VehicleAttributes,
   VehicleDetail,
   VehicleListItem,
+  UserSearchItem,
   VehicleSort,
 } from "./types";
 
@@ -54,6 +55,14 @@ export function listVehicles(filters: VehicleFilters) {
     "/api/vehicles",
     {},
     { query: { ...filters, page: filters.page ?? 1, pageSize: filters.pageSize ?? 10 } },
+  );
+}
+
+export function searchUsers(params: { q: string; page?: number; pageSize?: number }) {
+  return request<{ items: UserSearchItem[]; pagination: Pagination }>(
+    "/api/users",
+    {},
+    { query: { q: params.q, page: params.page ?? 1, pageSize: params.pageSize ?? 20 } },
   );
 }
 

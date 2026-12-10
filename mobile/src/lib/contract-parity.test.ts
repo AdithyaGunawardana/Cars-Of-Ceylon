@@ -3,6 +3,7 @@ import { REPORT_REASON_MAX, REPORT_REASON_MIN } from "./report-form";
 import { validateEventDraft, SOURCE_URL_MAX } from "./event-form";
 import { MODERATION_REASON_MAX, MODERATION_REASON_MIN } from "./moderation-form";
 import { BIO_MAX, CAPTION_MAX, NAME_MAX, NAME_MIN, PASSWORD_MAX, PASSWORD_MIN } from "./account-form";
+import { USER_SEARCH_MAX_QUERY, USER_SEARCH_MIN_QUERY } from "./user-search";
 import { BODY_TYPES, FUEL_TYPES, TRANSMISSIONS } from "./types";
 
 // @types/node is not a mobile dependency, so declare the few Node globals this test needs.
@@ -160,5 +161,14 @@ describe("T100 limits mirror web contracts", () => {
   it("photo caption max 500 (finalize and update)", () => {
     expect(limits(chain(photoContracts, "photoFinalizeRequestSchema", "caption"))).toEqual({ min: undefined, max: CAPTION_MAX });
     expect(limits(chain(photoContracts, "updatePhotoRequestSchema", "caption"))).toEqual({ min: undefined, max: CAPTION_MAX });
+  });
+});
+
+describe("people search limits mirror user-contracts", () => {
+  it("query length constants match", () => {
+    expect(userContracts).toMatch(/USER_SEARCH_MIN_QUERY = 2;/);
+    expect(userContracts).toMatch(/USER_SEARCH_MAX_QUERY = 100;/);
+    expect(USER_SEARCH_MIN_QUERY).toBe(2);
+    expect(USER_SEARCH_MAX_QUERY).toBe(100);
   });
 });
