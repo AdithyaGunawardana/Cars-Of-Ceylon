@@ -19,7 +19,7 @@ describe("BanControl", () => {
     await fireEvent.press(screen.getByText("Suspend user"));
     await fireEvent.changeText(screen.getByPlaceholderText(/Reason \(required/), " ab ");
     await fireEvent.press(screen.getByText("Suspend account"));
-    expect(await screen.findByText("A reason is required to suspend an account.")).toBeTruthy();
+    expect(await screen.findByText("Give a reason (at least 3 characters).")).toBeTruthy();
     expect(mockBan).not.toHaveBeenCalled();
   });
 

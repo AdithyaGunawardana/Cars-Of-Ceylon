@@ -27,7 +27,7 @@ const event = {
   id: "e", vehicleId: "v", userId: "u", type: "NOTE", title: "t", details: null, occurredAt: null, sourceUrl: null,
   hiddenAt: null, createdAt: D, updatedAt: D,
 };
-const photo = { id: "p", vehicleId: "v", userId: "u", storageKey: "k", url: "https://a.test/p", caption: null, hiddenAt: null, createdAt: D };
+const photo = { id: "p", vehicleId: "v", userId: "u", uploader: { id: "u", name: "U" }, storageKey: "k", url: "https://a.test/p", caption: null, hiddenAt: null, createdAt: D };
 const pagination = { page: 1, pageSize: 1, total: 0, totalPages: 0 };
 const report = {
   id: "r", vehicleId: "v", createdById: "u", moderatedById: null, moderatedAt: null, reason: "x", status: "PENDING",

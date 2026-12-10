@@ -10,7 +10,7 @@ jest.mock("expo-router", () => {
   const { Text } = jest.requireActual("react-native");
   return { Link: ({ children }: { children: string }) => <Text>{children}</Text>, useRouter: () => ({ push: mockPush }) };
 });
-jest.mock("@/lib/api", () => ({ loadProfile: jest.fn(), followUser: jest.fn(), unfollowUser: jest.fn(), banUser: jest.fn() }));
+jest.mock("@/lib/api", () => ({ loadProfile: jest.fn(), followUser: jest.fn(), unfollowUser: jest.fn(), banUser: jest.fn(), listOwnReports: jest.fn().mockResolvedValue({ items: [] }) }));
 const mockLoad = loadProfile as jest.Mock;
 const mockFollow = followUser as jest.Mock;
 const mockUnfollow = unfollowUser as jest.Mock;
