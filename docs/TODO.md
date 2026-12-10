@@ -75,7 +75,7 @@ Design notes and known limits:
 - [x] `mobile-quality` is a required check on the `main` and `development` rulesets (added 2026-11-17)
 - [x] Phone-test fixes (S23): API field errors shown by name and rule, sign-in/forgot-password card width, Me tab links to Account settings and Deleted vehicles, keyboard no longer covers form fields (UI redesign still pending)
 - [ ] Try the app on a physical phone (Samsung S23) and note anything to improve; EAS builds need an Expo account (`eas login`) and, once a host exists, the real API URL in `eas.json`
-  - 2026-12-02 USB test (sign-in, browse, create/edit): works. Findings: vague validation errors on register, no way to reach account settings or deleted vehicles, keyboard covers bottom of forms, sign-in card clipped. Fixed and merged in PR #32. Still to test: the fixes on the phone, photos (port 9000 is taken on the phone, `adb reverse` fails), admin and moderation, the fixes themselves.
+  - 2026-12-02 USB test (sign-in, browse, create/edit): works. Findings: vague validation errors on register, no way to reach account settings or deleted vehicles, keyboard covers bottom of forms, sign-in card clipped. Fixed and merged in PR #32. The fixes and admin moderation were re-tested on 2026-12-07 (see the section below); photos are still untested (port 9000 is taken on the phone, `adb reverse` fails).
 
 ## P5 - Production
 - [ ] **Decide the hosting target and buy a domain first** (needed by email DNS records, the bucket's public URL and CORS origin, and `AUTH_URL`). The Dockerfile, rate-limit store, secrets and CSP choices all depend on the host. Candidates: a PaaS with managed Postgres (Railway, Render, Fly.io), Vercel plus a managed Postgres, or a VPS with Docker Compose.
@@ -107,6 +107,29 @@ Manual checks:
 - Photo flows on the phone (port 9000 is taken on the S23, so `adb reverse` fails; photos need a workaround over USB).
 
 Follow-ups proposed by workers (not scheduled): `.late-shift/proposed.md` (local): rate-limit store circuit breaker and boot validation, mobile 404/500 handling and field errors, ADMIN write integration test, storage:cleanup cron, hosting measurements (`docs/HOSTING_OPTIONS.md`).
+
+## Phone and admin test, 2026-12-07, and requested features
+
+Results (S23 as a normal user, then as admin): the field-error messages, keyboard handling, Me-tab links, reporting, moderation queue, hide/unhide, ban, audit log, admin access to private vehicles and the same-error sign-in rule all work. Not yet checked: photo upload and display on the phone, and that a password change on one device signs out the phone.
+
+Bugs and gaps found:
+- [ ] **Unbanned user cannot sign in** ("Invalid email or password"). The database shows the unban worked (`bannedAt` cleared, password hash intact, `USER_UNBAN` logged), and `verifyCredentials` only rejects banned or unknown users, so the likely cause is the sign-in limit (10 attempts per email and IP per 15 minutes): attempts made while banned count against it, and the web form shows `throttled` as the same "Invalid email or password" (mobile shows "Too many sign-in attempts"). Confirm by waiting 15 minutes or restarting the server, then fix: show a throttled message on web, and do not count attempts against a banned account (or reset the counter on unban).
+- [ ] **Audit log is hard to find.** Web: the "Audit log" link in the header (moderators and admins only). Mobile: Me, then Account settings, then Audit log. Surface it better in the redesign (for example a Moderation menu with Reports and Audit log).
+- [ ] Test the "password change signs out other sessions" check from a script or a written step list: sign in as user A on the phone, change A's password on the web, and the phone is signed out within about 15 minutes (on its next token refresh).
+- [ ] Finish the photo checks on the phone (needs the SeaweedFS storage and Wi-Fi mode, see `docs/MOBILE_DEV.md`).
+
+Requested features (web and mobile, decide the open questions first):
+- [ ] **User search.** People can only be found today through a vehicle's author link. Add search for users next to the vehicle search:
+  - API: `GET /api/users?q=&page=` returning id, name, avatar, bio and counts; match on name (trigram/ILIKE with a GIN index, like vehicle search); exclude banned users for everyone except moderators; rate-limited like other reads.
+  - Web: a "People" tab or toggle on the search page and a `/users` results list linking to `/users/[id]`. Mobile: a Cars/People toggle on the search tab.
+  - Moderators and admins can also search by email and see banned accounts (marked), so they can reach a profile to moderate it.
+  - Tests: query, pagination, banned filtering, role-based email search, UI.
+- [ ] **Public and private profiles** (like Instagram). A private user's `PUBLIC` vehicles, and their events and photos, are visible only to approved followers (and the user and moderators). They can still view and contribute to other people's public content, and their name stays visible on it. Needs these decisions first:
+  - **Decided 2026-12-10:** following a private account needs the owner's approval. Add `Follow.status` (`PENDING` or `ACCEPTED`), a requests inbox, and accept, decline and remove-follower actions. Existing follows become `ACCEPTED`; existing accounts default to public.
+  - **Decided:** a stranger on a private profile sees name, avatar, bio and follower counts, but no vehicles, events or photos.
+  - **Decided:** the per-vehicle `PUBLIC` or `PRIVATE` choice stays identical for every account. A `PRIVATE` vehicle is owner-only (and moderators), for public and private accounts alike. A `PUBLIC` vehicle is visible platform-wide when the owner's account is public, and only to approved followers (plus the owner and moderators) when the account is private. So the rule is: `PRIVATE` vehicle: owner; `PUBLIC` vehicle on a public account: everyone; `PUBLIC` vehicle on a private account: approved followers. Changing an account between public and private changes who can see its `PUBLIC` vehicles immediately, with no per-vehicle edits.
+  - Work: `User.profileVisibility` enum (migration), one shared visibility rule used by the vehicle queries, feed, profile, search (vehicles and users), photo and event reads, SEO (sitemap, metadata and OG images must not leak private accounts), signed-URL read paths and the mobile API. A settings toggle on web and mobile. Tests for every read path (this is a leak risk, so integration tests with real rows are required) and contract and doc updates.
+- [ ] Contributions on a private account's vehicles by non-followers: not allowed (they cannot see it).
 
 ## Known environment notes
 - Node 26 everywhere (`.nvmrc`, `engines`, CI, `web/Dockerfile`); on Windows with nvm: `nvm use 26`.
