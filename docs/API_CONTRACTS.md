@@ -55,8 +55,14 @@ vehicle X (moderators/admins keep the reach they always had):
 | `visibility: PUBLIC` | `PRIVATE` | O, moderators/admins, and users with an **ACCEPTED** follow of O |
 
 - Anyone else gets exactly the answer for a vehicle that does not exist: `404 { "error": "Vehicle not found" }` from
-  `GET /api/vehicles/:id` and `POST /api/reports`, `vehicle: null` in `GET /api/account/reports`, and absence from
-  every list, count, search result, feed and sitemap. A PENDING follow request gives no access.
+  `GET /api/vehicles/:id`, `POST /api/reports` and the owner/moderator write endpoints (`PATCH`/`DELETE
+  /api/vehicles/:id`, events, photo upload/finalize; `404 { "error": "Photo not found" }` for
+  `PATCH`/`DELETE /api/vehicles/:id/photos/:photoId`), `vehicle: null` in `GET /api/account/reports`, and absence
+  from every list, count, search result, feed and sitemap. Write endpoints answer `403` only to callers who may see
+  the vehicle but not manage it. A PENDING follow request gives no access.
+- A suspended account, and a session issued before the account's last password reset, read every public endpoint
+  exactly like a signed-out visitor (no owner, moderator or follower reach), in line with `403 Account suspended` on
+  protected calls and with people search.
 - Lists (`GET /api/vehicles` incl. `q` text search, the profile's `vehicles` for non-owners, `vehicleCount` in
   `GET /api/users`, the feed, the sitemap) only contain *listed* vehicles: `PUBLIC`, not hidden, not deleted, and
   passing the account rule for the caller. Your own PRIVATE or hidden vehicles are not listed in public lists (your
@@ -473,7 +479,7 @@ Authorization: Required (Owner | Moderator | Admin)
 - `400`: Validation failure
 - `401 Unauthorized`: Not authenticated
 - `403 Forbidden`: Not owner, moderator, or admin
-- `404 Not Found`: Vehicle not found
+- `404 Not Found`: Vehicle not found, or one the caller may not see ([Read visibility](#read-visibility-publicprivate-profiles))
 - `409 Conflict`: Duplicate `uniqueIdentifier` or `licensePlate`
 
 ---
@@ -491,7 +497,7 @@ Authorization: Required (Owner | Moderator | Admin)
 **Error Cases**:
 - `401 Unauthorized`: Not authenticated
 - `403 Forbidden`: Not owner, moderator, or admin
-- `404 Not Found`: Vehicle not found
+- `404 Not Found`: Vehicle not found, or one the caller may not see ([Read visibility](#read-visibility-publicprivate-profiles))
 - `500 Internal Server Error`: Database error during cascade delete
 
 ---
