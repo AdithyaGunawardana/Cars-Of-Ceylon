@@ -1,6 +1,9 @@
 import { adoptTokenPair, request, signInWithPassword, signOutDevice, refreshSession } from "./api-client";
 import type {
   Account,
+  FollowMutation,
+  FollowRequestPage,
+  ProfileVisibility,
   DeletedVehicle,
   FeedItem,
   ModerationLogItem,
@@ -173,11 +176,28 @@ export function loadProfile(userId: string) {
 }
 
 export function followUser(userId: string) {
-  return request<{ following: boolean }>(`/api/users/${userId}/follow`, { method: "POST" });
+  return request<FollowMutation>(`/api/users/${userId}/follow`, { method: "POST" });
 }
 
+/** Unfollows, or cancels a pending request. */
 export function unfollowUser(userId: string) {
-  return request<{ following: boolean }>(`/api/users/${userId}/follow`, { method: "DELETE" });
+  return request<FollowMutation>(`/api/users/${userId}/follow`, { method: "DELETE" });
+}
+
+export function listFollowRequests(params: { page?: number; pageSize?: number } = {}) {
+  return request<FollowRequestPage>(
+    "/api/account/follow-requests",
+    {},
+    { query: { page: params.page ?? 1, pageSize: params.pageSize ?? 20 } },
+  );
+}
+
+export function respondToFollowRequest(followerId: string, action: "accept" | "decline") {
+  return request<{ ok: true }>(`/api/account/follow-requests/${followerId}`, { method: "PATCH", json: { action } });
+}
+
+export function removeFollower(followerId: string) {
+  return request<{ ok: true }>(`/api/account/followers/${followerId}`, { method: "DELETE" });
 }
 
 export function loadFeed(page = 1, pageSize = 20) {
@@ -190,7 +210,7 @@ export async function loadAccount() {
   return (await request<{ user: Account }>("/api/account")).user;
 }
 
-export async function updateAccount(payload: { name?: string; bio?: string; image?: string | null }) {
+export async function updateAccount(payload: { name?: string; bio?: string; image?: string | null; profileVisibility?: ProfileVisibility }) {
   return (await request<{ user: Account }>("/api/account", { method: "PATCH", json: payload })).user;
 }
 
