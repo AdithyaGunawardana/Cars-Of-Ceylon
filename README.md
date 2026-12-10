@@ -19,71 +19,45 @@ Each cross-platform feature should follow this order:
 
 This prevents API drift and keeps behavior consistent across platforms.
 
-## Current Stack
+## Stack
 
-- Next.js (React + TypeScript)
-- Tailwind CSS
-- PostgreSQL
-- Prisma ORM
-- Auth.js (NextAuth)
-- Docker + Docker Compose
+| Part | Stack | Where |
+| --- | --- | --- |
+| Web + API | Next.js 16 (App Router, TypeScript), Tailwind CSS, Auth.js (next-auth), Prisma 7, PostgreSQL, zod | `web/` |
+| Photo storage | S3-compatible, presigned PUT uploads (SeaweedFS locally via Docker) | `docker-compose.yml` |
+| Mobile | Expo SDK 58, React Native, Expo Router, TypeScript | `mobile/` |
+| Runtime | Node 26 (`.nvmrc`) | |
 
-## Planned Mobile Stack
+Mobile signs in with server-issued tokens (`/api/mobile/auth/*`) and uses the same backend APIs as the web.
 
-- React Native + Expo
-- Shared backend APIs from web
-- Secure token-based mobile auth flow
-- Same moderation and audit rules as web
+## Current Status
 
-## Mobile Scaffold Status
+- Web P0-P3 done: security hardening, upload hardening, moderation, profiles, password reset and email verification, soft delete, search and discovery, SEO.
+- Mobile P4 done: full feature parity with the web, including moderator tools.
+- CI covers web (lint, unit, integration, E2E) and mobile (lint, typecheck, jest, Android bundle).
+- Next: phone testing, UI redesign, P5 production deploy.
 
-- Baseline app scaffold is now available under `mobile/`
-- Initial screens: login + vehicles list/detail preview
-- API-first implementation aligned with shared web contracts
+Details and remaining work: [docs/HANDOFF.md](docs/HANDOFF.md) and [docs/TODO.md](docs/TODO.md).
 
-## Implemented Foundation
+## Repository Layout
 
-- Project scaffolded under `web/`
-- Prisma domain models for:
-  - users and roles
-  - vehicles
-  - vehicle events (history timeline)
-  - vehicle photos
-  - follow relationships
-  - moderation reports
-- Auth scaffolding:
-  - email/password credentials
-  - optional Google and Apple providers
-- API routes:
-  - `POST /api/auth/register`
-  - `GET /api/vehicles`
-  - `POST /api/vehicles` (authenticated)
-  - `GET /api/vehicles/:id`
-  - `PATCH /api/vehicles/:id` (authenticated, owner/moderator/admin)
-  - `DELETE /api/vehicles/:id` (authenticated, owner/moderator/admin)
-  - `POST /api/vehicles/:id/events` (authenticated, owner/moderator/admin)
-  - `PATCH /api/vehicles/:id/events/:eventId` (authenticated, owner/moderator/admin)
-  - `DELETE /api/vehicles/:id/events/:eventId` (authenticated, owner/moderator/admin)
-  - `POST /api/vehicles/:id/photos/upload-url` (authenticated, owner/moderator/admin)
-  - `POST /api/vehicles/:id/photos/finalize` (authenticated, owner/moderator/admin; finalize by `storageKey`)
-  - `PATCH /api/vehicles/:id/photos/:photoId` (caption), `DELETE /api/vehicles/:id/photos/:photoId` (owner/moderator/admin)
-  - `POST /api/reports` (authenticated; create moderation report)
-  - `GET /api/reports` (moderator/admin report queue)
-  - `PATCH /api/reports/:id` (moderator/admin status update)
-- Web routes:
-  - `/vehicles` (list and filter)
-  - `/vehicles/[id]` (detail)
-  - `/vehicles/new` (authenticated create form)
-  - `/login`
-  - `/register`
+- `web/`: Next.js app and API routes (see [web/README.md](web/README.md))
+- `mobile/`: Expo app (see `mobile/README.md`, added on branch `docs/mobile-readme`)
+- `docs/`: handoff, TODO, API contracts, sprint checklists, mobile dev guide, deploy and backup guides
+- `docker/`, `docker-compose.yml`, `docker-compose.prod.yml`: local services and production kit
 
-## Parallel Roadmap (Web + Mobile)
+## Quick Start
 
-1. Stabilize API contracts for core entities (vehicles, events, photos, moderation)
-2. Complete web feature flows first for each slice
-3. Implement matching mobile flows on stable endpoints
-4. Run shared QA on the same acceptance checklist
-5. Add platform-specific polish after parity
+- Web: follow [web/README.md](web/README.md), or the short version below.
+- Mobile: see `mobile/README.md` and [docs/MOBILE_DEV.md](docs/MOBILE_DEV.md) (running on a phone).
+
+## Documentation
+
+- [docs/API_CONTRACTS.md](docs/API_CONTRACTS.md): API routes, request and response contracts (replaces the route list that was here)
+- [docs/HANDOFF.md](docs/HANDOFF.md), [docs/TODO.md](docs/TODO.md)
+- [docs/MOBILE_DEV.md](docs/MOBILE_DEV.md), [docs/MOBILE_PARITY_CHECKLIST.md](docs/MOBILE_PARITY_CHECKLIST.md)
+- [docs/DEPLOY_VPS.md](docs/DEPLOY_VPS.md), [docs/HOSTING_OPTIONS.md](docs/HOSTING_OPTIONS.md), [docs/BACKUPS.md](docs/BACKUPS.md)
+- [docs/DESIGN.md](docs/DESIGN.md), sprint checklists `docs/sprint-1-checklist.md` to `docs/sprint-6-checklist.md`
 
 ## Run With Docker
 
@@ -136,31 +110,6 @@ Upload constraints currently enforced server-side:
 
 - Allowed image types: JPEG, PNG, WebP
 - Maximum file size: 10 MB
-
-## Sprint 1 Tracking
-
-- Use the acceptance checklist in `docs/sprint-1-checklist.md` while implementing and validating the first vertical slice.
-
-## Sprint 2 Tracking
-
-- Use `docs/sprint-2-checklist.md` for timeline/photo contribution and auth UX acceptance.
-
-## Sprint 3 Tracking
-
-- Use `docs/sprint-3-checklist.md` for signed upload flow and photo finalization acceptance.
-
-## Sprint 4 Tracking
-
-- Use `docs/sprint-4-checklist.md` for moderation report APIs and moderator queue acceptance.
-
-## Sprint 5 Tracking
-
-- Use `docs/sprint-5-checklist.md` for timeline event management expansion, photo UX resilience, moderation hardening, and mobile baseline acceptance.
-
-## Sprint 6 Tracking
-
-- Use `docs/sprint-6-checklist.md` for mobile parity across vehicles, events, photos, moderation, plus profile/follow and search/discovery improvements.
-- Sprint 6 is now implemented across web and the restored `mobile/` scaffold.
 
 ## Shared Contract Modules
 
