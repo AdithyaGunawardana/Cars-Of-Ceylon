@@ -82,7 +82,7 @@ export function ProfileView({ userId }: { userId: string }) {
           </Link>
         ) : null}
         {userId !== session?.user.id ? (
-          <Pressable onPress={toggleFollow} style={styles.primaryButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel={following ? "Unfollow this user" : "Follow this user"} onPress={toggleFollow} style={styles.primaryButton}>
             <Text style={styles.primaryButtonText}>{following ? "Unfollow" : "Follow"}</Text>
           </Pressable>
         ) : null}

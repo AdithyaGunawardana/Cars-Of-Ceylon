@@ -40,25 +40,25 @@ export function ChoiceRow<T extends string>({
   );
 }
 
-export function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function PrimaryButton({ label, onPress, disabled, accessibilityLabel }: { label: string; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.primaryButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled }} style={[styles.primaryButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.primaryButtonText}>{label}</Text>
     </Pressable>
   );
 }
 
-export function SecondaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function SecondaryButton({ label, onPress, disabled, accessibilityLabel }: { label: string; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.secondaryButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled }} style={[styles.secondaryButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.secondaryButtonText}>{label}</Text>
     </Pressable>
   );
 }
 
-export function DangerButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function DangerButton({ label, onPress, disabled, accessibilityLabel }: { label: string; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.dangerButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled }} style={[styles.dangerButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.primaryButtonText}>{label}</Text>
     </Pressable>
   );
@@ -66,7 +66,7 @@ export function DangerButton({ label, onPress, disabled }: { label: string; onPr
 
 export function Notice({ text, tone = "info" }: { text: string | null; tone?: "info" | "error" }) {
   if (!text) return null;
-  return <Text style={tone === "error" ? styles.errorText : { color: palette.success, fontWeight: "700" }}>{text}</Text>;
+  return <Text accessibilityRole={tone === "error" ? "alert" : undefined} style={tone === "error" ? styles.errorText : { color: palette.success, fontWeight: "700" }}>{text}</Text>;
 }
 
 export function errorMessage(error: unknown, fallback: string) {
