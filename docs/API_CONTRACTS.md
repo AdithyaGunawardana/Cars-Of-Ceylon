@@ -120,7 +120,7 @@ Every route file under `web/src/app/api` (verified against the handlers on `deve
 | POST | `/api/moderation/content` | Moderator / Admin | none | `moderation/content/route.ts` |
 | PATCH | `/api/moderation/users/:id` | Moderator / Admin | none | `moderation/users/[id]/route.ts` |
 | GET | `/api/moderation/log` | Moderator / Admin | none | `moderation/log/route.ts` |
-| GET | `/api/health` | None | none | **Pending**: on `feat/web-health-endpoint`, pending merge (not on `development`) |
+| GET | `/api/health` | None | none | `health/route.ts:9-16` |
 
 All "Required" endpoints accept either the web session cookie or `Authorization: Bearer <accessToken>` (see `web/src/lib/api-auth.ts`, `web/src/lib/mobile-tokens.ts`). Responses for `429` carry `Retry-After`.
 
@@ -215,7 +215,7 @@ GET /api/vehicles?page=1&pageSize=20&q=...&sort=...
 Authorization: None (public vehicles only)
 ```
 
-Query validated by `vehicleListQuerySchema` (`web/src/lib/contracts/vehicle-contracts.ts`): `page` >= 1 (default 1), `pageSize` 1-50 (default 20), plus the filters listed under "Account, recovery and discovery". `200` returns the paginated list from `listPublicVehicles`; `400 { error: "Invalid query parameters" }` on bad input.
+Query validated by `vehicleListQuerySchema` (`web/src/lib/contracts/vehicle-contracts.ts`): `page` >= 1 (default 1), `pageSize` 1-50 (default 20), plus the filters listed under "Account, recovery and discovery". `200` returns `{ items, pagination }` from `listPublicVehicles` (`web/src/lib/vehicle-queries.ts`). Each item is a vehicle row plus `createdBy: { id, name }` and `_count: { photos, events }` (`vehicleSummaryWireSchema`, `web/src/lib/contracts/response-schemas.ts:70`); `pagination` is `{ page, pageSize, total, totalPages }` (`paginationWireSchema`, `response-schemas.ts:10`). Pagination is page-based; there is no cursor. `400 { error: "Invalid query parameters" }` on bad input.
 
 ### Create Vehicle
 
@@ -358,9 +358,11 @@ Permission for all event and photo writes: vehicle owner, moderator, or admin.
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/vehicles/:id/events` | Body: `type`, `title`, optional `details`, `sourceUrl` (http/https only), `occurredAt` (full ISO datetime, e.g. `2024-02-02T10:00:00.000Z`) |
-| PATCH | `/api/vehicles/:id/events/:eventId` | Any subset of the create fields |
-| DELETE | `/api/vehicles/:id/events/:eventId` | `204` |
+| POST | `/api/vehicles/:id/events` | Body: `type` (`CREATED`, `OWNERSHIP_CHANGE`, `SERVICE`, `ACCIDENT`, `MODIFICATION`, `INSPECTION`, `NOTE`), `title` (2-140 chars), optional nullable `details` (max 5000), `sourceUrl` (http/https only), `occurredAt` (full ISO datetime, e.g. `2024-02-02T10:00:00.000Z`). `201 { event }`; `400 { error: "Invalid event data", details }` |
+| PATCH | `/api/vehicles/:id/events/:eventId` | Any subset of the create fields (at least one; `details`, `occurredAt`, `sourceUrl` accept `null` to clear). `200 { event }`; `404` if the event is not found |
+| DELETE | `/api/vehicles/:id/events/:eventId` | `204`; `404` if the event is not found |
+
+`event` is `eventWireSchema` (`response-schemas.ts:40`): `id, vehicleId, userId, type, title, details, occurredAt, sourceUrl, hiddenAt, createdAt, updatedAt`. There is no separate list endpoint for events or photos; both are returned inside `GET /api/vehicles/:id`.
 
 Events in `GET /api/vehicles/:id` are ordered by `occurredAt` (newest first, undated last), then `createdAt`.
 
@@ -375,7 +377,7 @@ Upload flow: **upload-url -> PUT to storage -> finalize**.
 POST /api/vehicles/:id/photos/upload-url
 { "fileName": "front.jpg", "fileType": "image/jpeg", "fileSize": 123456 }
 ```
-Allowed types: `image/jpeg`, `image/png`, `image/webp`. Max 10 MB. Response (200): `{ uploadUrl, storageKey, publicUrl, expiresInSeconds, maxBytes }`. In `UPLOAD_S3_READ_MODE=signed`, `publicUrl` is a presigned read URL (informational; use `storageKey` to finalize).
+Allowed types: `image/jpeg`, `image/png`, `image/webp`. Max 10 MB. Response (200): `{ uploadUrl, storageKey, publicUrl, expiresInSeconds (300), maxBytes }`. Errors: `400` invalid body, unsupported type or file too large; `503` if upload storage is not configured. In `UPLOAD_S3_READ_MODE=signed`, `publicUrl` is a presigned read URL (informational; use `storageKey` to finalize).
 
 ### 2. Upload the file
 `PUT <uploadUrl>` with the raw bytes. The request **must** send `Content-Type` equal to `fileType`, and the body length must equal `fileSize`, otherwise storage rejects it (403). The URL expires after 5 minutes; request a new one to retry.
@@ -583,20 +585,6 @@ Source: `web/src/app/api/account/**`. All require a session.
 | `GET /api/account/deleted-vehicles` | `200 { items: [{ id, manufacturer, model, year, uniqueIdentifier, deletedAt, restorable, purgeOn }] }` | `401` |
 
 `restorable` is false when a moderator removed the vehicle; `purgeOn` is `deletedAt` + 30 days.
-
----
-
-### Health check (pending)
-
-`GET /api/health` is on branch `feat/web-health-endpoint`, pending merge; it is **not** on `development` yet. Contract read from that branch (`web/src/app/api/health/route.ts`):
-
-| Aspect | Value |
-|---|---|
-| Auth | None (public) |
-| Success | `200 { "status": "ok", "rateLimit": { "store", "breaker", "degraded" } }` when `SELECT 1` succeeds (see Health Endpoint below) |
-| Failure | `503 { "status": "unavailable" }` when the database query throws |
-| Headers | `Cache-Control: no-store`; route is `force-dynamic` |
-| Rate limit | none (the probe reports the rate-limit breaker state; it is not itself rate limited) |
 
 ---
 
