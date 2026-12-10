@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api-auth", () => ({
   requireSession: vi.fn(),
-  errorResponse: (message: string, status: number, extra?: { headers?: HeadersInit }) =>
-    Response.json({ error: message }, { status, headers: extra?.headers }),
 }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { follow: { updateMany: vi.fn(), deleteMany: vi.fn() } } }));

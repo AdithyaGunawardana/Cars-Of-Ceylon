@@ -1,7 +1,7 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
-import { validationError, parseJsonBody } from "@/lib/api-errors";
-import { errorResponse, requireSession } from "@/lib/api-auth";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
+import { requireSession } from "@/lib/api-auth";
 import { accountResponseSchema, updateAccountSchema } from "@/lib/contracts/user-contracts";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { prisma } from "@/lib/prisma";
@@ -42,7 +42,7 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   const user = await prisma.user.findUnique({ where: { id: auth.userId }, select: accountSelect });
-  if (!user) return errorResponse("Unauthorized", 401);
+  if (!user) return apiError("Unauthorized", 401);
   return NextResponse.json(await toAccount(user));
 }
 
@@ -57,7 +57,7 @@ export async function PATCH(request: Request) {
   }
 
   const existing = await prisma.user.findUnique({ where: { id: auth.userId }, select: accountSelect });
-  if (!existing) return errorResponse("Unauthorized", 401);
+  if (!existing) return apiError("Unauthorized", 401);
 
   const { name, bio, profileVisibility } = parsed.data;
   // A presigned read URL echoed back from the settings form means "unchanged": store the key, never the URL.

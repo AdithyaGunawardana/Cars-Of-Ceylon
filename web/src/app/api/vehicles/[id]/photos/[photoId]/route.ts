@@ -1,4 +1,4 @@
-import { parseJsonBody } from "@/lib/api-errors";
+import { apiError, parseJsonBody, validationError } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
@@ -18,7 +18,7 @@ async function authorize(context: RouteContext) {
 
   const parsedParams = photoIdParamsSchema.safeParse(await context.params);
   if (!parsedParams.success) {
-    return { error: NextResponse.json({ error: "Invalid photo id" }, { status: 400 }) };
+    return { error: apiError("Invalid photo id", 400) };
   }
 
   // Visibility (lib/visibility.ts): manager-only (resolveVehicleManager below); returns no photo data before that check.
@@ -29,13 +29,13 @@ async function authorize(context: RouteContext) {
 
   // Photo must belong to the vehicle in the URL, otherwise treat as missing.
   if (!photo || photo.vehicleId !== parsedParams.data.id) {
-    return { error: NextResponse.json({ error: "Photo not found" }, { status: 404 }) };
+    return { error: apiError("Photo not found", 404) };
   }
 
   const access = await resolveVehicleManager(photo.vehicleId, auth.userId);
   // A vehicle the caller may not see reads as "not found" (404); answer exactly like a missing photo.
   if (!access.ok && access.response.status === 404) {
-    return { error: NextResponse.json({ error: "Photo not found" }, { status: 404 }) };
+    return { error: apiError("Photo not found", 404) };
   }
   if (!access.ok) return { error: access.response };
 
@@ -50,7 +50,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const payload = await parseJsonBody(request);
   const parsedBody = updatePhotoRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid photo data", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid photo data", parsedBody.error);
   }
 
   const photo = await prisma.vehiclePhoto.update({

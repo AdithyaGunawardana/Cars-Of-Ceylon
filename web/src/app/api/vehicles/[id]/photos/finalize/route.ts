@@ -1,6 +1,5 @@
-import { parseJsonBody } from "@/lib/api-errors";
+import { apiError, hasPrismaCode, parseJsonBody, validationError } from "@/lib/api-errors";
 import { DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
-import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { photoFinalizeRequestSchema, photoVehicleParamsSchema } from "@/lib/contracts/photo-contracts";
@@ -18,13 +17,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const params = await context.params;
   const parsedParams = photoVehicleParamsSchema.safeParse(params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid vehicle id" }, { status: 400 });
+    return apiError("Invalid vehicle id", 400);
   }
 
   const json = await parseJsonBody(request);
   const parsedBody = photoFinalizeRequestSchema.safeParse(json);
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid photo data", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid photo data", parsedBody.error);
   }
 
   // Visibility (lib/visibility.ts): owner/moderator only (resolveVehicleManager), who can always see the vehicle.
@@ -34,15 +33,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const storageConfig = getUploadStorageConfig();
   if (!storageConfig) {
-    return NextResponse.json(
-      { error: "Upload storage is not configured. Set UPLOAD_S3_* environment variables." },
-      { status: 503 },
-    );
+    return apiError("Upload storage is not configured. Set UPLOAD_S3_* environment variables.", 503);
   }
 
   // Only keys minted by upload-url for this vehicle and this user are accepted.
   if (!isValidStorageKey(parsedBody.data.storageKey, vehicle.id, currentUser.id)) {
-    return NextResponse.json({ error: "Invalid storage key" }, { status: 400 });
+    return apiError("Invalid storage key", 400);
   }
 
   // Verify the object really exists and still satisfies upload rules before recording it.
@@ -51,7 +47,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try {
     head = await client.send(new HeadObjectCommand({ Bucket: storageConfig.bucket, Key: parsedBody.data.storageKey }));
   } catch {
-    return NextResponse.json({ error: "Uploaded file not found. Upload it before finalizing." }, { status: 400 });
+    return apiError("Uploaded file not found. Upload it before finalizing.", 400);
   }
 
   const allowedTypes: readonly string[] = uploadRules.allowedImageTypes;
@@ -62,7 +58,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     await client
       .send(new DeleteObjectCommand({ Bucket: storageConfig.bucket, Key: parsedBody.data.storageKey }))
       .catch(() => undefined);
-    return NextResponse.json({ error: "Uploaded file violates size or type rules" }, { status: 400 });
+    return apiError("Uploaded file violates size or type rules", 400);
   }
 
   // Rebuild the canonical URL on the server to avoid trusting client-provided public URLs.
@@ -85,8 +81,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       { status: 201 },
     );
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return NextResponse.json({ error: "This upload has already been finalized" }, { status: 409 });
+    if (hasPrismaCode(error, "P2002")) {
+      return apiError("This upload has already been finalized", 409);
     }
     throw error;
   }

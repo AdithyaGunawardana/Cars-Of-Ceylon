@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { validationError, parseJsonBody } from "@/lib/api-errors";
-import { errorResponse, requireSession, resolveModerator } from "@/lib/api-auth";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
+import { requireSession, resolveModerator } from "@/lib/api-auth";
 import { canBanUser } from "@/lib/authz";
 import { banUserRequestSchema } from "@/lib/contracts/moderation-contracts";
 import { userIdParamsSchema } from "@/lib/contracts/user-contracts";
@@ -17,7 +17,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!moderator.ok) return moderator.response;
 
   const parsedParams = userIdParamsSchema.safeParse(await context.params);
-  if (!parsedParams.success) return errorResponse("Invalid user id", 400);
+  if (!parsedParams.success) return apiError("Invalid user id", 400);
 
   const parsed = banUserRequestSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) {
@@ -29,10 +29,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     where: { id: parsedParams.data.id },
     select: { id: true, role: true, bannedAt: true, email: true },
   });
-  if (!target) return errorResponse("User not found", 404);
-  if (!canBanUser(moderator.user, target)) return errorResponse("Forbidden", 403);
+  if (!target) return apiError("User not found", 404);
+  if (!canBanUser(moderator.user, target)) return apiError("Forbidden", 403);
   if (Boolean(target.bannedAt) === banned) {
-    return errorResponse(banned ? "User is already banned." : "User is not banned.", 409);
+    return apiError(banned ? "User is already banned." : "User is not banned.", 409);
   }
 
   await prisma.$transaction(async (tx) => {

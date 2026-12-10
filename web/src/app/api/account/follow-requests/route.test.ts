@@ -3,7 +3,6 @@ import { followRequestListWireSchema } from "@/lib/contracts/response-schemas";
 
 vi.mock("@/lib/api-auth", () => ({
   requireSession: vi.fn(),
-  errorResponse: (message: string, status: number) => Response.json({ error: message }, { status }),
 }));
 vi.mock("@/lib/read-url", () => ({ resolveNullableReadUrl: async (_k: unknown, url: string | null) => url }));
 vi.mock("@/lib/prisma", () => ({ prisma: { follow: { findMany: vi.fn(), count: vi.fn() } } }));

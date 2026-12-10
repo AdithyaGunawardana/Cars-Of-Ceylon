@@ -1,8 +1,8 @@
-import { parseJsonBody } from "@/lib/api-errors";
+import { apiError, parseJsonBody } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
-import { errorResponse, requireSession } from "@/lib/api-auth";
+import { requireSession } from "@/lib/api-auth";
 import { avatarFinalizeSchema } from "@/lib/contracts/user-contracts";
 import { prisma } from "@/lib/prisma";
 import { AVATAR_MAX_BYTES, createS3Client, isValidAvatarKey } from "@/lib/storage";
@@ -15,20 +15,20 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   const parsed = avatarFinalizeSchema.safeParse(await parseJsonBody(request));
-  if (!parsed.success) return errorResponse("Invalid avatar data", 400);
+  if (!parsed.success) return apiError("Invalid avatar data", 400);
 
   const config = getUploadStorageConfig();
-  if (!config) return errorResponse("Upload storage is not configured. Set UPLOAD_S3_* environment variables.", 503);
+  if (!config) return apiError("Upload storage is not configured. Set UPLOAD_S3_* environment variables.", 503);
 
   // Only keys minted by upload-url for this user are accepted.
-  if (!isValidAvatarKey(parsed.data.storageKey, auth.userId)) return errorResponse("Invalid storage key", 400);
+  if (!isValidAvatarKey(parsed.data.storageKey, auth.userId)) return apiError("Invalid storage key", 400);
 
   const client = createS3Client(config);
   let head;
   try {
     head = await client.send(new HeadObjectCommand({ Bucket: config.bucket, Key: parsed.data.storageKey }));
   } catch {
-    return errorResponse("Uploaded file not found. Upload it before finalizing.", 400);
+    return apiError("Uploaded file not found. Upload it before finalizing.", 400);
   }
 
   const allowedTypes: readonly string[] = uploadRules.allowedImageTypes;
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const typeOk = Boolean(head.ContentType && allowedTypes.includes(head.ContentType));
   if (!sizeOk || !typeOk) {
     await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: parsed.data.storageKey })).catch(() => undefined);
-    return errorResponse("Uploaded file violates size or type rules", 400);
+    return apiError("Uploaded file violates size or type rules", 400);
   }
 
   const previous = await prisma.user.findUnique({ where: { id: auth.userId }, select: { avatarKey: true } });

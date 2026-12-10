@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { errorResponse, requireSession, resolveModerator } from "@/lib/api-auth";
+import { requireSession, resolveModerator } from "@/lib/api-auth";
+import { apiError } from "@/lib/api-errors";
 import { moderationLogQuerySchema } from "@/lib/contracts/moderation-contracts";
 import { listModerationLog } from "@/lib/moderation-log";
 
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
 
   const parsed = moderationLogQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success) {
-    return errorResponse("Invalid query", 400);
+    return apiError("Invalid query", 400);
   }
 
   return NextResponse.json(await listModerationLog(parsed.data));

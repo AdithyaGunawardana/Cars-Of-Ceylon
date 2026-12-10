@@ -1,7 +1,6 @@
-import { parseJsonBody } from "@/lib/api-errors";
+import { apiError, parseJsonBody } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
-import { errorResponse } from "@/lib/api-auth";
 import { sendPasswordResetEmail } from "@/lib/account-emails";
 import { forgotPasswordSchema } from "@/lib/contracts/user-contracts";
 import { prisma } from "@/lib/prisma";
@@ -13,13 +12,13 @@ export async function POST(request: Request) {
   const hour = 60 * 60 * 1000;
   const ipLimit = await rateLimit(`forgot:ip:${getClientIp(request.headers)}`, 10, hour);
   if (!ipLimit.allowed) {
-    return errorResponse("Too many requests. Please try again later.", 429, {
+    return apiError("Too many requests. Please try again later.", 429, {
       headers: { "Retry-After": String(ipLimit.retryAfterSeconds) },
     });
   }
 
   const parsed = forgotPasswordSchema.safeParse(await parseJsonBody(request));
-  if (!parsed.success) return errorResponse("Enter a valid email address.", 400);
+  if (!parsed.success) return apiError("Enter a valid email address.", 400);
 
   const response = NextResponse.json({ ok: true });
 

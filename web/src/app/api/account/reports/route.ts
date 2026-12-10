@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-errors";
 import { loadAuthzUser, requireSession } from "@/lib/api-auth";
 import { listOwnReports } from "@/lib/account-reports";
 import { listReportsQuerySchema } from "@/lib/contracts/report-contracts";
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const parsedQuery = listReportsQuerySchema.safeParse(Object.fromEntries(searchParams));
   if (!parsedQuery.success) {
-    return NextResponse.json({ error: "Invalid query parameters" }, { status: 400 });
+    return apiError("Invalid query parameters", 400);
   }
   const { status, page, pageSize } = parsedQuery.data;
 

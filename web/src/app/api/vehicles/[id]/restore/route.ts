@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { errorResponse, requireSession, resolveVehicleManager } from "@/lib/api-auth";
+import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
+import { apiError } from "@/lib/api-errors";
 import { isModerator } from "@/lib/authz";
 import { vehicleIdParamsSchema } from "@/lib/contracts/vehicle-contracts";
 import { writeModerationLog } from "@/lib/moderation-log";
@@ -13,7 +14,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
   const parsedParams = vehicleIdParamsSchema.safeParse(await context.params);
   if (!parsedParams.success) {
-    return errorResponse("Invalid vehicle id", 400);
+    return apiError("Invalid vehicle id", 400);
   }
 
   // Visibility (lib/visibility.ts): owner/moderator only (resolveVehicleManager), who can always see the vehicle.
@@ -22,10 +23,10 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   const { vehicle, user } = access;
 
   if (!vehicle.deletedAt) {
-    return errorResponse("Vehicle is not deleted.", 409);
+    return apiError("Vehicle is not deleted.", 409);
   }
   if (!isModerator(user) && vehicle.deletedById !== user.id) {
-    return errorResponse("Forbidden", 403);
+    return apiError("Forbidden", 403);
   }
 
   await prisma.$transaction(async (tx) => {

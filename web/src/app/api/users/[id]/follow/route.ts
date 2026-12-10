@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api-errors";
-import { errorResponse, requireSession } from "@/lib/api-auth";
+import { requireSession } from "@/lib/api-auth";
 import { followMutationResponseSchema, userIdParamsSchema } from "@/lib/contracts/user-contracts";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
@@ -19,7 +19,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
   const limit = await rateLimit(`follow:${auth.userId}`, 60, 60 * 1000);
   if (!limit.allowed) {
-    return errorResponse("Too many requests. Please try again later.", 429, {
+    return apiError("Too many requests. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },
     });
   }
@@ -68,7 +68,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
 
   const limit = await rateLimit(`follow:${auth.userId}`, 60, 60 * 1000);
   if (!limit.allowed) {
-    return errorResponse("Too many requests. Please try again later.", 429, {
+    return apiError("Too many requests. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },
     });
   }
