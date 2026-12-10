@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const p = vi.hoisted(() => ({ user: { findUnique: vi.fn() }, vehicle: { findUnique: vi.fn() } }));
+const p = vi.hoisted(() => ({
+  user: { findUnique: vi.fn(), findMany: vi.fn() },
+  vehicle: { findUnique: vi.fn() },
+  follow: { findMany: vi.fn() },
+}));
 const auth = vi.hoisted(() => ({ getAuthSession: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: p }));
 vi.mock("@/auth", () => auth);
@@ -56,7 +60,11 @@ describe("role guards", () => {
 });
 
 describe("resolveVehicleManager", () => {
-  const veh = { id: "v", createdByUserId: "owner", deletedAt: null, deletedById: null };
+  const veh = { id: "v", createdByUserId: "owner", deletedAt: null, deletedById: null, visibility: "PUBLIC", hiddenAt: null };
+  beforeEach(() => {
+    p.user.findMany.mockResolvedValue([{ id: "owner", profileVisibility: "PUBLIC" }]);
+    p.follow.findMany.mockResolvedValue([]);
+  });
   it("404 for a missing vehicle", async () => {
     p.vehicle.findUnique.mockResolvedValue(null);
     p.user.findUnique.mockResolvedValue({ id: "owner", role: "USER" });
@@ -76,6 +84,25 @@ describe("resolveVehicleManager", () => {
     expect((await resolveVehicleManager("v", "owner")).ok).toBe(true);
     p.user.findUnique.mockResolvedValue({ id: "m", role: "MODERATOR" });
     expect((await resolveVehicleManager("v", "m")).ok).toBe(true);
+  });
+  it("404 (like a missing vehicle) for a stranger who may not see it: PRIVATE, hidden, or a private account", async () => {
+    p.user.findUnique.mockResolvedValue({ id: "x", role: "USER" });
+    for (const row of [{ ...veh, visibility: "PRIVATE" }, { ...veh, hiddenAt: new Date() }]) {
+      p.vehicle.findUnique.mockResolvedValue(row);
+      expect(await status(await resolveVehicleManager("v", "x"))).toBe(404);
+    }
+    p.vehicle.findUnique.mockResolvedValue(veh);
+    p.user.findMany.mockResolvedValue([{ id: "owner", profileVisibility: "PRIVATE" }]);
+    expect(await status(await resolveVehicleManager("v", "x"))).toBe(404);
+    // An ACCEPTED follower may see it, so editing is 403 as before.
+    p.follow.findMany.mockResolvedValue([{ followeeId: "owner", status: "ACCEPTED" }]);
+    expect(await status(await resolveVehicleManager("v", "x"))).toBe(403);
+  });
+  it("the guard never returns visibility columns to callers", async () => {
+    p.vehicle.findUnique.mockResolvedValue(veh);
+    p.user.findUnique.mockResolvedValue({ id: "owner", role: "USER" });
+    const guard = await resolveVehicleManager("v", "owner");
+    expect(guard.ok && guard.vehicle).toEqual({ id: "v", createdByUserId: "owner", deletedAt: null, deletedById: null });
   });
   it("401 when the acting user is missing", async () => {
     p.vehicle.findUnique.mockResolvedValue(veh);

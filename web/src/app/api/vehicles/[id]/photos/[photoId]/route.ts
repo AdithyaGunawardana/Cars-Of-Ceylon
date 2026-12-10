@@ -33,6 +33,10 @@ async function authorize(context: RouteContext) {
   }
 
   const access = await resolveVehicleManager(photo.vehicleId, auth.userId);
+  // A vehicle the caller may not see reads as "not found" (404); answer exactly like a missing photo.
+  if (!access.ok && access.response.status === 404) {
+    return { error: NextResponse.json({ error: "Photo not found" }, { status: 404 }) };
+  }
   if (!access.ok) return { error: access.response };
 
   return { photo };

@@ -1,9 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { GET as listRequests } from "@/app/api/account/follow-requests/route";
 import { PATCH as patchAccount } from "@/app/api/account/route";
 import { GET as getProfile } from "@/app/api/users/[id]/route";
 import { POST as follow } from "@/app/api/users/[id]/follow/route";
 import { GET as searchPeople } from "@/app/api/users/route";
-import { GET as getVehicle } from "@/app/api/vehicles/[id]/route";
+import { POST as createEvent } from "@/app/api/vehicles/[id]/events/route";
+import { PATCH as patchPhoto } from "@/app/api/vehicles/[id]/photos/[photoId]/route";
+import { POST as requestUploadUrl } from "@/app/api/vehicles/[id]/photos/upload-url/route";
+import { GET as getVehicle, PATCH as patchVehicle } from "@/app/api/vehicles/[id]/route";
 import { GET as listVehicles } from "@/app/api/vehicles/route";
 import { profileWireSchema, userSearchWireSchema, vehicleListWireSchema } from "@/lib/contracts/response-schemas";
 import { actAs, call, createUser, createVehicle, db, expectSchema, resetState, type TestUser } from "../support/harness";
@@ -13,6 +17,7 @@ import { actAs, call, createUser, createVehicle, db, expectSchema, resetState, t
 
 let owner: TestUser; // PRIVATE account
 let follower: TestUser; // ACCEPTED follower of owner
+let stranger: TestUser;
 let vPub: { id: string }; // PUBLIC vehicle of the private account
 let vPriv: { id: string }; // PRIVATE vehicle of the private account
 
@@ -26,6 +31,7 @@ beforeAll(async () => {
   await resetState();
   owner = await createUser("USER", "Review Private Owner");
   follower = await createUser("USER", "Review Follower");
+  stranger = await createUser("USER", "Review Stranger");
   await db.user.update({ where: { id: owner.id }, data: { profileVisibility: "PRIVATE" } });
   await db.follow.create({ data: { followerId: follower.id, followeeId: owner.id, status: "ACCEPTED" } });
   vPub = await createVehicle(owner, { manufacturer: "Reviewmark", model: "PublicOnPrivate" });
@@ -121,5 +127,57 @@ describe("follow request vs. PRIVATE -> PUBLIC switch race", () => {
     actAs(owner);
     expect((await call(patchAccount, { method: "PATCH", json: { profileVisibility: "PRIVATE" } })).status).toBe(200);
     await db.follow.delete({ where: { followerId_followeeId: { followerId: racer.id, followeeId: owner.id } } });
+  });
+});
+
+describe("write paths do not reveal vehicles the caller may not see", () => {
+  const missing = "c00000000000000000000000";
+
+  it.each([
+    ["create event", () => call(createEvent, { json: { type: "NOTE", title: "probe" }, params: { id: vPub.id } }), () => call(createEvent, { json: { type: "NOTE", title: "probe" }, params: { id: missing } })],
+    ["edit vehicle", () => call(patchVehicle, { method: "PATCH", json: { description: "probe" }, params: { id: vPub.id } }), () => call(patchVehicle, { method: "PATCH", json: { description: "probe" }, params: { id: missing } })],
+    ["photo upload url", () => call(requestUploadUrl, { json: { fileName: "a.jpg", fileType: "image/jpeg", fileSize: 1000 }, params: { id: vPub.id } }), () => call(requestUploadUrl, { json: { fileName: "a.jpg", fileType: "image/jpeg", fileSize: 1000 }, params: { id: missing } })],
+  ] as const)("%s on a private account's vehicle answers a stranger exactly like a missing vehicle", async (_name, onHidden, onMissing) => {
+    actAs(stranger);
+    const hidden = await onHidden();
+    actAs(stranger);
+    const absent = await onMissing();
+    expect(hidden.status).toBe(absent.status);
+    expect(hidden.body).toEqual(absent.body);
+  });
+
+  it("editing a photo of a private account's vehicle answers a stranger exactly like a missing photo", async () => {
+    const photo = await db.vehiclePhoto.create({
+      data: { vehicleId: vPub.id, userId: owner.id, storageKey: `vehicles/${vPub.id}/review.jpg`, url: "http://x/review.jpg" },
+    });
+    actAs(stranger);
+    const hidden = await call(patchPhoto, { method: "PATCH", json: { caption: "probe" }, params: { id: vPub.id, photoId: photo.id } });
+    actAs(stranger);
+    const absent = await call(patchPhoto, { method: "PATCH", json: { caption: "probe" }, params: { id: vPub.id, photoId: missing } });
+    expect(hidden.status).toBe(absent.status);
+    expect(hidden.body).toEqual(absent.body);
+  });
+
+  it("an ACCEPTED follower who can see the vehicle still gets 403 when editing it", async () => {
+    actAs(follower);
+    expect((await call(patchVehicle, { method: "PATCH", json: { description: "probe" }, params: { id: vPub.id } })).status).toBe(403);
+  });
+});
+
+describe("follow flow probes that hold", () => {
+  it("re-sending a follow to a private account never downgrades an ACCEPTED follower", async () => {
+    actAs(follower);
+    const res = await call(follow, { method: "POST", params: { id: owner.id } });
+    expect(res.body).toEqual({ following: true, status: "ACCEPTED" });
+    expect((await db.follow.findUnique({ where: { followerId_followeeId: { followerId: follower.id, followeeId: owner.id } } }))?.status).toBe("ACCEPTED");
+  });
+
+  it("absurd pagination on the request list is rejected or empty, never a server error", async () => {
+    actAs(owner);
+    const queries: Record<string, string>[] = [{ page: "99999999999" }, { page: "-1" }, { pageSize: "51" }, { page: "1e3" }, { pageSize: "abc" }];
+    for (const query of queries) {
+      const res = await call(listRequests, { query });
+      expect([200, 400]).toContain(res.status);
+    }
   });
 });
