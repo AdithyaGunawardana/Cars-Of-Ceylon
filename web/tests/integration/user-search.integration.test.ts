@@ -46,7 +46,7 @@ describe("user search (real Postgres)", () => {
     await createVehicle(owner, { visibility: "PRIVATE" });
     await createVehicle(owner, { hiddenAt: new Date() });
     await createVehicle(owner, { deletedAt: new Date(), deletedById: owner.id });
-    await db.follow.create({ data: { followerId: fan.id, followeeId: owner.id } });
+    await db.follow.create({ data: { followerId: fan.id, followeeId: owner.id, status: "ACCEPTED" } });
 
     const { items } = await search({ q: "Counted" });
     expect(items).toHaveLength(1);
