@@ -64,6 +64,8 @@ vehicle X (moderators/admins keep the reach they always had):
 - SEO output (page metadata, Open Graph images, sitemap) is always computed for a signed-out visitor, so nothing of a
   private account's vehicles is indexed.
 - Follower and following counts, `relationship.isFollowing` and the feed consider **ACCEPTED** follows only.
+- A PRIVATE account's profile is *locked* for anyone who is not the owner, a moderator/admin or an ACCEPTED follower:
+  see [Get User Profile](#get-user-profile) and [Follow User](#follow-user).
 - Photo URLs: in public bucket mode a photo URL is a plain bucket URL. The API never returns it to a caller who may
   not see the vehicle, but anyone who already has the URL can still load the object. `UPLOAD_S3_READ_MODE=signed`
   (short-lived signed read URLs) is the real fix.
@@ -100,7 +102,8 @@ Export User-related schemas for profile and follow workflows.
 **Example Schemas:**
 - `userIdParamsSchema`: Validates `/api/users/:id` path parameters
 - `userProfileResponseSchema`: Shape of successful profile responses
-- `followMutationResponseSchema`: Shape of follow and unfollow responses
+- `followMutationResponseSchema`: Shape of follow and unfollow responses (`{ following, status }`)
+- `followRequestActionSchema`, `followRequestsQuerySchema`, `followerIdParamsSchema`: owner-side follow management
 
 ### `web/src/lib/contracts/api-contracts.ts`
 
@@ -132,7 +135,10 @@ Every route file under `web/src/app/api` (verified against the handlers on `deve
 | GET | `/api/feed` | Required (401 no/invalid session, 403 suspended) | none | `feed/route.ts` |
 | GET | `/api/users` | Optional | 120 / min / IP | `users/route.ts` |
 | GET | `/api/users/:id` | Optional | none | `users/[id]/route.ts` |
-| POST, DELETE | `/api/users/:id/follow` | Required | none | `users/[id]/follow/route.ts` |
+| POST, DELETE | `/api/users/:id/follow` | Required | 60 / min / user | `users/[id]/follow/route.ts` |
+| GET | `/api/account/follow-requests` | Required | none | `account/follow-requests/route.ts` |
+| PATCH | `/api/account/follow-requests/:followerId` | Required | 60 / min / user | `account/follow-requests/[followerId]/route.ts` |
+| DELETE | `/api/account/followers/:followerId` | Required | 60 / min / user | `account/followers/[followerId]/route.ts` |
 | GET | `/api/vehicles` | Optional (viewer-aware list) | none | `vehicles/route.ts` |
 | POST | `/api/vehicles` | Required | none | `vehicles/route.ts` |
 | GET | `/api/vehicles/:id` | Optional | none | `vehicles/[id]/route.ts` |
@@ -206,7 +212,8 @@ Authorization: Optional (viewer-aware)
     "name": "string or null",
     "email": "string or null",
     "image": "string or null",
-    "profile": "json or null"
+    "profile": "json or null",
+    "profileVisibility": "PUBLIC | PRIVATE"
   },
   "stats": {
     "vehicleCount": 0,
@@ -215,8 +222,10 @@ Authorization: Optional (viewer-aware)
   },
   "relationship": {
     "isSelf": false,
-    "isFollowing": false
+    "isFollowing": false,
+    "followStatus": "NONE | PENDING | ACCEPTED"
   },
+  "locked": false,
   "vehicles": []
 }
 ```
@@ -225,7 +234,15 @@ Authorization: Optional (viewer-aware)
 (including PRIVATE and hidden ones, with full event/photo counts); everyone else gets the listed vehicles they may see
 (see [Read visibility](#read-visibility-publicprivate-profiles)), which for a PRIVATE account is none unless they have
 an ACCEPTED follow. `followerCount` / `followingCount` count ACCEPTED follows only, and `isFollowing` is `true` only
-for an ACCEPTED follow (a pending request reads as `false`).
+for an ACCEPTED follow (a pending request reads as `false`). `relationship.followStatus` is the full state of the
+caller's follow of this account (`NONE` when signed out or on your own profile).
+
+`profileVisibility` and `locked` are additive (old clients ignore them). `locked` is `true` when the account is
+`PRIVATE` and the caller is not the owner, a moderator/admin or an ACCEPTED follower (signed-out visitors, strangers
+and PENDING requesters). A locked profile still returns `name`, `image`, `profile` (bio), `profileVisibility`,
+`stats.followerCount` and `stats.followingCount`, but `vehicles` is `[]` and `stats.vehicleCount` is `0` (the field is
+kept, always `0`, so old clients do not break; show the lock state from `locked`, not from the count). Email rules are
+unchanged. The web page for a private account is never indexed (`noindex`).
 
 **Error Cases**:
 - `400`: Invalid user id
@@ -237,19 +254,71 @@ for an ACCEPTED follow (a pending request reads as `false`).
 POST /api/users/:id/follow
 DELETE /api/users/:id/follow
 Authorization: Required
+Rate limit: 60 / min / user (429 + Retry-After)
 ```
+
+`POST` on a `PUBLIC` account creates an `ACCEPTED` follow; on a `PRIVATE` account it creates a `PENDING` request that
+needs the owner's approval and grants no access. It is idempotent: an existing follow (PENDING or ACCEPTED) is
+returned unchanged with `200` and is never downgraded or re-opened. `following` is `true` only for `ACCEPTED`.
 
 **Response (200 OK)**:
 ```json
-{
-  "following": true
-}
+{ "following": true, "status": "ACCEPTED" }
+```
+```json
+{ "following": false, "status": "PENDING" }
+```
+
+`DELETE` removes the follow whether it is ACCEPTED (unfollow) or PENDING (cancel request). Idempotent, always:
+```json
+{ "following": false, "status": null }
 ```
 
 **Error Cases**:
 - `400`: Invalid user id or self-follow/self-unfollow attempt
 - `401 Unauthorized`: Not authenticated
 - `404 Not Found`: Target user does not exist
+- `429`: Too many requests
+
+### Follow requests and followers (owner only)
+
+All three endpoints act on the **signed-in user's own** followers; the account is never in the URL, so nobody can act
+on someone else's requests (an attempt simply finds nothing: `404`). `401` without a session.
+
+```
+GET /api/account/follow-requests?page=1&pageSize=20
+```
+PENDING requests to me, newest first (`createdAt desc`, `followerId desc`). `pageSize` max 50, default 20. Suspended
+requesters are excluded from `items` and `pendingCount`. `pendingCount` equals `pagination.total` (use it for badges).
+```json
+{
+  "items": [{ "followerId": "string", "name": "string or null", "image": "string or null", "createdAt": "ISO-8601" }],
+  "pagination": { "page": 1, "pageSize": 20, "total": 1, "totalPages": 1 },
+  "pendingCount": 1
+}
+```
+`400 { error: "Invalid query parameters" }` for bad paging.
+
+```
+PATCH /api/account/follow-requests/:followerId
+{ "action": "accept" | "decline" }
+```
+`accept` sets the follow to ACCEPTED (access to the account's PUBLIC vehicles starts immediately, PRIVATE vehicles stay
+owner-only); `decline` deletes the request (the requester may ask again). Response `200 { "ok": true }`. `400` bad
+body, `404 { error: "Follow request not found" }` when there is no PENDING request from that user to me, `429`
+(60 / min / user).
+
+```
+DELETE /api/account/followers/:followerId
+```
+Removes an ACCEPTED follower; access ends immediately. Response `200 { "ok": true }`. `404 { error: "Follower not
+found" }` when that user is not an ACCEPTED follower (a merely PENDING requester is not), `429` (60 / min / user).
+
+### Account visibility
+
+`PATCH /api/account { "profileVisibility": "PUBLIC" | "PRIVATE" }` (see below; `GET /api/account` returns it as
+`user.profileVisibility`). Switching `PRIVATE` -> `PUBLIC` accepts every PENDING request in the same transaction;
+`PUBLIC` -> `PRIVATE` leaves existing followers ACCEPTED. Default for every account is `PUBLIC`.
 
 ## Authentication
 
@@ -652,8 +721,11 @@ Source: `web/src/app/api/account/**`. All require a session.
 
 | Request | Success | Errors |
 |---|---|---|
-| `GET /api/account` | `200 { user: { id, name, email, image, bio } }` | `401` |
-| `PATCH /api/account` `{ name?, bio?, image? }` | `200` | `400` invalid data, `401` |
+| `GET /api/account` | `200 { user: { id, name, email, image, bio, emailVerified, profileVisibility } }` | `401` |
+| `PATCH /api/account` `{ name?, bio?, image?, profileVisibility? }` | `200` (same body as GET) | `400` invalid data, `401` |
+| `GET /api/account/follow-requests` | `200 { items, pagination, pendingCount }` | `400`, `401` |
+| `PATCH /api/account/follow-requests/:followerId` `{ action: "accept" \| "decline" }` | `200 { ok: true }` | `400`, `401`, `404`, `429` |
+| `DELETE /api/account/followers/:followerId` | `200 { ok: true }` | `401`, `404`, `429` |
 | `POST /api/account/password` `{ currentPassword, newPassword }` | `200` | `400`, `401`, `403` wrong password, `429` (5 per 15 min) |
 | `POST /api/account/avatar/upload-url` `{ fileType, fileSize }` | `200 { uploadUrl, storageKey }` | `400`, `401`, `429` (20 per hour) |
 | `POST /api/account/avatar/finalize` `{ storageKey }` | `200 { image }` | `400`, `401` |
