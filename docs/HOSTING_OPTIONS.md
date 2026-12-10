@@ -21,9 +21,9 @@ From `docs/TODO.md` (P5), `web/README.md` and `docs/HANDOFF.md`:
 
 | Budget | Suggested option | Why (short) |
 |---|---|---|
-| About $0 (staging only) | Option 1 on **Railway Free** or **Fly.io Free plan**, with R2 free tier and Resend free | Gives the "free-tier staging deploy early" that TODO asks for. Not for real users (sleeping or tiny instances). Do not use Render Free for the app if email must work (see below). |
-| About $5-15/month | Option 1 on **Fly.io** (Singapore) or **Railway Hobby** (Singapore), R2, Resend free | Real always-on app, managed Postgres, Singapore region, Docker image reused. Single instance means the in-memory rate limiter still works. |
-| $15-40/month or "must not babysit" | Option 1 on **Render** paid (web $7 + Postgres from $6 plus extras) or Railway Pro | PITR backups, built-in cron jobs, more support; Render's nearest region is Singapore. |
+| About $0 (staging only) | Option 1 on **Fly.io Free plan**, with R2 free tier and Resend SMTP. Railway Free only if email goes through Resend's HTTP API (needs a code change; Railway Free has no SMTP) | Gives the "free-tier staging deploy early" that TODO asks for. Not for real users (sleeping or tiny instances). Do not use Render Free for the app if email must work (Render Free blocks SMTP ports 25/465/587, see below). |
+| About $5-15/month | Option 1 on **Fly.io** (Singapore), R2, Resend SMTP; or **Railway Hobby** (Singapore) only with Resend's HTTP API (needs a code change, since Hobby has no outbound SMTP) | Real always-on app, managed Postgres, Singapore region, Docker image reused. Single instance means the in-memory rate limiter still works. |
+| $15-40/month or "must not babysit" | Option 1 on **Render** paid (web $7 + Postgres from $6 plus extras) or **Railway Pro** (SMTP is available on Pro and above) | PITR backups, built-in cron jobs, more support; Render's nearest region is Singapore. |
 | Lowest price per resource, owner comfortable with ops | Option 3, a **Hetzner Singapore VPS** with Docker Compose (about EUR 5-6/month plus backups) | Full control, Redis and Postgres on the same box, cron is plain system cron. You own patching, backups and monitoring. |
 | Option 2 (Vercel + managed Postgres) | Works technically, **least natural fit** for this project | Hobby is non-commercial, cron is once per day (enough for cleanup), but the app needs Redis for the rate limiter, and the repo's Docker/cleanup work would be unused. Pick it only if serverless scale-out or Vercel previews matter more than simplicity. |
 
