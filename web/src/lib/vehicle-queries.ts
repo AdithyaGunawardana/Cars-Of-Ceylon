@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { vehicleListQuerySchema } from "@/lib/contracts/vehicle-contracts";
 import { prisma } from "@/lib/prisma";
+import { visibleContentCount } from "@/lib/seo";
 
 export type VehicleListQuery = ReturnType<typeof vehicleListQuerySchema.parse>;
 
@@ -108,7 +109,7 @@ const orderByForSort = {
 
 const listInclude = {
   createdBy: { select: { id: true, name: true } },
-  _count: { select: { photos: true, events: true } },
+  _count: visibleContentCount,
 } satisfies Prisma.VehicleInclude;
 
 // Single implementation behind both GET /api/vehicles and the /vehicles page so filters never drift.

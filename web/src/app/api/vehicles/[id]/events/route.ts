@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { createVehicleEventRequestSchema, vehicleIdParamsSchema } from "@/lib/contracts/vehicle-contracts";
 import { prisma } from "@/lib/prisma";
@@ -11,13 +12,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const params = await context.params;
   const parsedParams = vehicleIdParamsSchema.safeParse(params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid vehicle id" }, { status: 400 });
+    return apiError("Invalid vehicle id", 400);
   }
 
-  const json = await request.json().catch(() => null);
+  const json = await parseJsonBody(request);
   const parsedBody = createVehicleEventRequestSchema.safeParse(json);
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid event data", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid event data", parsedBody.error);
   }
 
   const access = await resolveVehicleManager(parsedParams.data.id, auth.userId);

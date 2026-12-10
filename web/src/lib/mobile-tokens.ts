@@ -29,9 +29,14 @@ export function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export async function signAccessToken(user: Pick<MobileUser, "id" | "role">) {
+// `sessionStartedAt` is when the device signed in (the refresh family start). It travels in the token as `sst` so a
+// password change signs out an access token by its session start, not by when it was minted: a refresh that was in
+// flight during the change can still mint one, but that token carries the old start time and is rejected.
+export async function signAccessToken(user: Pick<MobileUser, "id" | "role">, sessionStartedAt?: Date) {
   const expiresAtSeconds = Math.floor(Date.now() / 1000) + ACCESS_TOKEN_TTL_SECONDS;
-  const token = await new SignJWT({ role: user.role })
+  const claims: { role: MobileUser["role"]; sst?: number } = { role: user.role };
+  if (sessionStartedAt) claims.sst = Math.floor(sessionStartedAt.getTime() / 1000);
+  const token = await new SignJWT(claims)
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)
     .setIssuer(ISSUER)
@@ -42,7 +47,8 @@ export async function signAccessToken(user: Pick<MobileUser, "id" | "role">) {
   return { token, expiresAt: new Date(expiresAtSeconds * 1000) };
 }
 
-export type AccessClaims = { userId: string; role: MobileUser["role"]; issuedAt: number; expiresAt: number };
+// `sessionStartedAt` (ms) is the device sign-in time; equal to `issuedAt` for tokens minted without one.
+export type AccessClaims = { userId: string; role: MobileUser["role"]; issuedAt: number; expiresAt: number; sessionStartedAt: number };
 
 // Returns null for anything that is not a valid, unexpired access token.
 export async function verifyAccessToken(token: string): Promise<AccessClaims | null> {
@@ -50,7 +56,9 @@ export async function verifyAccessToken(token: string): Promise<AccessClaims | n
     const { payload } = await jwtVerify(token, accessKey(), { algorithms: ["HS256"], issuer: ISSUER, audience: AUDIENCE });
     if (!payload.sub || typeof payload.iat !== "number" || typeof payload.exp !== "number") return null;
     const role = payload.role === "ADMIN" || payload.role === "MODERATOR" ? payload.role : "USER";
-    return { userId: payload.sub, role, issuedAt: payload.iat * 1000, expiresAt: payload.exp * 1000 };
+    // A session cannot start after its token was issued; ignore anything else.
+    const sst = typeof payload.sst === "number" && payload.sst <= payload.iat ? payload.sst : payload.iat;
+    return { userId: payload.sub, role, issuedAt: payload.iat * 1000, expiresAt: payload.exp * 1000, sessionStartedAt: sst * 1000 };
   } catch {
     return null;
   }
@@ -81,8 +89,8 @@ async function loadMobileUser(userId: string): Promise<MobileUser | null> {
   return { id: user.id, name: user.name, email: user.email, image: await resolveNullableReadUrl(user.avatarKey, user.image), role: user.role };
 }
 
-async function buildPair(user: MobileUser, refreshToken: string, refreshExpiresAt: Date): Promise<TokenPair> {
-  const access = await signAccessToken(user);
+async function buildPair(user: MobileUser, refreshToken: string, refreshExpiresAt: Date, sessionStartedAt: Date): Promise<TokenPair> {
+  const access = await signAccessToken(user, sessionStartedAt);
   return {
     accessToken: access.token,
     accessTokenExpiresAt: access.expiresAt.toISOString(),
@@ -114,7 +122,7 @@ export async function issueSession(userId: string, deviceName?: string | null): 
       expiresAt,
     },
   });
-  return buildPair(user, refreshToken, expiresAt);
+  return buildPair(user, refreshToken, expiresAt, now);
 }
 
 export async function revokeFamily(familyId: string) {
@@ -177,12 +185,13 @@ export async function rotateRefreshToken(presented: string): Promise<RefreshResu
 
   // A password change can commit between the check above and the create: its sweep revokes only tokens that existed
   // then, so the new token would survive. Check again now that it exists; if the account was signed out in the
-  // meantime, revoke the family (new token included) and issue nothing.
+  // meantime, revoke the family (new token included) and issue nothing. A change that commits after this check is
+  // covered by the access token's session start (see signAccessToken).
   if (await familySignedOut(record.userId, record.familyStartedAt)) {
     await revokeFamily(record.familyId);
     return { ok: false, reason: "invalid" };
   }
-  return { ok: true, pair: await buildPair(user, refreshToken, expiresAt) };
+  return { ok: true, pair: await buildPair(user, refreshToken, expiresAt, record.familyStartedAt) };
 }
 
 // Sign out this device. Unknown tokens are ignored so the call is idempotent.

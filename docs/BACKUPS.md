@@ -11,6 +11,11 @@ npm run db:restore -- <file> [--url <url>] [--force] [--docker <container>]
   `<db>-YYYYMMDD-HHMMSSZ.dump` (UTC, `pg_dump -Fc`).
 - Restore refuses a database that already has tables unless `--force` (then `--clean --if-exists`).
 - The password is passed via `PGPASSWORD`, never on the command line, and is redacted from errors and logs.
+- `--url` with an embedded password prints a warning (password never shown); prefer `DATABASE_URL` in the environment.
+- Dump files are created owner-only (mode 0600) on Linux/macOS. Windows ignores POSIX modes, so rely on the folder's
+  NTFS permissions there; the mode itself is unit-tested only on POSIX.
+- Restore reads the dump's source database name (`pg_restore --list`, `; dbname:` header) and refuses when it differs
+  from the target, printing both names, unless `--allow-db-mismatch` is given (needed for the restore drill below).
 - `pg_dump`/`pg_restore`/`psql` must be on PATH, or use `--docker coc_db` to run them inside the Postgres container
   (the dump is streamed to/from the host file).
 
@@ -35,7 +40,7 @@ instance, never over production, then point `DATABASE_URL` at it after verificat
 ## Restore drill (do quarterly)
 
 1. Create a throwaway database: `createdb coc_restore_check` (or `docker exec coc_db psql -U postgres -c "create database coc_restore_check"`).
-2. `npm run db:restore -- <latest.dump> --url postgresql://.../coc_restore_check`
+2. `npm run db:restore -- <latest.dump> --url postgresql://.../coc_restore_check --allow-db-mismatch`
 3. Compare row counts of key tables (`User`, `Listing`, `_prisma_migrations`) with the source.
 4. Drop the throwaway database. Never restore into the live database as a drill.
 
