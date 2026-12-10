@@ -13,11 +13,13 @@ export function canManageVehicle(user: AuthzUser | null | undefined, vehicle: { 
   return user.id === vehicle.createdByUserId || isModerator(user);
 }
 
-// Visibility rules, strictest first:
+// Vehicle-level visibility rules only, strictest first:
 // - soft-deleted vehicles: moderators/admins only
 // - hidden vehicles (moderated): owner and moderation roles
 // - private vehicles: owner and moderation roles
-// - everything else: public
+// - everything else: public *as far as the vehicle row is concerned*
+// This ignores the owner's account visibility (private profiles). Read paths must use lib/visibility.ts
+// (`viewerCanSeeVehicle`, `canViewVehicleWith`, `listedVehicleWhere`), which builds on this function.
 export function canViewVehicle(
   user: AuthzUser | null | undefined,
   vehicle: {
