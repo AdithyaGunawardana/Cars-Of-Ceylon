@@ -64,7 +64,7 @@ export function ModerationReportsBoard({ reports }: Props) {
       <h2 className="font-serif text-xl text-primary">Report Queue</h2>
       <p className="mt-2 text-sm text-on-surface-variant">Review and transition moderation reports.</p>
 
-      {error ? <p className="mt-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">{error}</p> : null}
 
       <div className="mt-4 space-y-3">
         {reports.length === 0 ? <p className="text-sm text-on-surface-variant">No reports found for this filter.</p> : null}
