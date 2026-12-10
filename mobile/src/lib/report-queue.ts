@@ -1,5 +1,18 @@
 export const REPORT_PAGE_SIZE = 10;
 
+export const REPORT_STATUS_FILTERS = [
+  { value: "", label: "All" },
+  { value: "PENDING", label: "Pending" },
+  { value: "REVIEWING", label: "Reviewing" },
+  { value: "RESOLVED", label: "Resolved" },
+  { value: "REJECTED", label: "Rejected" },
+] as const;
+
+/** Reporter display name, falling back to "Unknown" when the API has no name. */
+export function reporterLabel(createdBy?: { name?: string | null }): string {
+  return createdBy?.name?.trim() || "Unknown";
+}
+
 export type QueueState = { status: string; page: number };
 
 export const initialQueueState: QueueState = { status: "", page: 1 };

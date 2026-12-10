@@ -5,7 +5,7 @@ import { createReport, listReports, updateReportStatus } from "@/lib/api";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 import { SecondaryButton, TabButton, errorMessage } from "@/components/ui";
-import { REPORT_PAGE_SIZE, canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState } from "@/lib/report-queue";
+import { REPORT_PAGE_SIZE, REPORT_STATUS_FILTERS, reporterLabel, canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState } from "@/lib/report-queue";
 import type { Pagination, ReportItem } from "@/lib/types";
 
 export default function ReportsScreen() {
@@ -91,9 +91,9 @@ export default function ReportsScreen() {
         <View style={styles.screenCard}>
           <Text style={styles.sectionTitle}>Moderator Queue</Text>
           <View style={styles.modeRow}>
-            <TabButton active={!status} label="All" onPress={() => setQueue((q) => changeStatus(q, ""))} />
-            <TabButton active={status === "PENDING"} label="Pending" onPress={() => setQueue((q) => changeStatus(q, "PENDING"))} />
-            <TabButton active={status === "REVIEWING"} label="Reviewing" onPress={() => setQueue((q) => changeStatus(q, "REVIEWING"))} />
+            {REPORT_STATUS_FILTERS.map((f) => (
+              <TabButton key={f.value || "all"} active={status === f.value} label={f.label} onPress={() => setQueue((q) => changeStatus(q, f.value))} />
+            ))}
           </View>
           {loading ? <ActivityIndicator color={palette.primary} /> : null}
           {queueMessage ? <Text style={styles.errorText}>{queueMessage}</Text> : null}
@@ -101,6 +101,7 @@ export default function ReportsScreen() {
             <View key={report.id} style={styles.listCard}>
               <Text style={styles.cardTitle}>{report.vehicle.manufacturer} {report.vehicle.model}</Text>
               <Text style={styles.cardMeta}>Status: {report.status}</Text>
+              <Text style={styles.cardMeta}>Reported by: {reporterLabel(report.createdBy)}</Text>
               <Text style={styles.bodyText}>{report.reason}</Text>
               <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: report.vehicle.id } })}>
                 <Text style={styles.linkText}>Open vehicle</Text>
