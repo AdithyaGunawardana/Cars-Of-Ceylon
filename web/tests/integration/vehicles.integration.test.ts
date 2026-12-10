@@ -141,6 +141,31 @@ describe("vehicles (real Postgres)", () => {
     expect(await db.vehicleEvent.count()).toBe(1);
   });
 
+  it("lets an admin edit and soft-delete any user's vehicle, while a plain user gets 403", async () => {
+    const owner = await createUser();
+    const plainUser = await createUser();
+    const admin = await createUser("ADMIN");
+    const vehicle = await createVehicle(owner, { description: "Original" });
+    const params = { id: vehicle.id };
+
+    actAs(plainUser);
+    expect((await call(patchVehicle, { method: "PATCH", json: { description: "hax" }, params })).status).toBe(403);
+    expect((await call(deleteVehicle, { method: "DELETE", params })).status).toBe(403);
+    expect(await db.vehicle.findUniqueOrThrow({ where: { id: vehicle.id } })).toMatchObject({ description: "Original", deletedAt: null });
+
+    actAs(admin);
+    const edited = await call(patchVehicle, { method: "PATCH", json: { description: "Edited by admin" }, params });
+    expect(edited.status).toBe(200);
+    expect(edited.body.vehicle.description).toBe("Edited by admin");
+
+    expect((await call(deleteVehicle, { method: "DELETE", params })).status).toBe(204);
+    const deleted = await db.vehicle.findUniqueOrThrow({ where: { id: vehicle.id } });
+    expect(deleted.deletedAt).not.toBeNull();
+    expect(deleted.deletedById).toBe(admin.id);
+    // Privileged deletion of someone else's vehicle is audited.
+    expect(await db.moderationLog.count({ where: { action: "VEHICLE_DELETE", targetId: vehicle.id, actorId: admin.id } })).toBe(1);
+  });
+
   it("manages timeline events with permissions and orders them by occurredAt", async () => {
     const owner = await createUser();
     const stranger = await createUser();
