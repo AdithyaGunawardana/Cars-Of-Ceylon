@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { validationError } from "@/lib/api-errors";
+import { validationError, parseJsonBody } from "@/lib/api-errors";
 import { errorResponse, requireSession, resolveModerator } from "@/lib/api-auth";
 import { canBanUser } from "@/lib/authz";
 import { banUserRequestSchema } from "@/lib/contracts/moderation-contracts";
@@ -18,7 +18,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const parsedParams = userIdParamsSchema.safeParse(await context.params);
   if (!parsedParams.success) return errorResponse("Invalid user id", 400);
 
-  const parsed = banUserRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = banUserRequestSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) {
     return validationError("Invalid ban request", parsed.error);
   }

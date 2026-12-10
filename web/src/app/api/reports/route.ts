@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiError, validationError } from "@/lib/api-errors";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { loadAuthzUser, requireSession, resolveModerator } from "@/lib/api-auth";
 import { listReportsQuerySchema, createReportRequestSchema } from "@/lib/contracts/report-contracts";
 import { canViewVehicle } from "@/lib/authz";
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     return apiError("Too many reports. Please try again later.", 429, { headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   }
 
-  const payload = await request.json().catch(() => null);
+  const payload = await parseJsonBody(request);
   const parsedBody = createReportRequestSchema.safeParse(payload);
 
   if (!parsedBody.success) {

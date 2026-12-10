@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { validationError } from "@/lib/api-errors";
+import { validationError, parseJsonBody } from "@/lib/api-errors";
 import { errorResponse, requireSession, resolveModerator } from "@/lib/api-auth";
 import { hideContentRequestSchema } from "@/lib/contracts/moderation-contracts";
 import { writeModerationLog } from "@/lib/moderation-log";
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const moderator = await resolveModerator(auth.userId);
   if (!moderator.ok) return moderator.response;
 
-  const parsed = hideContentRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = hideContentRequestSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) {
     return validationError("Invalid moderation request", parsed.error);
   }

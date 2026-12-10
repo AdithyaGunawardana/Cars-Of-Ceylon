@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiError, validationError } from "@/lib/api-errors";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { requireSession, resolveModerator } from "@/lib/api-auth";
 import { reportIdParamsSchema, updateReportStatusRequestSchema } from "@/lib/contracts/report-contracts";
 import { canTransitionReport } from "@/lib/authz";
@@ -17,7 +17,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return apiError("Invalid report id", 400);
   }
 
-  const payload = await request.json().catch(() => null);
+  const payload = await parseJsonBody(request);
   const parsedBody = updateReportStatusRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
     return validationError("Invalid report update", parsedBody.error);

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
-import { validationError } from "@/lib/api-errors";
+import { validationError, parseJsonBody } from "@/lib/api-errors";
 import { errorResponse } from "@/lib/api-auth";
 import { consumeToken } from "@/lib/auth-tokens";
 import { resetPasswordSchema } from "@/lib/contracts/user-contracts";
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const parsed = resetPasswordSchema.safeParse(await request.json().catch(() => null));
+  const parsed = resetPasswordSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) {
     return validationError("Invalid reset request", parsed.error);
   }

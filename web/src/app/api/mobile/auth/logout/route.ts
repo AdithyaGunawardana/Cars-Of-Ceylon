@@ -1,3 +1,4 @@
+import { parseJsonBody } from "@/lib/api-errors";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { revokeByRefreshToken } from "@/lib/mobile-tokens";
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   }
 
-  const parsed = logoutSchema.safeParse(await request.json().catch(() => null));
+  const parsed = logoutSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid logout request" }, { status: 400 });
   }

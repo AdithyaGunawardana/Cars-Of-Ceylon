@@ -18,3 +18,14 @@ export function apiError(message: string, status: number, opts?: ApiErrorOptions
 export function validationError(message: string, error: ZodError) {
   return apiError(message, 400, { details: error.flatten() });
 }
+
+// Reads a JSON request body. Malformed, empty or unreadable bodies yield null, which every route schema
+// rejects with 400 (zod objects reject null, arrays and strings too), so a bad body can never throw a 500.
+export async function parseJsonBody(request: Request): Promise<unknown> {
+  return request.json().catch(() => null);
+}
+
+// True for a Prisma known-request error with the given code (P2002 unique, P2025 record not found).
+export function hasPrismaCode(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === code && (error as { name?: unknown }).name === "PrismaClientKnownRequestError";
+}

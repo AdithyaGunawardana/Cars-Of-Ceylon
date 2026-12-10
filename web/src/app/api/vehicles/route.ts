@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { apiError, validationError } from "@/lib/api-errors";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
 import { requireSession } from "@/lib/api-auth";
 import { createVehicleRequestSchema, vehicleListQuerySchema } from "@/lib/contracts/vehicle-contracts";
 import { prisma } from "@/lib/prisma";
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const auth = await requireSession();
   if (!auth.ok) return auth.response;
 
-  const json = await request.json().catch(() => null);
+  const json = await parseJsonBody(request);
   const parsed = createVehicleRequestSchema.safeParse(json);
 
   if (!parsed.success) {

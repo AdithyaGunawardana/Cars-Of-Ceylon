@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiError } from "@/lib/api-errors";
+import { apiError, parseJsonBody } from "@/lib/api-errors";
 import { z } from "zod";
 import { verifyCredentials } from "@/lib/credentials";
 import { issueSession } from "@/lib/mobile-tokens";
@@ -13,7 +13,7 @@ const loginSchema = z.object({
 
 // Mobile sign-in: exchange email + password for a short-lived access token and a rotating refresh token.
 export async function POST(request: Request) {
-  const json = await request.json().catch(() => null);
+  const json = await parseJsonBody(request);
   const parsed = loginSchema.safeParse(json);
   if (!parsed.success) {
     return apiError("Invalid login data", 400);
