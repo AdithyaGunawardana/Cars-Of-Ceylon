@@ -68,6 +68,16 @@ describe("PostgresRateLimitStore", () => {
       .toEqual(["fresh"]);
   });
 
+  it("deletes by literal key prefix, treating LIKE wildcards as plain characters", async () => {
+    for (const key of ["login:a_b@x.com:1.1.1.1", "login:a_b@x.com:2.2.2.2", "login:axb@x.com:1.1.1.1", "login:a%@x.com:1.1.1.1", "login:ip:1.1.1.1"]) {
+      await store.hit(key, 60_000, 10_000);
+    }
+    expect(await store.deleteByPrefix("login:a_b@x.com:")).toBe(2);
+    expect(await store.deleteByPrefix("login:a%")).toBe(1);
+    const keys = (await db.rateLimitBucket.findMany()).map((row) => row.key).sort();
+    expect(keys).toEqual(["login:axb@x.com:1.1.1.1", "login:ip:1.1.1.1"]);
+  });
+
   it("backs rateLimit() end to end when selected", async () => {
     setRateLimitStore(store);
     try {

@@ -6,6 +6,7 @@ import { banUserRequestSchema } from "@/lib/contracts/moderation-contracts";
 import { userIdParamsSchema } from "@/lib/contracts/user-contracts";
 import { writeModerationLog } from "@/lib/moderation-log";
 import { prisma } from "@/lib/prisma";
+import { deleteRateLimitsByPrefix } from "@/lib/rate-limit";
 
 // Ban or unban an account. Banned users cannot sign in and every protected API call returns 403.
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -26,7 +27,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   const target = await prisma.user.findUnique({
     where: { id: parsedParams.data.id },
-    select: { id: true, role: true, bannedAt: true },
+    select: { id: true, role: true, bannedAt: true, email: true },
   });
   if (!target) return errorResponse("User not found", 404);
   if (!canBanUser(moderator.user, target)) return errorResponse("Forbidden", 403);
@@ -47,6 +48,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       reason,
     });
   });
+
+  // Attempts made while banned count against the sign-in budget; give the user a clean slate. Best effort.
+  if (!banned && target.email) {
+    await deleteRateLimitsByPrefix(`login:${target.email.trim().toLowerCase()}:`);
+  }
 
   return NextResponse.json({ userId: target.id, banned });
 }

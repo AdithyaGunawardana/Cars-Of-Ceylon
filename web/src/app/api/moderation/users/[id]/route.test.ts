@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/auth", () => ({ getAuthSession: vi.fn() }));
 
+vi.mock("@/lib/rate-limit", () => ({ deleteRateLimitsByPrefix: vi.fn().mockResolvedValue(0) }));
+
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     $transaction: vi.fn(),
@@ -12,10 +14,11 @@ vi.mock("@/lib/prisma", () => ({
 
 import { getAuthSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { deleteRateLimitsByPrefix } from "@/lib/rate-limit";
 import { PATCH } from "./route";
 
 type Role = "USER" | "MODERATOR" | "ADMIN";
-type Target = { id: string; role: Role; bannedAt: Date | null } | null;
+type Target = { id: string; role: Role; bannedAt: Date | null; email?: string } | null;
 
 // Actor is "m1"; any other id resolves to the supplied target.
 function setup(actorRole: Role, target: Target = { id: "u2", role: "USER", bannedAt: null }) {
@@ -140,5 +143,18 @@ describe("PATCH /api/moderation/users/:id", () => {
   it("returns 409 when unbanning a user who is not banned", async () => {
     setup("MODERATOR");
     expect((await patch({ banned: false })).status).toBe(409);
+  });
+
+  it("clears the target's sign-in counters (normalised email) after an unban", async () => {
+    setup("ADMIN", { id: "u2", role: "USER", bannedAt: new Date(), email: "Nimal@Example.com" });
+    expect((await patch({ banned: false })).status).toBe(200);
+    expect(deleteRateLimitsByPrefix).toHaveBeenCalledWith("login:nimal@example.com:");
+  });
+
+  it("does not touch sign-in counters on a ban or a rejected unban", async () => {
+    setup("MODERATOR", { id: "u2", role: "USER", bannedAt: null, email: "nimal@example.com" });
+    expect((await patch(ban)).status).toBe(200);
+    expect((await patch({ banned: false })).status).toBe(409);
+    expect(deleteRateLimitsByPrefix).not.toHaveBeenCalled();
   });
 });
