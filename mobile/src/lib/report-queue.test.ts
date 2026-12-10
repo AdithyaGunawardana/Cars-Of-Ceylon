@@ -1,4 +1,4 @@
-import { canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState } from "./report-queue";
+import { canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState, REPORT_STATUS_FILTERS, reporterLabel } from "./report-queue";
 
 describe("report queue state", () => {
   it("resets to page 1 when the filter changes", () => {
@@ -32,5 +32,16 @@ describe("report queue state", () => {
     expect(clampPage(4, 3)).toBe(3);
     expect(clampPage(2, 3)).toBe(2);
     expect(clampPage(2, 0)).toBe(1);
+  });
+});
+
+describe("status filters and reporter label", () => {
+  it("offers all four statuses plus All, in order", () => {
+    expect(REPORT_STATUS_FILTERS.map((f) => f.value)).toEqual(["", "PENDING", "REVIEWING", "RESOLVED", "REJECTED"]);
+  });
+  it("labels the reporter with a fallback", () => {
+    expect(reporterLabel({ name: " Sam " })).toBe("Sam");
+    expect(reporterLabel({ name: null })).toBe("Unknown");
+    expect(reporterLabel(undefined)).toBe("Unknown");
   });
 });

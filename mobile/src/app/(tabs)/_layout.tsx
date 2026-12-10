@@ -1,8 +1,10 @@
 import { Pressable, Text, View } from "react-native";
 import { Tabs } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { isModeratorRole } from "@/lib/permissions";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_BUTTON } from "@/lib/touch";
 
 function Header() {
   const { session, signOut } = useSession();
@@ -17,7 +19,7 @@ function Header() {
           <Text style={{ fontSize: 12, color: palette.text, textAlign: "right" }} numberOfLines={1}>
             {session?.user.name ?? session?.user.email ?? "Signed in"}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={8} onPress={() => signOut()} style={styles.secondaryButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={HIT_SLOP_BUTTON} onPress={() => signOut()} style={styles.secondaryButton}>
             <Text style={styles.secondaryButtonText}>Sign Out</Text>
           </Pressable>
         </View>
@@ -28,7 +30,7 @@ function Header() {
 
 export default function TabsLayout() {
   const { session } = useSession();
-  const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
+  const isModerator = isModeratorRole(session?.user.role);
 
   return (
     <Tabs

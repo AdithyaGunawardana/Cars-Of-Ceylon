@@ -4,8 +4,11 @@ import { useRouter } from "expo-router";
 import { createReport, listReports, updateReportStatus } from "@/lib/api";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_BUTTON, HIT_SLOP_LINK } from "@/lib/touch";
 import { SecondaryButton, TabButton, errorMessage } from "@/components/ui";
-import { REPORT_PAGE_SIZE, canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState } from "@/lib/report-queue";
+import { REPORT_PAGE_SIZE, REPORT_STATUS_FILTERS, reporterLabel, canGoNext, canGoPrev, changeStatus, clampPage, goToPage, initialQueueState } from "@/lib/report-queue";
+import { isValidReportReason } from "@/lib/report-form";
+import { isModeratorRole } from "@/lib/permissions";
 import type { Pagination, ReportItem } from "@/lib/types";
 
 export default function ReportsScreen() {
@@ -20,7 +23,7 @@ export default function ReportsScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const { status, page } = queue;
   // Role comes from the web session (UI hint only; the API re-checks permissions on every call).
-  const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
+  const isModerator = isModeratorRole(session?.user.role);
   // Only moderators load the queue, so everyone else starts out "not loading" (no state change needed in the effect).
   const [loading, setLoading] = useState(isModerator);
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
@@ -54,7 +57,7 @@ export default function ReportsScreen() {
   }, [status, page, reloadKey, isModerator]);
 
   async function submitReport() {
-    if (!vehicleId.trim() || reason.trim().length < 5) {
+    if (!vehicleId.trim() || !isValidReportReason(reason)) {
       setSubmitMessage("Enter the vehicle ID and a reason of at least 5 characters. Tip: you can also report from a vehicle's page.");
       return;
     }
@@ -83,7 +86,7 @@ export default function ReportsScreen() {
         <Text style={styles.sectionTitle}>Submit Report</Text>
         <TextInput value={vehicleId} onChangeText={setVehicleId} placeholder="Vehicle ID" autoCapitalize="none" style={styles.input} placeholderTextColor={palette.muted} />
         <TextInput value={reason} onChangeText={setReason} placeholder="Explain the issue (at least 5 characters)" style={[styles.input, styles.textArea]} multiline maxLength={2000} placeholderTextColor={palette.muted} />
-        <Pressable accessibilityRole="button" onPress={submitReport} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Submit Report</Text></Pressable>
+        <Pressable accessibilityRole="button" hitSlop={HIT_SLOP_BUTTON} onPress={submitReport} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Submit Report</Text></Pressable>
         {submitMessage ? <Text style={styles.sectionMeta}>{submitMessage}</Text> : null}
       </View>
 
@@ -91,9 +94,9 @@ export default function ReportsScreen() {
         <View style={styles.screenCard}>
           <Text style={styles.sectionTitle}>Moderator Queue</Text>
           <View style={styles.modeRow}>
-            <TabButton active={!status} label="All" onPress={() => setQueue((q) => changeStatus(q, ""))} />
-            <TabButton active={status === "PENDING"} label="Pending" onPress={() => setQueue((q) => changeStatus(q, "PENDING"))} />
-            <TabButton active={status === "REVIEWING"} label="Reviewing" onPress={() => setQueue((q) => changeStatus(q, "REVIEWING"))} />
+            {REPORT_STATUS_FILTERS.map((f) => (
+              <TabButton key={f.value || "all"} active={status === f.value} label={f.label} onPress={() => setQueue((q) => changeStatus(q, f.value))} />
+            ))}
           </View>
           {loading ? <ActivityIndicator color={palette.primary} /> : null}
           {queueMessage ? <Text style={styles.errorText}>{queueMessage}</Text> : null}
@@ -101,19 +104,20 @@ export default function ReportsScreen() {
             <View key={report.id} style={styles.listCard}>
               <Text style={styles.cardTitle}>{report.vehicle.manufacturer} {report.vehicle.model}</Text>
               <Text style={styles.cardMeta}>Status: {report.status}</Text>
+              <Text style={styles.cardMeta}>Reported by: {reporterLabel(report.createdBy)}</Text>
               <Text style={styles.bodyText}>{report.reason}</Text>
-              <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: report.vehicle.id } })}>
+              <Pressable accessibilityRole="link" hitSlop={HIT_SLOP_LINK} onPress={() => router.push({ pathname: "/vehicles/[id]", params: { id: report.vehicle.id } })}>
                 <Text style={styles.linkText}>Open vehicle</Text>
               </Pressable>
               {/* Mirror server workflow: PENDING -> REVIEWING -> RESOLVED | REJECTED. */}
               <View style={styles.actionRow}>
                 {report.status === "PENDING" ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Review report" onPress={() => updateStatus(report.id, "REVIEWING")} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Review</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Review report" hitSlop={HIT_SLOP_BUTTON} onPress={() => updateStatus(report.id, "REVIEWING")} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Review</Text></Pressable>
                 ) : null}
                 {report.status === "REVIEWING" ? (
                   <>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Resolve report" onPress={() => updateStatus(report.id, "RESOLVED")} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Resolve</Text></Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Reject report" onPress={() => updateStatus(report.id, "REJECTED")} style={styles.dangerButton}><Text style={styles.primaryButtonText}>Reject</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Resolve report" hitSlop={HIT_SLOP_BUTTON} onPress={() => updateStatus(report.id, "RESOLVED")} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Resolve</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Reject report" hitSlop={HIT_SLOP_BUTTON} onPress={() => updateStatus(report.id, "REJECTED")} style={styles.dangerButton}><Text style={styles.primaryButtonText}>Reject</Text></Pressable>
                   </>
                 ) : null}
               </View>

@@ -17,6 +17,22 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  /** True when the server answered 404, so screens can show a "not found" state instead of a generic failure. */
+  get notFound() {
+    return this.status === 404;
+  }
+}
+
+export const SERVER_ERROR_MESSAGE = "Something went wrong on our side. Please try again in a moment.";
+export const NOT_FOUND_MESSAGE = "We could not find what you were looking for. It may have been removed.";
+
+/** 5xx never shows server text (it can be internal); 404 and other 4xx keep the server message when there is one. */
+function httpErrorMessage(status: number, serverMessage: string | undefined) {
+  if (status >= 500) return SERVER_ERROR_MESSAGE;
+  if (serverMessage) return serverMessage;
+  if (status === 404) return NOT_FOUND_MESSAGE;
+  return `Request failed (${status})`;
 }
 
 type TokenPair = {
@@ -168,7 +184,7 @@ export async function request<T>(path: string, init: RequestInit & { json?: unkn
   if (response.status === 204) return undefined as T;
   const payload = await readJson(response);
   if (!response.ok) {
-    throw new ApiError(payload?.error ?? `Request failed (${response.status})`, response.status, payload?.details);
+    throw new ApiError(httpErrorMessage(response.status, payload?.error), response.status, payload?.details);
   }
   return payload as T;
 }

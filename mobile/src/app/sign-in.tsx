@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { validateName, validateNewPassword } from "@/lib/account-form";
 import { API_BASE_URL } from "@/lib/config";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
@@ -21,8 +22,9 @@ export default function SignInScreen() {
       setError("Enter your email and password.");
       return;
     }
-    if (mode === "register" && name.trim().length < 2) {
-      setError("Enter your name (at least 2 characters).");
+    const registerError = mode === "register" ? validateName(name) ?? validateNewPassword(password) : null;
+    if (registerError) {
+      setError(registerError);
       return;
     }
     try {

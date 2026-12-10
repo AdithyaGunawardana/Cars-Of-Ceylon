@@ -60,6 +60,8 @@ export type VehiclePhoto = {
   id: string;
   url: string;
   storageKey?: string;
+  // Mirrors web response-schemas.ts photo `uploader` (publicUserRefSchema); optional so older servers still parse.
+  uploader?: { id: string; name: string | null } | null;
   caption?: string | null;
   hiddenAt?: string | null;
   createdAt?: string;
@@ -68,6 +70,8 @@ export type VehiclePhoto = {
 export type VehicleDetail = VehicleListItem & {
   description?: string | null;
   hiddenAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
   createdBy: { id: string; name?: string | null; email?: string | null };
   events: VehicleEvent[];
   photos: VehiclePhoto[];
@@ -93,8 +97,21 @@ export type Profile = {
   vehicles: VehicleListItem[];
 };
 
+// Mirrors ownReportWireSchema (web/src/lib/contracts/response-schemas.ts, GET /api/account/reports).
+export type OwnReport = {
+  id: string;
+  vehicleId: string;
+  vehicle: { id: string; manufacturer: string; model: string; year: number } | null;
+  reason: string;
+  status: "PENDING" | "REVIEWING" | "RESOLVED" | "REJECTED";
+  createdAt: string;
+  moderatedAt: string | null;
+};
+
 export type ReportItem = {
   id: string;
+  vehicleId?: string;
+  moderatedAt?: string | null;
   reason: string;
   status: "PENDING" | "REVIEWING" | "RESOLVED" | "REJECTED";
   vehicle: {

@@ -190,7 +190,7 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
           <NoticeBox notice={avatarNotice} id="avatar-error" />
           <label className="grid gap-1">
             Or use an image link (http/https)
-            <input name="image" type="url" value={avatar} onChange={(e) => setAvatar(e.target.value)} aria-describedby={avatarNotice?.kind === "error" ? "avatar-error" : undefined} className={inputClass} />
+            <input name="image" type="url" maxLength={500} value={avatar} onChange={(e) => setAvatar(e.target.value)} aria-describedby={avatarNotice?.kind === "error" ? "avatar-error" : undefined} className={inputClass} />
           </label>
         </div>
 

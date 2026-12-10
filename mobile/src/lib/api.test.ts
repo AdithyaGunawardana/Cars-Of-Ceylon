@@ -17,6 +17,18 @@ beforeEach(() => {
 });
 
 describe("api wrappers", () => {
+  it("listOwnReports hits the account endpoint with defaults and returns the payload", async () => {
+    const payload = { items: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
+    req.mockResolvedValueOnce(payload);
+    await expect(api.listOwnReports()).resolves.toBe(payload);
+    expect(req).toHaveBeenCalledWith("/api/account/reports", {}, { query: { page: 1, pageSize: 20 } });
+  });
+
+  it("listOwnReports propagates a 401", async () => {
+    req.mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { status: 401 }));
+    await expect(api.listOwnReports()).rejects.toMatchObject({ status: 401 });
+  });
+
   it("listVehicles defaults page and pageSize and keeps filters", async () => {
     await api.listVehicles({ q: "civic" });
     expect(req).toHaveBeenCalledWith("/api/vehicles", {}, { query: { q: "civic", page: 1, pageSize: 10 } });

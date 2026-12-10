@@ -91,7 +91,7 @@ export function EventCreateForm({ vehicleId, canContribute, isSignedIn }: Props)
       </label>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         Source URL (optional, http/https)
-        <input name="sourceUrl" type="url" placeholder="https://" aria-describedby={error ? "event-form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
+        <input name="sourceUrl" type="url" maxLength={500} placeholder="https://" aria-describedby={error ? "event-form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
       </label>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         When did it happen? (optional)

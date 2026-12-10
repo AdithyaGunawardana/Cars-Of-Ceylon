@@ -2,8 +2,9 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewP
 import { describeApiError } from "@/lib/errors";
 import { labelForOption } from "@/lib/format";
 import { palette, styles } from "@/lib/theme";
+import { HIT_SLOP_BUTTON } from "@/lib/touch";
 
-const HIT_SLOP = { top: 6, bottom: 6, left: 6, right: 6 };
+const HIT_SLOP = HIT_SLOP_BUTTON;
 
 // Pill toggle used for segmented choices (sign in/register, visibility, status filters).
 export function TabButton({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
@@ -40,25 +41,25 @@ export function ChoiceRow<T extends string>({
   );
 }
 
-export function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function PrimaryButton({ label, onPress, disabled, accessibilityLabel }: { label: string; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.primaryButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled }} style={[styles.primaryButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.primaryButtonText}>{label}</Text>
     </Pressable>
   );
 }
 
-export function SecondaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function SecondaryButton({ label, onPress, disabled, accessibilityLabel }: { label: string; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.secondaryButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled }} style={[styles.secondaryButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.secondaryButtonText}>{label}</Text>
     </Pressable>
   );
 }
 
-export function DangerButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function DangerButton({ label, onPress, disabled, accessibilityLabel }: { label: string; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} style={[styles.dangerButton, disabled ? styles.buttonDisabled : null]}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled }} style={[styles.dangerButton, disabled ? styles.buttonDisabled : null]}>
       <Text style={styles.primaryButtonText}>{label}</Text>
     </Pressable>
   );
@@ -66,7 +67,7 @@ export function DangerButton({ label, onPress, disabled }: { label: string; onPr
 
 export function Notice({ text, tone = "info" }: { text: string | null; tone?: "info" | "error" }) {
   if (!text) return null;
-  return <Text style={tone === "error" ? styles.errorText : { color: palette.success, fontWeight: "700" }}>{text}</Text>;
+  return <Text accessibilityRole={tone === "error" ? "alert" : undefined} style={tone === "error" ? styles.errorText : { color: palette.success, fontWeight: "700" }}>{text}</Text>;
 }
 
 export function errorMessage(error: unknown, fallback: string) {
