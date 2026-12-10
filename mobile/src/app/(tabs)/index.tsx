@@ -8,10 +8,12 @@ import { palette, styles } from "@/lib/theme";
 import { HIT_SLOP_LINK } from "@/lib/touch";
 import { BODY_TYPES, FUEL_TYPES, TRANSMISSIONS, type Pagination, type VehicleListItem, type VehicleSort } from "@/lib/types";
 import { activeFilterCount, emptyFilters, SORT_OPTIONS, toQuery, type FilterState } from "@/lib/vehicle-filters";
+import { PeopleSearch } from "@/components/people-search";
 import { ChoiceRow, Notice, PrimaryButton, SecondaryButton, TabButton, errorMessage } from "@/components/ui";
 
 export default function VehiclesScreen() {
   const router = useRouter();
+  const [mode, setMode] = useState<"cars" | "people">("cars");
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
@@ -64,6 +66,16 @@ export default function VehiclesScreen() {
       {...extra}
     />
   );
+
+  const modeToggle = (
+    <View style={styles.modeRow}>
+      <TabButton active={mode === "cars"} label="Cars" onPress={() => setMode("cars")} />
+      <TabButton active={mode === "people"} label="People" onPress={() => setMode("people")} />
+    </View>
+  );
+
+  // All cars state lives above, so switching to People and back keeps the filters and loaded page.
+  if (mode === "people") return <PeopleSearch toggle={modeToggle} />;
 
   const header = (
     <View style={{ gap: 12, paddingBottom: 4 }}>

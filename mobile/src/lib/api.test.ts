@@ -36,6 +36,13 @@ describe("api wrappers", () => {
     expect(req).toHaveBeenLastCalledWith("/api/vehicles", {}, { query: { page: 3, pageSize: 5 } });
   });
 
+  it("searchUsers defaults page and pageSize", async () => {
+    await api.searchUsers({ q: "ann" });
+    expect(req).toHaveBeenCalledWith("/api/users", {}, { query: { q: "ann", page: 1, pageSize: 20 } });
+    await api.searchUsers({ q: "ann", page: 2, pageSize: 5 });
+    expect(req).toHaveBeenLastCalledWith("/api/users", {}, { query: { q: "ann", page: 2, pageSize: 5 } });
+  });
+
   it("listReports and listModerationLog apply their own defaults", async () => {
     await api.listReports({ status: "OPEN" });
     expect(req).toHaveBeenLastCalledWith("/api/reports", {}, { query: { status: "OPEN", page: 1, pageSize: 10 } });

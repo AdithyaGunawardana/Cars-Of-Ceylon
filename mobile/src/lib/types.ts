@@ -161,3 +161,16 @@ export type ModerationLogItem = {
   createdAt: string;
   actor: { id: string; name?: string | null };
 };
+
+// Mirrors userSearchWireSchema (web/src/lib/contracts/response-schemas.ts, GET /api/users).
+// `email` and `banned` are only present for moderators/admins.
+export type UserSearchItem = {
+  id: string;
+  name: string | null;
+  image: string | null;
+  bio: string | null;
+  vehicleCount: number;
+  followerCount: number;
+  email?: string;
+  banned?: true;
+};

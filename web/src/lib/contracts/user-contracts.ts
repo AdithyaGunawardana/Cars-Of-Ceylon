@@ -103,3 +103,13 @@ export const resetPasswordSchema = z.object({
 export const confirmEmailSchema = z.object({
   token: z.string().min(20).max(200),
 });
+
+// People search (GET /api/users). q is trimmed first, so "  a " is rejected as too short.
+export const USER_SEARCH_MIN_QUERY = 2;
+export const USER_SEARCH_MAX_QUERY = 100;
+
+export const userSearchQuerySchema = z.object({
+  q: z.string().trim().min(USER_SEARCH_MIN_QUERY).max(USER_SEARCH_MAX_QUERY),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});

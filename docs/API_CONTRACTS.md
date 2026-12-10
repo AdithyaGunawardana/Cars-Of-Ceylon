@@ -103,6 +103,7 @@ Every route file under `web/src/app/api` (verified against the handlers on `deve
 | GET | `/api/account/deleted-vehicles` | Required | none | `account/deleted-vehicles/route.ts` |
 | GET | `/api/account/reports` | Required | none | `account/reports/route.ts` |
 | GET | `/api/feed` | Required (401 no/invalid session, 403 suspended) | none | `feed/route.ts` |
+| GET | `/api/users` | Optional | 120 / min / IP | `users/route.ts` |
 | GET | `/api/users/:id` | Optional | none | `users/[id]/route.ts` |
 | POST, DELETE | `/api/users/:id/follow` | Required | none | `users/[id]/follow/route.ts` |
 | GET | `/api/vehicles` | None (public list) | none | `vehicles/route.ts` |
@@ -127,6 +128,38 @@ All "Required" endpoints accept either the web session cookie or `Authorization:
 ---
 
 ## User Endpoints
+
+### Search People
+
+```
+GET /api/users?q=ann&page=1&pageSize=20
+Authorization: Optional (moderators/admins get extra fields and reach)
+```
+
+Query validated by `userSearchQuerySchema` (`web/src/lib/contracts/user-contracts.ts`): `q` required, 2-100 characters after trimming; `page` >= 1 (default 1); `pageSize` 1-50 (default 20). `q` is matched as a case-insensitive substring of the user's name (`ILIKE`, with `%`, `_` and `\` escaped, backed by the `User_name_trgm_idx` trigram index). Prefix matches come first, then name ascending, then id. Logic lives in `web/src/lib/user-search.ts` and is shared with the web People search (`/vehicles?type=people&q=...`).
+
+**Response (200 OK)** (`userSearchWireSchema`, `web/src/lib/contracts/response-schemas.ts`):
+```json
+{
+  "items": [
+    {
+      "id": "string",
+      "name": "string or null",
+      "image": "string or null",
+      "bio": "string or null (first 160 characters)",
+      "vehicleCount": 0,
+      "followerCount": 0
+    }
+  ],
+  "pagination": { "page": 1, "pageSize": 20, "total": 0, "totalPages": 0 }
+}
+```
+
+`vehicleCount` counts the person's non-deleted, PUBLIC, non-hidden vehicles. Suspended accounts are excluded. Email, role and ban reason are never returned to regular viewers. For a signed-in, non-suspended moderator or admin, suspended accounts are included (item has `"banned": true`), `q` also matches the email address, and every item has `"email": "string"`.
+
+**Error Cases**:
+- `400`: `{ error: "Invalid query parameters", details }` (missing or too short/long `q`, bad paging)
+- `429`: Too many requests (`Retry-After` set)
 
 ### Get User Profile
 
