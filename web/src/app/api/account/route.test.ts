@@ -10,8 +10,14 @@ vi.mock("@/lib/api-auth", () => ({
   errorResponse: (message: string, status: number) => Response.json({ error: message }, { status }),
 }));
 
+const prismaTx = vi.hoisted(() => ({ user: { update: vi.fn() }, follow: { updateMany: vi.fn() } }));
+
 vi.mock("@/lib/prisma", () => ({
-  prisma: { user: { findUnique: vi.fn(), update: vi.fn() } },
+  prisma: {
+    user: { findUnique: vi.fn(), update: vi.fn() },
+    follow: { updateMany: vi.fn() },
+    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prismaTx)),
+  },
 }));
 
 import { prisma } from "@/lib/prisma";
@@ -36,6 +42,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   avatarKey: KEY,
   profile: null,
   emailVerified: null,
+  profileVisibility: "PUBLIC",
   ...overrides,
 });
 
@@ -117,5 +124,50 @@ describe("account avatar reads (/api/account)", () => {
     vi.mocked(prisma.user.update).mockClear();
     await patch({ image: "" });
     expect(vi.mocked(prisma.user.update).mock.calls[0]![0].data).toMatchObject({ image: null, avatarKey: null });
+  });
+});
+
+describe("account profileVisibility (/api/account)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("GET exposes profileVisibility", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(row({ profileVisibility: "PRIVATE" }) as never);
+    expect((await (await GET()).json()).user.profileVisibility).toBe("PRIVATE");
+  });
+
+  it("rejects an invalid value", async () => {
+    const res = await patch({ profileVisibility: "FRIENDS" });
+    expect(res.status).toBe(400);
+  });
+
+  it("PUBLIC -> PRIVATE is a plain update and leaves followers alone", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(row({ avatarKey: null, profileVisibility: "PUBLIC" }) as never);
+    vi.mocked(prisma.user.update).mockResolvedValue(row({ avatarKey: null, profileVisibility: "PRIVATE" }) as never);
+    const res = await patch({ profileVisibility: "PRIVATE" });
+    expect(res.status).toBe(200);
+    expect((await res.json()).user.profileVisibility).toBe("PRIVATE");
+    expect(vi.mocked(prisma.user.update).mock.calls[0][0].data).toEqual({ profileVisibility: "PRIVATE" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prismaTx.follow.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("PRIVATE -> PUBLIC accepts all pending requests in the same transaction", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(row({ avatarKey: null, profileVisibility: "PRIVATE" }) as never);
+    prismaTx.user.update.mockResolvedValue(row({ avatarKey: null, profileVisibility: "PUBLIC" }));
+    const res = await patch({ profileVisibility: "PUBLIC" });
+    expect(res.status).toBe(200);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prismaTx.follow.updateMany).toHaveBeenCalledWith({
+      where: { followeeId: "u1", status: "PENDING" },
+      data: { status: "ACCEPTED" },
+    });
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it("PUBLIC -> PUBLIC does not touch follows", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(row({ avatarKey: null, profileVisibility: "PUBLIC" }) as never);
+    vi.mocked(prisma.user.update).mockResolvedValue(row({ avatarKey: null }) as never);
+    await patch({ profileVisibility: "PUBLIC" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

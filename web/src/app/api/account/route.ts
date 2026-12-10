@@ -9,7 +9,7 @@ import { isReadUrlForKey, resolveNullableReadUrl } from "@/lib/read-url";
 import { createS3Client } from "@/lib/storage";
 import { getUploadStorageConfig } from "@/lib/upload-config";
 
-const accountSelect = { id: true, name: true, email: true, image: true, profile: true, avatarKey: true, emailVerified: true } as const;
+const accountSelect = { id: true, name: true, email: true, image: true, profile: true, avatarKey: true, emailVerified: true, profileVisibility: true } as const;
 
 // `image` in the response goes through the read-URL helper (signed mode); the stored value is never changed by it.
 async function toAccount(user: {
@@ -20,6 +20,7 @@ async function toAccount(user: {
   avatarKey: string | null;
   profile: unknown;
   emailVerified: Date | null;
+  profileVisibility: "PUBLIC" | "PRIVATE";
 }) {
   const bio = user.profile && typeof user.profile === "object" ? (user.profile as { bio?: unknown }).bio : null;
   return accountResponseSchema.parse({
@@ -30,6 +31,7 @@ async function toAccount(user: {
       image: await resolveNullableReadUrl(user.avatarKey, user.image),
       bio: typeof bio === "string" ? bio : null,
       emailVerified: Boolean(user.emailVerified),
+      profileVisibility: user.profileVisibility,
     },
   });
 }
@@ -44,7 +46,7 @@ export async function GET() {
   return NextResponse.json(await toAccount(user));
 }
 
-// Edit name, bio and avatar URL. Email/role are intentionally not editable here.
+// Edit name, bio, avatar URL and account visibility (profileVisibility). Email/role are intentionally not editable here.
 export async function PATCH(request: Request) {
   const auth = await requireSession();
   if (!auth.ok) return auth.response;
@@ -57,7 +59,7 @@ export async function PATCH(request: Request) {
   const existing = await prisma.user.findUnique({ where: { id: auth.userId }, select: accountSelect });
   if (!existing) return errorResponse("Unauthorized", 401);
 
-  const { name, bio } = parsed.data;
+  const { name, bio, profileVisibility } = parsed.data;
   // A presigned read URL echoed back from the settings form means "unchanged": store the key, never the URL.
   const image = parsed.data.image && isReadUrlForKey(parsed.data.image, existing.avatarKey) ? undefined : parsed.data.image;
   // Replacing an uploaded avatar with a link (or removing it) retires the stored object.
@@ -67,15 +69,22 @@ export async function PATCH(request: Request) {
       ? (existing.profile as Record<string, unknown>)
       : {};
 
-  const updated = await prisma.user.update({
-    where: { id: auth.userId },
-    data: {
-      ...(name !== undefined ? { name } : {}),
-      ...(image !== undefined ? { image: image || null, ...(retireUploadedAvatar ? { avatarKey: null } : {}) } : {}),
-      ...(bio !== undefined ? { profile: { ...currentProfile, bio } } : {}),
-    },
-    select: accountSelect,
-  });
+  const data = {
+    ...(name !== undefined ? { name } : {}),
+    ...(image !== undefined ? { image: image || null, ...(retireUploadedAvatar ? { avatarKey: null } : {}) } : {}),
+    ...(bio !== undefined ? { profile: { ...currentProfile, bio } } : {}),
+    ...(profileVisibility !== undefined ? { profileVisibility } : {}),
+  };
+  // PRIVATE -> PUBLIC approves every waiting request in the same transaction, so nobody stays stuck in PENDING on a
+  // public account. PUBLIC -> PRIVATE leaves existing (ACCEPTED) followers as they are.
+  const opensAccount = profileVisibility === "PUBLIC" && existing.profileVisibility === "PRIVATE";
+  const updated = opensAccount
+    ? await prisma.$transaction(async (tx) => {
+        const user = await tx.user.update({ where: { id: auth.userId }, data, select: accountSelect });
+        await tx.follow.updateMany({ where: { followeeId: auth.userId, status: "PENDING" }, data: { status: "ACCEPTED" } });
+        return user;
+      })
+    : await prisma.user.update({ where: { id: auth.userId }, data, select: accountSelect });
 
   if (retireUploadedAvatar && existing.avatarKey) {
     const config = getUploadStorageConfig();
