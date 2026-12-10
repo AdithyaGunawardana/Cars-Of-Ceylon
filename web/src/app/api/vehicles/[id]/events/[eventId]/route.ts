@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError, hasPrismaCode, validationError, parseJsonBody } from "@/lib/api-errors";
 import { requireSession, resolveVehicleManager } from "@/lib/api-auth";
 import { updateVehicleEventRequestSchema, vehicleIdParamsSchema } from "@/lib/contracts/vehicle-contracts";
 import { prisma } from "@/lib/prisma";
@@ -22,13 +23,13 @@ export async function PATCH(request: Request, context: RouteContext) {
   const params = await context.params;
   const parsedParams = vehicleIdParamsSchema.safeParse({ id: params.id });
   if (!parsedParams.success || !params.eventId) {
-    return NextResponse.json({ error: "Invalid event id" }, { status: 400 });
+    return apiError("Invalid event id", 400);
   }
 
-  const payload = await request.json().catch(() => null);
+  const payload = await parseJsonBody(request);
   const parsedBody = updateVehicleEventRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid event data", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid event data", parsedBody.error);
   }
 
   const access = await resolveVehicleManager(parsedParams.data.id, auth.userId);
@@ -36,11 +37,13 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const event = await findEventOfVehicle(access.vehicle.id, params.eventId);
   if (!event) {
-    return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    return apiError("Event not found", 404);
   }
 
   const data = parsedBody.data;
-  const updatedEvent = await prisma.vehicleEvent.update({
+  let updatedEvent;
+  try {
+  updatedEvent = await prisma.vehicleEvent.update({
     where: { id: params.eventId },
     data: {
       ...(data.type ? { type: data.type } : {}),
@@ -52,6 +55,11 @@ export async function PATCH(request: Request, context: RouteContext) {
       ...(Object.prototype.hasOwnProperty.call(data, "sourceUrl") ? { sourceUrl: data.sourceUrl } : {}),
     },
   });
+  } catch (error) {
+    // Event deleted between the lookup and the write.
+    if (hasPrismaCode(error, "P2025")) return apiError("Event not found", 404);
+    throw error;
+  }
 
   return NextResponse.json({ event: updatedEvent });
 }
@@ -64,7 +72,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
   const params = await context.params;
   const parsedParams = vehicleIdParamsSchema.safeParse({ id: params.id });
   if (!parsedParams.success || !params.eventId) {
-    return NextResponse.json({ error: "Invalid event id" }, { status: 400 });
+    return apiError("Invalid event id", 400);
   }
 
   const access = await resolveVehicleManager(parsedParams.data.id, auth.userId);
@@ -72,9 +80,14 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
   const event = await findEventOfVehicle(access.vehicle.id, params.eventId);
   if (!event) {
-    return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    return apiError("Event not found", 404);
   }
 
-  await prisma.vehicleEvent.delete({ where: { id: params.eventId } });
+  try {
+    await prisma.vehicleEvent.delete({ where: { id: params.eventId } });
+  } catch (error) {
+    if (hasPrismaCode(error, "P2025")) return apiError("Event not found", 404);
+    throw error;
+  }
   return new NextResponse(null, { status: 204 });
 }

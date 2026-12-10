@@ -40,9 +40,9 @@ export default function ForgotPasswordPage() {
         ) : (
           <>
             <p className="mt-2 text-sm text-on-surface-variant">Enter your email and we will send you a link to choose a new password.</p>
-            {error ? <p role="alert" className="mt-4 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary">{error}</p> : null}
+            {error ? <p id="form-error" role="alert" className="mt-4 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary">{error}</p> : null}
             <form onSubmit={handleSubmit} className="mt-5 grid gap-3">
-              <input type="email" name="email" required aria-label="Email" placeholder="Email" autoComplete="email" className={inputClass} />
+              <input type="email" name="email" required aria-label="Email" placeholder="Email" autoComplete="email" aria-describedby={error ? "form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
               <button type="submit" disabled={loading} className={primaryButtonClass}>
                 {loading ? "Sending..." : "Send reset link"}
               </button>

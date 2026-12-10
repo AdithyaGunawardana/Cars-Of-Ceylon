@@ -8,11 +8,11 @@ import { inputClass, primaryButtonClass, readApiError, secondaryButtonClass, tex
 type Props = { initial: { name: string; bio: string; image: string }; storageEnabled?: boolean };
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
-function NoticeBox({ notice }: { notice: Notice }) {
+function NoticeBox({ notice, id }: { notice: Notice; id?: string }) {
   if (!notice) return null;
   const tone = notice.kind === "ok" ? "bg-success-surface text-success" : "bg-tertiary-surface text-tertiary";
   return (
-    <p role="status" className={`rounded-full px-3 py-2 text-sm ring-1 ring-outline-variant/70 ${tone}`}>
+    <p id={notice.kind === "error" ? id : undefined} role={notice.kind === "error" ? "alert" : "status"} className={`rounded-full px-3 py-2 text-sm ring-1 ring-outline-variant/70 ${tone}`}>
       {notice.text}
     </p>
   );
@@ -144,14 +144,14 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
     <div className="grid gap-6">
       <form onSubmit={saveProfile} className="grid gap-3 rounded-[1.5rem] bg-white p-6 ring-1 ring-outline-variant/70">
         <h2 className="font-serif text-xl text-primary">Profile</h2>
-        <NoticeBox notice={profileNotice} />
+        <NoticeBox notice={profileNotice} id="profile-error" />
         <label className="grid gap-1 text-sm text-on-surface-variant">
           Name
-          <input name="name" required minLength={2} maxLength={100} defaultValue={initial.name} className={inputClass} />
+          <input name="name" required minLength={2} maxLength={100} defaultValue={initial.name} aria-describedby={profileNotice?.kind === "error" ? "profile-error" : undefined} aria-invalid={profileNotice?.kind === "error" ? true : undefined} className={inputClass} />
         </label>
         <label className="grid gap-1 text-sm text-on-surface-variant">
           Bio
-          <textarea name="bio" rows={4} maxLength={500} defaultValue={initial.bio} className={textareaClass} />
+          <textarea name="bio" rows={4} maxLength={500} defaultValue={initial.bio} aria-describedby={profileNotice?.kind === "error" ? "profile-error" : undefined} aria-invalid={profileNotice?.kind === "error" ? true : undefined} className={textareaClass} />
         </label>
 
         <div className="grid gap-2 text-sm text-on-surface-variant">
@@ -176,7 +176,7 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
                     onChange={uploadAvatar}
                     disabled={avatarBusy}
                     className="sr-only"
-                    aria-label="Upload avatar"
+                    aria-label="Upload avatar" aria-describedby={avatarNotice?.kind === "error" ? "avatar-error" : undefined}
                   />
                 </label>
               ) : null}
@@ -187,10 +187,10 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
               ) : null}
             </div>
           </div>
-          <NoticeBox notice={avatarNotice} />
+          <NoticeBox notice={avatarNotice} id="avatar-error" />
           <label className="grid gap-1">
             Or use an image link (http/https)
-            <input name="image" type="url" value={avatar} onChange={(e) => setAvatar(e.target.value)} className={inputClass} />
+            <input name="image" type="url" value={avatar} onChange={(e) => setAvatar(e.target.value)} aria-describedby={avatarNotice?.kind === "error" ? "avatar-error" : undefined} className={inputClass} />
           </label>
         </div>
 
@@ -201,9 +201,9 @@ export function AccountSettingsForm({ initial, storageEnabled = true }: Props) {
 
       <form onSubmit={changePassword} className="grid gap-3 rounded-[1.5rem] bg-white p-6 ring-1 ring-outline-variant/70">
         <h2 className="font-serif text-xl text-primary">Change password</h2>
-        <NoticeBox notice={passwordNotice} />
-        <input name="currentPassword" type="password" required autoComplete="current-password" aria-label="Current password" placeholder="Current password" className={inputClass} />
-        <input name="newPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label="New password (min 8 chars)" placeholder="New password (min 8 chars)" className={inputClass} />
+        <NoticeBox notice={passwordNotice} id="password-error" />
+        <input name="currentPassword" type="password" required autoComplete="current-password" aria-label="Current password" placeholder="Current password" aria-describedby={passwordNotice?.kind === "error" ? "password-error" : undefined} aria-invalid={passwordNotice?.kind === "error" ? true : undefined} className={inputClass} />
+        <input name="newPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label="New password (min 8 chars)" placeholder="New password (min 8 chars)" aria-describedby={passwordNotice?.kind === "error" ? "password-error" : undefined} aria-invalid={passwordNotice?.kind === "error" ? true : undefined} className={inputClass} />
         <button type="submit" disabled={savingPassword} className={`${primaryButtonClass} justify-self-start`}>
           {savingPassword ? "Updating..." : "Update password"}
         </button>

@@ -1,5 +1,6 @@
 import { resolveNullableReadUrl } from "@/lib/read-url";
 import { prisma } from "@/lib/prisma";
+import { visibleContentCount } from "@/lib/seo";
 
 export async function loadUserProfile(profileUserId: string, viewerUserId?: string) {
   const [user, viewer] = await Promise.all([
@@ -53,9 +54,8 @@ export async function loadUserProfile(profileUserId: string, viewerUserId?: stri
       },
       orderBy: { createdAt: "desc" },
       include: {
-        _count: {
-          select: { events: true, photos: true },
-        },
+        // Owner and moderators see hidden content, so they get full counts; everyone else only visible content.
+        _count: canSeePrivateVehicles ? { select: { events: true, photos: true } } : visibleContentCount,
       },
     }),
     prisma.follow.count({ where: { followeeId: profileUserId } }),

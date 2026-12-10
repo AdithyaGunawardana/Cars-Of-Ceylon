@@ -1,3 +1,4 @@
+import { parseJsonBody } from "@/lib/api-errors";
 import { DeleteObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -20,7 +21,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "Invalid vehicle id" }, { status: 400 });
   }
 
-  const json = await request.json().catch(() => null);
+  const json = await parseJsonBody(request);
   const parsedBody = photoFinalizeRequestSchema.safeParse(json);
   if (!parsedBody.success) {
     return NextResponse.json({ error: "Invalid photo data", details: parsedBody.error.flatten() }, { status: 400 });

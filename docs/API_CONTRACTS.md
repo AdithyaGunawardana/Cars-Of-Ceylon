@@ -593,10 +593,10 @@ Source: `web/src/app/api/account/**`. All require a session.
 | Aspect | Value |
 |---|---|
 | Auth | None (public) |
-| Success | `200 { "status": "ok" }` when `SELECT 1` succeeds |
+| Success | `200 { "status": "ok", "rateLimit": { "store", "breaker", "degraded" } }` when `SELECT 1` succeeds (see Health Endpoint below) |
 | Failure | `503 { "status": "unavailable" }` when the database query throws |
 | Headers | `Cache-Control: no-store`; route is `force-dynamic` |
-| Rate limit | none |
+| Rate limit | none (the probe reports the rate-limit breaker state; it is not itself rate limited) |
 
 ---
 
@@ -627,8 +627,12 @@ Authorization: Optional
 `GET /api/health` - public liveness/readiness probe. No auth, no secrets, never cached (`Cache-Control: no-store`).
 The proxy mutation guard only applies to non-GET methods, so it does not affect this route.
 
-- `200` `{ "status": "ok" }` when the database answers a trivial query (`SELECT 1`).
-- `503` `{ "status": "unavailable" }` when the query fails. No error details are returned.
+- `200` `{ "status": "ok", "rateLimit": { "store": "memory" | "postgres" | "custom", "breaker": "closed" | "open" | "half-open" | null, "degraded": false } }` when the database answers a trivial query (`SELECT 1`).
+  - `store` is the active rate-limit store; `"custom"` means a store injected via `setRateLimitStore` or an unresolvable env value.
+  - `breaker` is `null` for the memory store.
+  - `degraded` is `true` only when `breaker` is `"open"`. An open breaker never changes the HTTP status (requests fall back to memory counters).
+  - Source: `web/src/app/api/health/route.ts:14-18` (accessor `getRateLimitBreakerStatus()` in `web/src/lib/rate-limit.ts:83`, read-only).
+- `503` `{ "status": "unavailable" }` when the query fails. No error details are returned and no `rateLimit` field is included.
 
 ---
 

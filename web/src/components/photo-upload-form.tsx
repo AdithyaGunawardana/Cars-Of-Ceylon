@@ -203,13 +203,13 @@ export function PhotoUploadForm({ vehicleId, canContribute, isSignedIn }: Props)
           type="file"
           required
           disabled={active}
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp" aria-describedby={error ? "photo-upload-error" : undefined} aria-invalid={error ? true : undefined}
           className={inputClass}
         />
       </label>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         Caption (optional)
-        <input name="caption" disabled={active} maxLength={500} aria-label="Caption" placeholder="Caption" className={inputClass} />
+        <input name="caption" disabled={active} maxLength={500} aria-label="Caption" placeholder="Caption" aria-describedby={error ? "photo-upload-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
       </label>
 
       <div aria-live="polite" className="grid gap-2">
@@ -227,7 +227,7 @@ export function PhotoUploadForm({ vehicleId, canContribute, isSignedIn }: Props)
           </div>
         ) : null}
         {error ? (
-          <p role="alert" className="rounded-full bg-tertiary-surface px-3 py-2 text-xs text-tertiary ring-1 ring-outline-variant/70">
+          <p id="photo-upload-error" role="alert" className="rounded-full bg-tertiary-surface px-3 py-2 text-xs text-tertiary ring-1 ring-outline-variant/70">
             {error}
           </p>
         ) : null}

@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { getAuthSession } from "@/auth";
+import { apiError } from "@/lib/api-errors";
 import { canManageVehicle, isModerator, type AuthzUser } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 
@@ -7,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 export type Guard<T> = ({ ok: true } & T) | { ok: false; response: NextResponse };
 
 export function errorResponse(error: string, status: number, extra?: { headers?: HeadersInit }) {
-  return NextResponse.json({ error }, { status, headers: extra?.headers });
+  return apiError(error, status, { headers: extra?.headers });
 }
 
 // Step 1 of every protected route: require a signed-in, non-suspended account (401 / 403 otherwise).

@@ -117,7 +117,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
   return (
     <div className="mt-4">
       {error ? (
-        <p role="alert" className="mb-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">
+        <p id="photo-album-error" role="alert" className="mb-3 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary ring-1 ring-outline-variant/70">
           {error}
         </p>
       ) : null}
@@ -151,7 +151,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                       name="caption"
                       defaultValue={photo.caption ?? ""}
                       maxLength={500}
-                      aria-label="Caption"
+                      aria-label="Caption" aria-describedby={error ? "photo-album-error" : undefined} aria-invalid={error ? true : undefined}
                       className={inputClass}
                     />
                     <div className="flex gap-2">
@@ -187,6 +187,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                             setError(null);
                           }}
                           className={secondaryButtonClass}
+                          aria-label={`Caption: ${photo.caption ?? `${vehicleName} photo ${index + 1}`}`}
                         >
                           Caption
                         </button>
@@ -195,6 +196,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                           disabled={busy}
                           onClick={() => handleDelete(photo.id)}
                           className={dangerButtonClass}
+                          aria-label={`Delete photo: ${photo.caption ?? `${vehicleName} photo ${index + 1}`}`}
                         >
                           {busy ? "Deleting..." : "Delete"}
                         </button>

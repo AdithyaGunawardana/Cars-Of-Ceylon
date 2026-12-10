@@ -14,6 +14,18 @@ const LEVELS: Record<Threshold, number> = { debug: 10, info: 20, warn: 30, error
 export const REDACTED = "[REDACTED]";
 const SENSITIVE_KEY = /pass(word|wd)?|token|cookie|authorization|secret|api[-_]?key|e-?mail|session|credential/i;
 const MAX_DEPTH = 5;
+// Secrets that can hide inside free-form strings (error messages, stacks).
+const STRING_PATTERNS: Array<[RegExp, string]> = [
+  [/([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+(?::[^\s/@]*)?@/gi, `$1${REDACTED}@`],
+  [/([?&](?:X-Amz-(?:Signature|Credential|Security-Token)|Signature|sig|token|access_token|key)=)[^&\s"']+/gi, `$1${REDACTED}`],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, `Bearer ${REDACTED}`],
+  [/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g, REDACTED],
+  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, REDACTED],
+];
+
+export function redactString(value: string): string {
+  return STRING_PATTERNS.reduce((acc, [re, to]) => acc.replace(re, to), value);
+}
 
 export function currentThreshold(): Threshold {
   const raw = process.env.LOG_LEVEL?.toLowerCase();
@@ -26,6 +38,7 @@ export function serializeError(error: Error): LogContext {
 
 export function redact(value: unknown, depth = 0, seen = new WeakSet<object>()): unknown {
   if (value instanceof Error) return redact(serializeError(value), depth, seen);
+  if (typeof value === "string") return redactString(value);
   if (typeof value !== "object" || value === null) return value;
   if (seen.has(value)) return "[Circular]";
   if (depth >= MAX_DEPTH) return "[Truncated]";
@@ -41,6 +54,7 @@ export function redact(value: unknown, depth = 0, seen = new WeakSet<object>()):
 function write(level: LogLevel, msg: string, context?: LogContext) {
   if (LEVELS[level] < LEVELS[currentThreshold()]) return;
   const time = new Date().toISOString();
+  msg = redactString(msg);
   const safe = context ? (redact(context) as LogContext) : undefined;
   const sink = level === "error" ? console.error : level === "warn" ? console.warn : console.log;
   if (process.env.NODE_ENV === "development") {
