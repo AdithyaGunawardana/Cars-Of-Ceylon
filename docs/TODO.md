@@ -93,11 +93,7 @@ Design notes and known limits:
 
 An unattended run produced about 50 local branches and was then pushed as 23 PRs and merged in dependency order, each after green CI (`web-quality`, `web-integration`, `mobile-quality`, `branch-name`). `main` was not touched.
 
-Not merged yet (still local branches):
-- `fix/web-a11y-remaining-forms`: error links on the remaining web forms; conflicts in 10 files with the merged tokens and a11y PRs, needs a redo on top of `development`.
-- `fix/csp-nonce-style-elements`: nonces style elements (`style-src-elem`) and narrows `font-src` to `'self'`; replaces the merged `style-src 'unsafe-inline'` and `font-src data:`. Port of `fix/csp-style-font-src` onto `development`; review before merging.
-- `docs/api-contracts-schemas`: more API_CONTRACTS verification; conflicts with the merged contracts doc.
-- Not started when the usage limit hit: T37 mobile parity gaps, T58 last parity re-check, T61 backup-script hardening (`--url` password warning, private dump file mode, restore DB-name check), T62 mobile tests for the parity testing requirements.
+Its three leftover branches were superseded by run 2 (below) and the late-shift T58, T61 and T62 tasks were done there.
 
 Decisions needed: typed "DELETE" confirm on mobile (parity with web); mobile request timeout 20 s or 30 s; bind compose ports to 127.0.0.1 (may break LAN phone testing).
 
@@ -130,6 +126,18 @@ Requested features (web and mobile, decide the open questions first):
   - **Decided:** the per-vehicle `PUBLIC` or `PRIVATE` choice stays identical for every account. A `PRIVATE` vehicle is owner-only (and moderators), for public and private accounts alike. A `PUBLIC` vehicle is visible platform-wide when the owner's account is public, and only to approved followers (plus the owner and moderators) when the account is private. So the rule is: `PRIVATE` vehicle: owner; `PUBLIC` vehicle on a public account: everyone; `PUBLIC` vehicle on a private account: approved followers. Changing an account between public and private changes who can see its `PUBLIC` vehicles immediately, with no per-vehicle edits.
   - Work: `User.profileVisibility` enum (migration), one shared visibility rule used by the vehicle queries, feed, profile, search (vehicles and users), photo and event reads, SEO (sitemap, metadata and OG images must not leak private accounts), signed-URL read paths and the mobile API. A settings toggle on web and mobile. Tests for every read path (this is a leak risk, so integration tests with real rows are required) and contract and doc updates.
 - [ ] Contributions on a private account's vehicles by non-followers: not allowed (they cannot see it).
+
+## Late-Shift run 2, 2026-12-04 (landed in `development` on 2026-12-10, PRs #60-#65)
+
+The second unattended run produced about 53 local branches. They were bundled by theme, conflicts resolved by hand, and merged after green CI (PRs #60 web hardening, #61 web a11y, #62 web features, #64 mobile, #63 docs, #65 tests; the integration tests it wrote but could not run were run by CI for the first time).
+
+Landed: rate-limit boot check and circuit breaker (state in `/api/health`), password change vs in-flight mobile refresh race, hidden content excluded from public counts, shared `apiError`/`parseJsonBody` helpers with P2002/P2025 mapping, log redaction, backup-script hardening, style-element nonce CSP (`font-src 'self'`), more a11y labels, `GET /api/account/reports` and own-reports on web and mobile, photo uploader name, visibility on vehicle create (web and mobile), mobile field errors/filters/not-found/validation parity/touch targets, ~600 web and ~280 mobile tests, READMEs and an env-var audit.
+
+Not done by the run (21 queued tasks never started): query efficiency review, TESTING and ARCHITECTURE docs, a CI review, more route tests and the final parity ticks. Partial: route tests for the new 409/404 mappings; three routes still use the old error shape (`mobile/auth/logout`, `photos/finalize`, `photos/[photoId]`) plus `account/reports`.
+
+Decisions raised by the run: reject restore past the 30-day purge window (the route does not check it); whether banned users' names and vehicles appear in the sitemap, `createdBy` and photo uploader; whether query-param and mobile-auth 400s return `details`; migrate `errorResponse` in `api-auth.ts` to `apiError`; give text links a 44x44 touch target; runtime response guards on mobile.
+
+Still unverified: photo upload and display on the phone and under the new CSP in a real browser with the SeaweedFS storage; the local `coc_minio` container still returns 404 on uploads (use the compose SeaweedFS).
 
 ## Known environment notes
 - Node 26 everywhere (`.nvmrc`, `engines`, CI, `web/Dockerfile`); on Windows with nvm: `nvm use 26`.
