@@ -9,6 +9,7 @@ import { claimsFromAuthorization } from "@/lib/mobile-tokens";
 import { prisma } from "@/lib/prisma";
 import { resolveNullableReadUrl } from "@/lib/read-url";
 import { getClientIp } from "@/lib/rate-limit";
+import { SIGN_IN_THROTTLED_ERROR } from "@/lib/sign-in-errors";
 
 const ROLE_REFRESH_MS = 5 * 60 * 1000;
 
@@ -24,6 +25,10 @@ const providers = [
       // Brute-force guard and password check are shared with the mobile token endpoint.
       const ip = getClientIp({ get: (name) => (req?.headers as Record<string, string> | undefined)?.[name] ?? null });
       const result = await verifyCredentials(rawCredentials, ip);
+      if (result.status === "throttled") {
+        // NextAuth v4 passes a thrown error message through to `signIn(..., { redirect: false })` as `result.error`.
+        throw new Error(SIGN_IN_THROTTLED_ERROR);
+      }
       if (result.status !== "ok") {
         return null;
       }

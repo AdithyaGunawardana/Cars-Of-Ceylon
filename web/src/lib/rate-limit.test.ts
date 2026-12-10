@@ -10,6 +10,7 @@ import {
   resetRateLimits,
   resolveRateLimitStoreName,
   setRateLimitStore,
+  deleteRateLimitsByPrefix,
   type RateLimitStore,
 } from "@/lib/rate-limit";
 import { MemoryRateLimitStore } from "@/lib/rate-limit-store";
@@ -120,7 +121,7 @@ describe("store selection", () => {
 
   it("drives allow/deny from whatever the injected store reports", async () => {
     const hit = vi.fn<RateLimitStore["hit"]>();
-    setRateLimitStore({ hit, reset: vi.fn(), purgeExpired: vi.fn() });
+    setRateLimitStore({ hit, reset: vi.fn(), purgeExpired: vi.fn(), deleteByPrefix: vi.fn() });
 
     hit.mockResolvedValueOnce({ count: 1, resetAt: Date.now() + 1000 });
     expect(await rateLimit("k", 2, 1000)).toEqual({ allowed: true, remaining: 1, retryAfterSeconds: 0 });
@@ -142,6 +143,7 @@ describe("store selection", () => {
       hit: vi.fn().mockRejectedValue(new Error("db down")),
       reset: vi.fn(),
       purgeExpired: vi.fn(),
+      deleteByPrefix: vi.fn(),
     });
 
     expect((await rateLimit("fallback", 1, 1000)).allowed).toBe(true);
@@ -171,7 +173,7 @@ describe("circuit breaker around a shared store", () => {
 
   function failingStore() {
     const hit = vi.fn<RateLimitStore["hit"]>().mockRejectedValue(new Error("db down"));
-    setRateLimitStore({ hit, reset: vi.fn(), purgeExpired: vi.fn() });
+    setRateLimitStore({ hit, reset: vi.fn(), purgeExpired: vi.fn(), deleteByPrefix: vi.fn() });
     return hit;
   }
 
@@ -238,5 +240,45 @@ describe("circuit breaker around a shared store", () => {
     expect(getRateLimitBreakerStatus()).toEqual({ store: "custom", breaker: "open" });
     vi.advanceTimersByTime(RATE_LIMIT_BREAKER_COOLDOWN_MS);
     expect(getRateLimitBreakerStatus()).toEqual({ store: "custom", breaker: "half-open" });
+  });
+});
+
+describe("MemoryRateLimitStore.deleteByPrefix", () => {
+  it("deletes only keys starting with the prefix and reports the count", async () => {
+    const store = new MemoryRateLimitStore();
+    await store.hit("login:a@x.com:1.1.1.1", 1000, 5000);
+    await store.hit("login:a@x.com:2.2.2.2", 1000, 5000);
+    await store.hit("login:ab@x.com:1.1.1.1", 1000, 5000);
+    await store.hit("login:ip:1.1.1.1", 1000, 5000);
+    expect(await store.deleteByPrefix("login:a@x.com:")).toBe(2);
+    expect((await store.hit("login:a@x.com:1.1.1.1", 1000, 5000)).count).toBe(1);
+    expect((await store.hit("login:ab@x.com:1.1.1.1", 1000, 5000)).count).toBe(2);
+    expect((await store.hit("login:ip:1.1.1.1", 1000, 5000)).count).toBe(2);
+  });
+});
+
+describe("deleteRateLimitsByPrefix", () => {
+  beforeEach(async () => {
+    await resetRateLimits();
+  });
+  afterEach(() => {
+    setRateLimitStore(null);
+    vi.restoreAllMocks();
+  });
+
+  it("clears matching counters in the memory store", async () => {
+    await rateLimit("login:a@x.com:1.1.1.1", 1, 60_000);
+    expect((await rateLimit("login:a@x.com:1.1.1.1", 1, 60_000)).allowed).toBe(false);
+    expect(await deleteRateLimitsByPrefix("login:a@x.com:")).toBe(1);
+    expect((await rateLimit("login:a@x.com:1.1.1.1", 1, 60_000)).allowed).toBe(true);
+  });
+
+  it("delegates to a shared store and never throws when it fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const deleteByPrefix = vi.fn<RateLimitStore["deleteByPrefix"]>().mockResolvedValueOnce(3).mockRejectedValueOnce(new Error("db down"));
+    setRateLimitStore({ hit: vi.fn(), reset: vi.fn(), purgeExpired: vi.fn(), deleteByPrefix });
+    expect(await deleteRateLimitsByPrefix("login:a@x.com:")).toBe(3);
+    await expect(deleteRateLimitsByPrefix("login:a@x.com:")).resolves.toBe(0);
+    expect(deleteByPrefix).toHaveBeenCalledTimes(2);
   });
 });

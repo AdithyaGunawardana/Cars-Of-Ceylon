@@ -46,6 +46,12 @@ export class PostgresRateLimitStore implements RateLimitStore {
     return Number(await this.db.$executeRaw`DELETE FROM "RateLimitBucket" WHERE "resetAt" <= ${now}::bigint`);
   }
 
+  async deleteByPrefix(prefix: string): Promise<number> {
+    // Escape LIKE wildcards (and the escape character itself) so the prefix matches literally; emails often contain "_".
+    const pattern = `${prefix.replace(/[\\%_]/g, "\\$&")}%`;
+    return Number(await this.db.$executeRaw`DELETE FROM "RateLimitBucket" WHERE "key" LIKE ${pattern} ESCAPE '\\'`);
+  }
+
   // Cleanup on write: expired rows are removed in the background at most once per interval per instance.
   private maybePurge(now: number) {
     if (now - this.lastPurge <= PURGE_INTERVAL_MS) return;

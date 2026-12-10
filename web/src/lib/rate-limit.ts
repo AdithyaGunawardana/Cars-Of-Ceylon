@@ -129,6 +129,26 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
   return { allowed: true, remaining: limit - hit.count, retryAfterSeconds: 0 };
 }
 
+// Forget every counter whose key starts with `prefix` (for example when an account is unbanned). Best effort: a failing
+// shared store is logged and never throws, so the caller's request is not affected. The in-memory counters (also the
+// fallback when the shared store is down) are always cleared too.
+export async function deleteRateLimitsByPrefix(prefix: string): Promise<number> {
+  const store = getRateLimitStore();
+  let removed = await memoryStore.deleteByPrefix(prefix);
+  if (store === memoryStore) return removed;
+
+  const breaker = breakerFor(store);
+  if (!breaker.canAttempt()) return removed;
+  try {
+    removed += await store.deleteByPrefix(prefix);
+    breaker.recordSuccess();
+  } catch (error) {
+    breaker.recordFailure();
+    logger.warn("Rate limit store failed to delete counters by prefix", { error });
+  }
+  return removed;
+}
+
 // Best-effort client IP. x-forwarded-for is only trustworthy behind a proxy that overwrites it.
 export function getClientIp(headers: { get(name: string): string | null }) {
   const forwarded = headers.get("x-forwarded-for");

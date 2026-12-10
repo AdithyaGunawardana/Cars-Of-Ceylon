@@ -63,3 +63,12 @@ describe("PostgresRateLimitStore", () => {
     expect(d.$executeRaw).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("PostgresRateLimitStore.deleteByPrefix", () => {
+  it("passes an escaped LIKE pattern as a bound parameter and returns the row count", async () => {
+    const d = db();
+    expect(await new PostgresRateLimitStore(d).deleteByPrefix("login:a_b%c\\d:")).toBe(3);
+    const values = d.$executeRaw.mock.calls[0].slice(1);
+    expect(values).toEqual(["login:a\\_b\\%c\\\\d:%"]);
+  });
+});
