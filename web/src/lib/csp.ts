@@ -34,8 +34,22 @@ export function storageCspDirectives(env: StorageEnv): string[] {
     "default-src 'self'",
     `img-src 'self' data: blob: ${extra}`,
     `connect-src 'self' ${extra}`,
-    // React style props and Next's font CSS need inline styles; default-src would otherwise block them.
-    "style-src 'self' 'unsafe-inline'",
-    "font-src 'self' data:",
+  ];
+}
+
+// Style and font directives, emitted for every page. Evidence for these values is in web/README.md ("Content
+// Security Policy: styles and fonts").
+//  - style-src-elem: stylesheets and <style> elements must be same-origin or carry the request nonce (Next stamps the
+//    nonce on the <link rel="stylesheet"> and on its own inline <style>). Development keeps 'unsafe-inline' because
+//    Next's dev server injects un-nonced style tags (Next CSP guide).
+//  - style-src-attr: style="" attributes stay allowed. React sets style props on the client through the CSSOM, which
+//    CSP does not block, but server-rendered style="" attributes (Next's static 500 page) are parsed and would be
+//    blocked. Attributes cannot run script.
+//  - font-src: next/font/google self-hosts the font files under /_next/static/media, so 'self' is enough.
+export function styleFontCspDirectives(nonce: string, isDev: boolean): string[] {
+  return [
+    `style-src-elem 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
+    "style-src-attr 'unsafe-inline'",
+    "font-src 'self'",
   ];
 }
