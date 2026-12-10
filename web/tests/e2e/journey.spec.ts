@@ -127,7 +127,7 @@ test.describe.serial("browser journey", () => {
     await expect(thumb).toBeVisible();
     await expect.poll(() => thumb.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
-    await page.getByRole("button", { name: "Caption", exact: true }).click();
+    await page.getByRole("button", { name: /^Caption: / }).click();
     // The upload form also has a "Caption" field, so target the album's edit field by its current value.
     await page.locator('input[name="caption"][value="Front quarter"]').fill("Front three-quarter");
     await page.getByRole("button", { name: "Save", exact: true }).click();
