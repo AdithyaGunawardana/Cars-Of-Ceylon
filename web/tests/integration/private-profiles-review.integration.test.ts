@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PATCH as patchAccount } from "@/app/api/account/route";
 import { GET as getProfile } from "@/app/api/users/[id]/route";
+import { POST as follow } from "@/app/api/users/[id]/follow/route";
 import { GET as searchPeople } from "@/app/api/users/route";
 import { GET as getVehicle } from "@/app/api/vehicles/[id]/route";
 import { GET as listVehicles } from "@/app/api/vehicles/route";
@@ -92,5 +94,32 @@ describe("suspended and signed-out sessions read like a signed-out visitor", () 
     } finally {
       await db.user.update({ where: { id: follower.id }, data: { sessionsValidAfter: null } });
     }
+  });
+});
+
+describe("follow request vs. PRIVATE -> PUBLIC switch race", () => {
+  it("a follow that overlaps the switch never stays PENDING on a now-public account", async () => {
+    const racer = await createUser("USER", "Review Racer");
+    // The owner's PATCH runs in a transaction: it has already opened the account and accepted every pending request,
+    // but has not committed yet when the follow request arrives.
+    let followPromise: Promise<{ status: number }> | null = null;
+    await db.$transaction(
+      async (tx) => {
+        await tx.user.update({ where: { id: owner.id }, data: { profileVisibility: "PUBLIC" } });
+        await tx.follow.updateMany({ where: { followeeId: owner.id, status: "PENDING" }, data: { status: "ACCEPTED" } });
+        actAs(racer);
+        followPromise = call(follow, { method: "POST", params: { id: owner.id } });
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      },
+      { timeout: 10_000 },
+    );
+    expect((await followPromise!).status).toBe(200);
+    const row = await db.follow.findUnique({ where: { followerId_followeeId: { followerId: racer.id, followeeId: owner.id } } });
+    expect(row?.status).toBe("ACCEPTED");
+
+    // Restore the private account for the remaining tests.
+    actAs(owner);
+    expect((await call(patchAccount, { method: "PATCH", json: { profileVisibility: "PRIVATE" } })).status).toBe(200);
+    await db.follow.delete({ where: { followerId_followeeId: { followerId: racer.id, followeeId: owner.id } } });
   });
 });

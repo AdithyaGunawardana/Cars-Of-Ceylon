@@ -6,8 +6,8 @@ vi.mock("@/auth", () => ({
   getAuthSession: vi.fn(),
 }));
 
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
+vi.mock("@/lib/prisma", () => {
+  const prisma = {
     user: {
       findUnique: vi.fn(),
     },
@@ -15,8 +15,16 @@ vi.mock("@/lib/prisma", () => ({
       upsert: vi.fn(),
       deleteMany: vi.fn(),
     },
-  },
-}));
+    // POST reads the followee row with `SELECT ... FOR SHARE` inside a transaction; the mock answers it from
+    // user.findUnique so each test arranges the target in one place.
+    $queryRaw: vi.fn(async (_sql: TemplateStringsArray, id: string) => {
+      const row = await prisma.user.findUnique({ where: { id } } as never);
+      return row ? [row] : [];
+    }),
+    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+  };
+  return { prisma };
+});
 
 import { getAuthSession } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -74,6 +82,9 @@ describe("/api/users/:id/follow route", () => {
         update: {},
       }),
     );
+    // The followee's visibility is read under a row lock, so a concurrent PRIVATE -> PUBLIC switch cannot be missed.
+    expect((vi.mocked(prisma.$queryRaw).mock.calls[0][0] as TemplateStringsArray).join("?")).toMatch(/FOR SHARE/);
+    expect(vi.mocked(prisma.$queryRaw).mock.calls[0][1]).toBe("u2");
   });
 
   it("creates a PENDING request for a PRIVATE account (status set explicitly)", async () => {

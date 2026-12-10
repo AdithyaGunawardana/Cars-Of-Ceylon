@@ -33,24 +33,28 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     return apiError("You cannot follow yourself.", 400);
   }
 
-  const targetUser = await resolveTargetUser(parsedParams.data.id);
-  if (!targetUser) {
-    return apiError("User not found", 404);
-  }
-
+  const followerId = auth.userId;
+  const followeeId = parsedParams.data.id;
   // PUBLIC account -> ACCEPTED at once. PRIVATE account -> PENDING until the owner accepts (status is set explicitly,
   // never left to the column default). An existing follow is returned unchanged (empty `update`), so repeating the
   // request never downgrades ACCEPTED to PENDING nor re-opens a request.
-  const follow = await prisma.follow.upsert({
-    where: { followerId_followeeId: { followerId: auth.userId, followeeId: parsedParams.data.id } },
-    create: {
-      followerId: auth.userId,
-      followeeId: parsedParams.data.id,
-      status: targetUser.profileVisibility === "PRIVATE" ? "PENDING" : "ACCEPTED",
-    },
-    update: {},
-    select: { status: true },
+  // The followee row is read FOR SHARE: a concurrent visibility switch (PATCH /api/account updates that row) either
+  // finishes first, and we see the new visibility, or waits for us, and its PRIVATE -> PUBLIC auto-accept then sees
+  // our PENDING row. Without the lock a request could stay PENDING on an account that has just gone PUBLIC.
+  const follow = await prisma.$transaction(async (tx) => {
+    const [target] = await tx.$queryRaw<{ profileVisibility: "PUBLIC" | "PRIVATE" }[]>`
+      SELECT "profileVisibility" FROM "User" WHERE "id" = ${followeeId} FOR SHARE`;
+    if (!target) return null;
+    return tx.follow.upsert({
+      where: { followerId_followeeId: { followerId, followeeId } },
+      create: { followerId, followeeId, status: target.profileVisibility === "PRIVATE" ? "PENDING" : "ACCEPTED" },
+      update: {},
+      select: { status: true },
+    });
   });
+  if (!follow) {
+    return apiError("User not found", 404);
+  }
 
   return NextResponse.json(
     followMutationResponseSchema.parse({ following: follow.status === "ACCEPTED", status: follow.status }),
