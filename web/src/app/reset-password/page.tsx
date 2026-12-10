@@ -53,10 +53,10 @@ function ResetPasswordContent() {
           </p>
         ) : (
           <>
-            {error ? <p role="alert" className="mt-4 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary">{error}</p> : null}
+            {error ? <p id="form-error" role="alert" className="mt-4 rounded-full bg-tertiary-surface px-3 py-2 text-sm text-tertiary">{error}</p> : null}
             <form onSubmit={handleSubmit} className="mt-5 grid gap-3">
-              <input name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label="New password (min 8 chars)" placeholder="New password (min 8 chars)" className={inputClass} />
-              <input name="confirm" type="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label="Repeat new password" placeholder="Repeat new password" className={inputClass} />
+              <input name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label="New password (min 8 chars)" placeholder="New password (min 8 chars)" aria-describedby={error ? "form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
+              <input name="confirm" type="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label="Repeat new password" placeholder="Repeat new password" aria-describedby={error ? "form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
               <button type="submit" disabled={loading} className={primaryButtonClass}>
                 {loading ? "Saving..." : "Update password"}
               </button>

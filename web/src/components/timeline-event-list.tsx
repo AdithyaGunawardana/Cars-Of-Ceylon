@@ -196,6 +196,7 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
                           setError(null);
                         }}
                         className={secondaryButtonClass}
+                        aria-label={`Edit event: ${event.title}`}
                       >
                         Edit
                       </button>
@@ -204,6 +205,7 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
                         disabled={busy}
                         onClick={() => handleDelete(event.id, event.title)}
                         className={dangerButtonClass}
+                        aria-label={`Delete event: ${event.title}`}
                       >
                         {busy ? "Deleting..." : "Delete"}
                       </button>

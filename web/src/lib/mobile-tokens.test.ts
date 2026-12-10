@@ -8,7 +8,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { prisma } from "@/lib/prisma";
-import { issueSession, rotateRefreshToken } from "./mobile-tokens";
+import { issueSession, rotateRefreshToken, verifyAccessToken } from "./mobile-tokens";
 
 const familyStartedAt = new Date(Date.now() - 60_000);
 const record = {
@@ -58,6 +58,32 @@ describe("rotateRefreshToken", () => {
       where: { familyId: "f1", revokedAt: null },
       data: { revokedAt: expect.any(Date) },
     });
+  });
+
+  it("dates a refreshed access token from the device sign-in, so a password change committed after the last check still signs it out", async () => {
+    // Both checks run before the password change commits, so the refresh succeeds and mints an access token.
+    vi.mocked(prisma.user.findUnique).mockImplementation((async (args: { select: Record<string, boolean> }) =>
+      args.select.sessionsValidAfter ? { sessionsValidAfter: null } : dbUser) as never);
+
+    const result = await rotateRefreshToken("a-presented-refresh-token-value");
+    expect(result.ok).toBe(true);
+    const claims = (await verifyAccessToken((result as { ok: true; pair: { accessToken: string } }).pair.accessToken))!;
+
+    // The password change then commits with a cutoff of "now"; requireSession compares that cutoff with the session
+    // start (auth.ts passes claims.sessionStartedAt as issuedAt), which is the family start, so the token is rejected.
+    const cutoff = Math.floor(Date.now() / 1000) * 1000;
+    expect(claims.sessionStartedAt).toBe(Math.floor(familyStartedAt.getTime() / 1000) * 1000);
+    expect(claims.sessionStartedAt).toBeLessThan(cutoff);
+    expect(claims.issuedAt).toBeGreaterThanOrEqual(cutoff - 1000);
+  });
+
+  it("dates a new session's access token from its own start", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(dbUser as never);
+    const before = Math.floor(Date.now() / 1000) * 1000;
+    const pair = (await issueSession("u1"))!;
+    const claims = (await verifyAccessToken(pair.accessToken))!;
+    expect(claims.sessionStartedAt).toBeGreaterThanOrEqual(before);
+    expect(claims.sessionStartedAt).toBeLessThanOrEqual(claims.issuedAt);
   });
 });
 

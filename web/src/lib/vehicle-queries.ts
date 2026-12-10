@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { vehicleListQuerySchema } from "@/lib/contracts/vehicle-contracts";
 import { prisma } from "@/lib/prisma";
+import { visibleContentCount } from "@/lib/seo";
 
 export type VehicleListQuery = ReturnType<typeof vehicleListQuerySchema.parse>;
 
@@ -108,7 +109,7 @@ const orderByForSort = {
 
 const listInclude = {
   createdBy: { select: { id: true, name: true } },
-  _count: { select: { photos: true, events: true } },
+  _count: visibleContentCount,
 } satisfies Prisma.VehicleInclude;
 
 // Single implementation behind both GET /api/vehicles and the /vehicles page so filters never drift.
@@ -158,16 +159,27 @@ export const eventOrderBy = [
   { createdAt: "desc" },
 ] satisfies Prisma.VehicleEventOrderByWithRelationInput[];
 
+// Photo rows carry their uploader as a public { id, name } reference (never email), like createdBy on vehicles.
+// The uploader is shown even if banned or suspended, matching how createdBy is exposed on vehicles.
+export const photoUploaderInclude = { user: { select: { id: true, name: true } } } satisfies Prisma.VehiclePhotoInclude;
+
+// Renames the included `user` relation to the wire field `uploader` (userId stays for backward compatibility).
+export function withUploader<T extends { user: { id: string; name: string | null } }>(photo: T) {
+  const { user, ...rest } = photo;
+  return { ...rest, uploader: user };
+}
+
 // Full vehicle record used by GET /api/vehicles/:id and the detail page.
-export function getVehicleDetail(id: string) {
-  return prisma.vehicle.findUnique({
+export async function getVehicleDetail(id: string) {
+  const vehicle = await prisma.vehicle.findUnique({
     where: { id },
     include: {
       createdBy: { select: { id: true, name: true } },
       events: { orderBy: eventOrderBy },
-      photos: { orderBy: { createdAt: "desc" } },
+      photos: { orderBy: { createdAt: "desc" }, include: photoUploaderInclude },
     },
   });
+  return vehicle ? { ...vehicle, photos: vehicle.photos.map(withUploader) } : null;
 }
 
 // Hidden photos/events are only shown to people who can manage the vehicle (owner, moderators, admins).

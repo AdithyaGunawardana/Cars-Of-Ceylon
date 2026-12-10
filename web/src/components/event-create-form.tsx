@@ -73,7 +73,7 @@ export function EventCreateForm({ vehicleId, canContribute, isSignedIn }: Props)
       <h3 className="font-serif text-lg text-primary">Add timeline event</h3>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         Type
-        <select name="type" defaultValue="NOTE" className={inputClass}>
+        <select name="type" defaultValue="NOTE" aria-describedby={error ? "event-form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass}>
           {EVENT_TYPE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -83,22 +83,22 @@ export function EventCreateForm({ vehicleId, canContribute, isSignedIn }: Props)
       </label>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         Title
-        <input name="title" required minLength={2} maxLength={140} placeholder="Event title" className={inputClass} />
+        <input name="title" required minLength={2} maxLength={140} placeholder="Event title" aria-describedby={error ? "event-form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
       </label>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         Details
-        <textarea name="details" rows={3} maxLength={5000} placeholder="What happened?" className={textareaClass} />
+        <textarea name="details" rows={3} maxLength={5000} placeholder="What happened?" aria-describedby={error ? "event-form-error" : undefined} aria-invalid={error ? true : undefined} className={textareaClass} />
       </label>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         Source URL (optional, http/https)
-        <input name="sourceUrl" type="url" maxLength={500} placeholder="https://" className={inputClass} />
+        <input name="sourceUrl" type="url" maxLength={500} placeholder="https://" aria-describedby={error ? "event-form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
       </label>
       <label className="grid gap-1 text-xs text-on-surface-variant">
         When did it happen? (optional)
-        <input name="occurredAt" type="datetime-local" className={inputClass} />
+        <input name="occurredAt" type="datetime-local" aria-describedby={error ? "event-form-error" : undefined} aria-invalid={error ? true : undefined} className={inputClass} />
       </label>
       {error ? (
-        <p role="alert" className="rounded-full bg-tertiary-surface px-3 py-2 text-xs text-tertiary ring-1 ring-outline-variant/70">
+        <p id="event-form-error" role="alert" className="rounded-full bg-tertiary-surface px-3 py-2 text-xs text-tertiary ring-1 ring-outline-variant/70">
           {error}
         </p>
       ) : null}
