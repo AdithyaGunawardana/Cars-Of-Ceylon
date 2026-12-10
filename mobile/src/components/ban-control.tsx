@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { banUser } from "@/lib/api";
+import { validateModerationReason } from "@/lib/moderation-form";
 import { palette, styles } from "@/lib/theme";
 import { DangerButton, Notice, PrimaryButton, SecondaryButton, errorMessage } from "@/components/ui";
 
@@ -13,8 +14,9 @@ export function BanControl({ userId, userName }: { userId: string; userName: str
   const [message, setMessage] = useState<{ text: string; tone: "info" | "error" } | null>(null);
 
   async function submit() {
-    if (mode === "ban" && reason.trim().length < 3) {
-      setMessage({ text: "A reason is required to suspend an account.", tone: "error" });
+    const reasonError = validateModerationReason(reason, mode === "ban");
+    if (reasonError) {
+      setMessage({ text: reasonError, tone: "error" });
       return;
     }
     try {

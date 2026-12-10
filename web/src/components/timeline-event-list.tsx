@@ -140,6 +140,7 @@ export function TimelineEventList({ vehicleId, events, canManage, canModerate = 
                 <input
                   name="sourceUrl"
                   type="url"
+                  maxLength={500}
                   defaultValue={event.sourceUrl ?? ""}
                   placeholder="https://"
                   aria-label="Source URL"

@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { Tabs } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { isModeratorRole } from "@/lib/permissions";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 
@@ -28,7 +29,7 @@ function Header() {
 
 export default function TabsLayout() {
   const { session } = useSession();
-  const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
+  const isModerator = isModeratorRole(session?.user.role);
 
   return (
     <Tabs

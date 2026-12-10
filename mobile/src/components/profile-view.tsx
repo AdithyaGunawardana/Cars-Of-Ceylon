@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Link, useRouter } from "expo-router";
+import { isModeratorRole } from "@/lib/permissions";
 import { followUser, loadProfile, unfollowUser } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
 import { classifyLoadFailure } from "@/lib/load-failure";
@@ -62,7 +63,7 @@ export function ProfileView({ userId }: { userId: string }) {
     }
   }
 
-  const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
+  const isModerator = isModeratorRole(session?.user.role);
 
   if (notFoundTitle) {
     return (

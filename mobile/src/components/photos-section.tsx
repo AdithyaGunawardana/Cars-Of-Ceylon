@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Image, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { deletePhoto, finalizePhoto, requestPhotoUpload, updatePhotoCaption } from "@/lib/api";
+import { validateCaption } from "@/lib/account-form";
 import { mediaUrl } from "@/lib/config";
 import { photoAccessibilityLabel } from "@/lib/photo-label";
 import { palette, styles } from "@/lib/theme";
@@ -47,6 +48,11 @@ export function PhotosSection({ vehicleId, vehicle, photos, canManage, isModerat
       setMessage({ text: "Select a photo first.", tone: "error" });
       return;
     }
+    const captionError = validateCaption(caption);
+    if (captionError) {
+      setMessage({ text: captionError, tone: "error" });
+      return;
+    }
     try {
       setUploading(true);
       setProgress(0);
@@ -70,6 +76,11 @@ export function PhotosSection({ vehicleId, vehicle, photos, canManage, isModerat
   }
 
   async function saveCaption(photoId: string) {
+    const captionError = validateCaption(editCaption);
+    if (captionError) {
+      setMessage({ text: captionError, tone: "error" });
+      return;
+    }
     try {
       await updatePhotoCaption(vehicleId, photoId, editCaption.trim() || null);
       setEditingId(null);
