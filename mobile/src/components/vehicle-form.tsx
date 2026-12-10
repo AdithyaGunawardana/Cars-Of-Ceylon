@@ -5,7 +5,7 @@ import { splitApiFieldErrors } from "@/lib/field-errors";
 import { buildVehicleInput, emptyVehicleFields, type VehicleFormFields } from "@/lib/vehicle-form";
 import { palette, styles } from "@/lib/theme";
 import { BODY_TYPES, FUEL_TYPES, TRANSMISSIONS } from "@/lib/types";
-import { ChoiceRow, Notice, PrimaryButton } from "@/components/ui";
+import { ChoiceRow, Notice, PrimaryButton, TabButton } from "@/components/ui";
 
 const FIELD_KEYS = Object.keys(emptyVehicleFields) as (keyof VehicleFormFields)[];
 
@@ -13,14 +13,17 @@ type Props = {
   initial: VehicleFormFields;
   submitLabel: string;
   onSubmit: (input: VehicleInput) => Promise<void>;
+  // Create mode only: show the Public/Private choice and send it with the payload.
+  showVisibility?: boolean;
 };
 
 // Shared by "Add vehicle" and "Edit vehicle": identity fields plus the structured attributes the web form has.
-export function VehicleForm({ initial, submitLabel, onSubmit }: Props) {
+export function VehicleForm({ initial, submitLabel, onSubmit, showVisibility = false }: Props) {
   const [fields, setFields] = useState<VehicleFormFields>(initial);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof VehicleFormFields, string>>>({});
   const [saving, setSaving] = useState(false);
+  const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
 
   const set = (key: keyof VehicleFormFields) => (value: string) => {
     setFields((current) => ({ ...current, [key]: value }));
@@ -28,7 +31,7 @@ export function VehicleForm({ initial, submitLabel, onSubmit }: Props) {
   };
 
   async function submit() {
-    const built = buildVehicleInput(fields);
+    const built = buildVehicleInput(fields, showVisibility ? visibility : undefined);
     setFieldErrors({});
     if (!built.ok) {
       setError(built.error);
@@ -94,6 +97,16 @@ export function VehicleForm({ initial, submitLabel, onSubmit }: Props) {
       <Notice text={fieldErrors.bodyType ?? null} tone="error" />
       {input("engineCc", "Engine size (cc)", { keyboardType: "number-pad" })}
       {input("odometerKm", "Odometer (km)", { keyboardType: "number-pad" })}
+
+      {showVisibility ? (
+        <>
+          <Text style={styles.sectionMeta}>Visibility</Text>
+          <View style={styles.modeRow}>
+            <TabButton active={visibility === "PUBLIC"} label="Public" onPress={() => setVisibility("PUBLIC")} />
+            <TabButton active={visibility === "PRIVATE"} label="Private" onPress={() => setVisibility("PRIVATE")} />
+          </View>
+        </>
+      ) : null}
 
       <Notice text={error} tone="error" />
       <PrimaryButton label={saving ? "Saving..." : submitLabel} onPress={submit} disabled={saving} />
