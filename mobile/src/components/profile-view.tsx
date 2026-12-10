@@ -3,10 +3,11 @@ import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "rea
 import { Link, useRouter } from "expo-router";
 import { followUser, loadProfile, unfollowUser } from "@/lib/api";
 import { mediaUrl } from "@/lib/config";
+import { classifyLoadFailure } from "@/lib/load-failure";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 import { BanControl } from "@/components/ban-control";
-import { errorMessage } from "@/components/ui";
+import { SecondaryButton, errorMessage } from "@/components/ui";
 import type { Profile } from "@/lib/types";
 
 export function ProfileView({ userId }: { userId: string }) {
@@ -16,6 +17,7 @@ export function ProfileView({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [following, setFollowing] = useState(false);
+  const [notFoundTitle, setNotFoundTitle] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -24,12 +26,17 @@ export function ProfileView({ userId }: { userId: string }) {
       try {
         setLoading(true);
         setMessage(null);
+        setNotFoundTitle(null);
         const payload = await loadProfile(userId);
         if (!active) return;
         setProfile(payload);
         setFollowing(payload.relationship.isFollowing);
       } catch (err) {
-        if (active) setMessage(errorMessage(err, "Failed to load profile."));
+        if (active) {
+          const failure = classifyLoadFailure(err, "User not found", "Failed to load profile.");
+          if (failure.kind === "not-found") setNotFoundTitle(failure.title);
+          else setMessage(failure.message);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -56,6 +63,16 @@ export function ProfileView({ userId }: { userId: string }) {
   }
 
   const isModerator = session?.user.role === "MODERATOR" || session?.user.role === "ADMIN";
+
+  if (notFoundTitle) {
+    return (
+      <View style={styles.rootCentered}>
+        <Text style={styles.sectionTitle}>{notFoundTitle}</Text>
+        <Text style={styles.sectionMeta}>This account may have been removed.</Text>
+        <SecondaryButton label="Go back" onPress={() => router.back()} />
+      </View>
+    );
+  }
 
   if (loading || !profile) {
     return (

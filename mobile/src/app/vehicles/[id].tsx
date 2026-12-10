@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from "reac
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { createReport, deleteVehicle, getVehicle, updateVehicle } from "@/lib/api";
 import { attributeRows } from "@/lib/format";
+import { classifyLoadFailure, type LoadFailure } from "@/lib/load-failure";
 import { useSession } from "@/lib/session-context";
 import { palette, styles } from "@/lib/theme";
 import { fieldsFromVehicle } from "@/lib/vehicle-form";
@@ -21,7 +22,7 @@ export default function VehicleDetailScreen() {
 
   const [vehicle, setVehicle] = useState<VehicleDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<LoadFailure | null>(null);
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   const [reportReason, setReportReason] = useState("");
@@ -37,18 +38,28 @@ export default function VehicleDetailScreen() {
     let active = true;
     getVehicle(vehicleId)
       .then((payload) => active && setVehicle(payload.vehicle))
-      .catch((err) => active && setLoadError(errorMessage(err, "Failed to load vehicle.")))
+      .catch((err) => active && setLoadFailure(classifyLoadFailure(err, "Vehicle not found", "Failed to load vehicle.")))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
   }, [vehicleId]);
 
+  if (loadFailure?.kind === "not-found") {
+    return (
+      <View style={styles.rootCentered}>
+        <Text style={styles.sectionTitle}>{loadFailure.title}</Text>
+        <Text style={styles.sectionMeta}>It may have been removed or made private.</Text>
+        <SecondaryButton label="Go back" onPress={() => router.back()} />
+      </View>
+    );
+  }
+
   if (loading || !vehicle) {
     return (
       <View style={styles.rootCentered}>
         {loading ? <ActivityIndicator color={palette.primary} /> : null}
-        <Notice text={loadError} tone="error" />
+        <Notice text={loadFailure?.kind === "error" ? loadFailure.message : null} tone="error" />
       </View>
     );
   }
