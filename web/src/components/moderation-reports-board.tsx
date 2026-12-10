@@ -102,6 +102,7 @@ export function ModerationReportsBoard({ reports }: Props) {
                 disabled={updatingId === report.id || report.status !== "REVIEWING"}
                 onClick={() => handleStatusChange(report.id, "RESOLVED")}
                 className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-surface hover:bg-primary-container disabled:opacity-60"
+                aria-label={`Resolve report for ${report.vehicle.manufacturer} ${report.vehicle.model}`}
               >
                 Resolve
               </button>
@@ -110,6 +111,7 @@ export function ModerationReportsBoard({ reports }: Props) {
                 disabled={updatingId === report.id || report.status !== "REVIEWING"}
                 onClick={() => handleStatusChange(report.id, "REJECTED")}
                 className="rounded-full border border-tertiary/40 px-3 py-1.5 text-xs font-semibold text-tertiary hover:bg-tertiary-surface disabled:opacity-60"
+                aria-label={`Reject report for ${report.vehicle.manufacturer} ${report.vehicle.model}`}
               >
                 Reject
               </button>

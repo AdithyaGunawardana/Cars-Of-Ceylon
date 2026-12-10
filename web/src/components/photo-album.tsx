@@ -192,6 +192,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                           disabled={busy}
                           onClick={() => handleDelete(photo.id)}
                           className={dangerButtonClass}
+                          aria-label={`Delete photo: ${photo.caption ?? `${vehicleName} photo ${index + 1}`}`}
                         >
                           {busy ? "Deleting..." : "Delete"}
                         </button>
