@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { inputClass, primaryButtonClass, secondaryButtonClass } from "@/lib/client-utils";
 import { BODY_TYPES, FUEL_TYPES, TRANSMISSIONS, labelForOption } from "@/lib/vehicle-attributes";
+import { USER_SEARCH_MAX_QUERY, USER_SEARCH_MIN_QUERY, userSearchQuerySchema } from "@/lib/contracts/user-contracts";
+import { getSearchViewerFromSession, searchUsers } from "@/lib/user-search";
 import { listPublicVehicles, parseVehicleListParams } from "@/lib/vehicle-queries";
 
 // Every filter that must survive pagination links.
@@ -15,13 +17,135 @@ function firstValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function SearchTabs({ active, q }: { active: "cars" | "people"; q?: string }) {
+  const carsHref = q ? `/vehicles?${new URLSearchParams({ q }).toString()}` : "/vehicles";
+  const peopleHref = `/vehicles?${new URLSearchParams({ type: "people", ...(q ? { q } : {}) }).toString()}`;
+  const base = "rounded-full px-4 py-2 text-sm font-semibold";
+  const on = "bg-primary text-surface";
+  const off = "text-primary hover:bg-surface-low";
+  return (
+    <nav aria-label="Search type" className="flex w-fit gap-1 rounded-full bg-surface-lowest p-1 ring-1 ring-outline-variant/70">
+      <Link href={carsHref} aria-current={active === "cars" ? "page" : undefined} className={`${base} ${active === "cars" ? on : off}`}>
+        Cars
+      </Link>
+      <Link href={peopleHref} aria-current={active === "people" ? "page" : undefined} className={`${base} ${active === "people" ? on : off}`}>
+        People
+      </Link>
+    </nav>
+  );
+}
+
+async function PeopleSearch({ params }: { params: SearchParams }) {
+  const q = firstValue(params.q)?.trim() ?? "";
+  const rawPage = firstValue(params.page)?.trim();
+  const parsed = userSearchQuerySchema.safeParse({ q, ...(rawPage ? { page: rawPage } : {}) });
+  const result = parsed.success ? await searchUsers(parsed.data, await getSearchViewerFromSession()) : null;
+
+  function pageHref(page: number) {
+    return `/vehicles?${new URLSearchParams({ type: "people", q, page: String(page) }).toString()}`;
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10 md:px-10">
+      <header className="flex flex-col gap-4 rounded-3xl bg-surface-lowest/80 p-6 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+        <div>
+          <p className="text-xs uppercase tracking-[0.28em] text-secondary">Archive</p>
+          <h1 className="font-serif text-3xl text-primary">Find people</h1>
+          <p className="mt-1 text-sm text-on-surface-variant">Look up collectors and contributors by name.</p>
+        </div>
+        <SearchTabs active="people" q={q} />
+      </header>
+
+      <form className="grid gap-3 rounded-3xl bg-surface-low p-4 shadow-[0_14px_35px_rgba(27,28,21,0.05)] ring-1 ring-outline-variant/70">
+        <input type="hidden" name="type" value="people" />
+        <input
+          name="q"
+          type="search"
+          defaultValue={q}
+          aria-label="Search people by name"
+          placeholder="Search people by name..."
+          minLength={USER_SEARCH_MIN_QUERY}
+          maxLength={USER_SEARCH_MAX_QUERY}
+          className={inputClass}
+        />
+        <div className="flex gap-2">
+          <button type="submit" className={primaryButtonClass}>Search</button>
+          <Link href="/vehicles?type=people" className={secondaryButtonClass}>Reset</Link>
+        </div>
+      </form>
+
+      {!result ? (
+        <p className="text-sm text-on-surface-variant">
+          {q === ""
+            ? "Type a name to find people."
+            : `Enter at least ${USER_SEARCH_MIN_QUERY} characters (at most ${USER_SEARCH_MAX_QUERY}) to search.`}
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-on-surface-variant">
+            {result.pagination.total} {result.pagination.total === 1 ? "person" : "people"} found
+          </p>
+          <section className="grid gap-4 md:grid-cols-2">
+            {result.items.length === 0 ? <p className="text-sm text-on-surface-variant">No people matched your search.</p> : null}
+            {result.items.map((person) => (
+              <article key={person.id} className="flex items-start gap-4 rounded-3xl bg-surface-lowest p-5 shadow-[0_20px_50px_rgba(27,28,21,0.06)] ring-1 ring-outline-variant/70">
+                {person.image ? (
+                  // Plain <img>: avatars are served from the storage host, not optimized by next/image.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={person.image} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-outline-variant/70" />
+                ) : (
+                  <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface-low font-serif text-xl text-secondary ring-1 ring-outline-variant/70">
+                    {(person.name ?? "?").trim().charAt(0).toUpperCase() || "?"}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <h2 className="font-serif text-xl text-primary">
+                    <Link href={`/users/${person.id}`} className="hover:text-secondary">{person.name ?? "Unnamed user"}</Link>
+                  </h2>
+                  {person.banned ? (
+                    <span className="rounded-full bg-tertiary-surface px-2 py-1 text-xs text-tertiary ring-1 ring-outline-variant/70">Suspended</span>
+                  ) : null}
+                  {person.email ? <p className="truncate text-xs text-muted">{person.email}</p> : null}
+                  {person.bio ? <p className="mt-1 text-sm text-on-surface-variant">{person.bio}</p> : null}
+                  <p className="mt-2 text-xs text-muted">
+                    {person.vehicleCount} vehicle{person.vehicleCount === 1 ? "" : "s"} • {person.followerCount} follower{person.followerCount === 1 ? "" : "s"}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </section>
+          {result.pagination.totalPages > 1 ? (
+            <nav aria-label="Pagination" className="flex items-center justify-between rounded-full bg-surface-low px-5 py-3 text-sm text-on-surface-variant ring-1 ring-outline-variant/70">
+              {result.pagination.page > 1 ? (
+                <Link href={pageHref(result.pagination.page - 1)} className="font-semibold text-secondary hover:text-primary">Previous</Link>
+              ) : (
+                <span className="opacity-40">Previous</span>
+              )}
+              <span>Page {result.pagination.page} of {result.pagination.totalPages}</span>
+              {result.pagination.page < result.pagination.totalPages ? (
+                <Link href={pageHref(result.pagination.page + 1)} className="font-semibold text-secondary hover:text-primary">Next</Link>
+              ) : (
+                <span className="opacity-40">Next</span>
+              )}
+            </nav>
+          ) : null}
+        </>
+      )}
+    </main>
+  );
+}
+
 // Public vehicle archive with server-side filtering and pagination (shares logic with GET /api/vehicles).
+// `?type=people` switches the page to people search (shares logic with GET /api/users).
 export default async function VehiclesPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
+  if (firstValue(params.type) === "people") {
+    return <PeopleSearch params={params} />;
+  }
   const parsed = parseVehicleListParams(params);
   // Invalid filters (e.g. year=abc) fall back to defaults instead of crashing the page.
   const filtersInvalid = !parsed.success;
@@ -47,6 +171,9 @@ export default async function VehiclesPage({
           <p className="text-xs uppercase tracking-[0.28em] text-secondary">Archive</p>
           <h1 className="font-serif text-3xl text-primary">Vehicle Archive</h1>
           <p className="mt-1 text-sm text-on-surface-variant">Browse and search Sri Lankan vehicle history records.</p>
+          <div className="mt-3">
+            <SearchTabs active="cars" q={firstValue(params.q)?.trim()} />
+          </div>
         </div>
         <Link
           href="/vehicles/new"
