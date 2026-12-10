@@ -184,6 +184,7 @@ export function PhotoAlbum({ vehicleId, vehicleName, photos, canManage, canModer
                             setError(null);
                           }}
                           className={secondaryButtonClass}
+                          aria-label={`Caption: ${photo.caption ?? `${vehicleName} photo ${index + 1}`}`}
                         >
                           Caption
                         </button>
