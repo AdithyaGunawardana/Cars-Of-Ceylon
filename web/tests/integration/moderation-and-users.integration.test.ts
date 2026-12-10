@@ -160,15 +160,15 @@ describe("accounts and profiles (real Postgres)", () => {
     expect((await call(follow, { method: "POST", params: { id: alice.id } })).status).toBe(400);
     expect((await call(follow, { method: "POST", params: { id: "missing" } })).status).toBe(404);
 
-    expect((await call(follow, { method: "POST", params: { id: bob.id } })).body).toEqual({ following: true });
-    expect((await call(follow, { method: "POST", params: { id: bob.id } })).body).toEqual({ following: true });
+    expect((await call(follow, { method: "POST", params: { id: bob.id } })).body).toEqual({ following: true, status: "ACCEPTED" });
+    expect((await call(follow, { method: "POST", params: { id: bob.id } })).body).toEqual({ following: true, status: "ACCEPTED" });
     expect(await db.follow.count()).toBe(1);
 
     const profile = expectSchema(profileWireSchema, (await call(getProfile, { params: { id: bob.id } })).body);
     expect(profile.relationship.isFollowing).toBe(true);
     expect(profile.stats.followerCount).toBe(1);
 
-    expect((await call(unfollow, { method: "DELETE", params: { id: bob.id } })).body).toEqual({ following: false });
+    expect((await call(unfollow, { method: "DELETE", params: { id: bob.id } })).body).toEqual({ following: false, status: null });
     expect(await db.follow.count()).toBe(0);
   });
 });
