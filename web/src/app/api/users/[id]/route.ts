@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-errors";
 import { getAuthSession } from "@/auth";
 import { userIdParamsSchema, userProfileResponseSchema } from "@/lib/contracts/user-contracts";
 import { loadUserProfile } from "@/lib/user-profile";
@@ -7,14 +8,14 @@ import { loadUserProfile } from "@/lib/user-profile";
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const parsedParams = userIdParamsSchema.safeParse(await context.params);
   if (!parsedParams.success) {
-    return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
+    return apiError("Invalid user id", 400);
   }
 
   const session = await getAuthSession();
   const profile = await loadUserProfile(parsedParams.data.id, session?.user?.id);
 
   if (!profile) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    return apiError("User not found", 404);
   }
 
   return NextResponse.json(userProfileResponseSchema.parse(profile));

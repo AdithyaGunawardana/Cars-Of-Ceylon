@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import { validationError } from "@/lib/api-errors";
 import { errorResponse } from "@/lib/api-auth";
 import { consumeToken } from "@/lib/auth-tokens";
 import { resetPasswordSchema } from "@/lib/contracts/user-contracts";
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
 
   const parsed = resetPasswordSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid reset request", details: parsed.error.flatten() }, { status: 400 });
+    return validationError("Invalid reset request", parsed.error);
   }
 
   const email = await consumeToken("reset", parsed.data.token);

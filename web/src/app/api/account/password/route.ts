@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import { validationError } from "@/lib/api-errors";
 import { errorResponse, requireSession } from "@/lib/api-auth";
 import { changePasswordSchema } from "@/lib/contracts/user-contracts";
 import { issueSession } from "@/lib/mobile-tokens";
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
 
   const parsed = changePasswordSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid password data", details: parsed.error.flatten() }, { status: 400 });
+    return validationError("Invalid password data", parsed.error);
   }
 
   const user = await prisma.user.findUnique({ where: { id: auth.userId }, select: { passwordHash: true } });

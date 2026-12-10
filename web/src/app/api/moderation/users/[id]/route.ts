@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { validationError } from "@/lib/api-errors";
 import { errorResponse, requireSession, resolveModerator } from "@/lib/api-auth";
 import { canBanUser } from "@/lib/authz";
 import { banUserRequestSchema } from "@/lib/contracts/moderation-contracts";
@@ -19,7 +20,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   const parsed = banUserRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid ban request", details: parsed.error.flatten() }, { status: 400 });
+    return validationError("Invalid ban request", parsed.error);
   }
   const { banned, reason } = parsed.data;
 

@@ -1,6 +1,7 @@
 import { logger } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import { apiError, validationError } from "@/lib/api-errors";
 import { z } from "zod";
 import { sendVerificationEmail } from "@/lib/account-emails";
 import { prisma } from "@/lib/prisma";
@@ -17,10 +18,7 @@ export async function POST(request: Request) {
   // Throttle by IP: slows account-creation spam and email enumeration via the 409 response.
   const limit = await rateLimit(`register:${getClientIp(request.headers)}`, 10, 60 * 60 * 1000);
   if (!limit.allowed) {
-    return NextResponse.json(
-      { error: "Too many registration attempts. Please try again later." },
-      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
-    );
+    return apiError("Too many registration attempts. Please try again later.", 429, { headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   }
 
   const json = await request.json().catch(() => null);
@@ -28,13 +26,7 @@ export async function POST(request: Request) {
   const parsed = registerSchema.safeParse(json);
 
   if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: "Invalid registration data",
-        details: parsed.error.flatten(),
-      },
-      { status: 400 },
-    );
+    return validationError("Invalid registration data", parsed.error);
   }
 
   const existingUser = await prisma.user.findUnique({
@@ -43,7 +35,7 @@ export async function POST(request: Request) {
   });
 
   if (existingUser) {
-    return NextResponse.json({ error: "Email is already registered" }, { status: 409 });
+    return apiError("Email is already registered", 409);
   }
 
   // Store only a password hash; plaintext passwords never touch persistence.
