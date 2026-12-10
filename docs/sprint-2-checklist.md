@@ -19,7 +19,7 @@
 ## Web Acceptance
 
 - [x] Vehicle detail page includes event and photo contribution forms _(web/src/components/event-create-form.tsx, photo-upload-form.tsx)_
-- [ ] Signed-out users see clear sign-in guidance _(not verified in this pass; check web/src/app/vehicles/[id]/page.tsx in a browser)_
+- [x] Signed-out users see clear sign-in guidance _(static check: web/src/app/vehicles/[id]/page.tsx passes isSignedIn to the forms; vehicle-report-form.tsx:48 "Sign in to report issues...", event-create-form.tsx:64 "Sign in to add timeline events.", follow-button.tsx:39 "Sign in to follow"; not viewed in a browser)_
 - [x] Non-owner/non-moderator users are blocked from contribution forms _(API returns 403, see above; forms are role-gated on the detail page)_
 - [x] Login page signs in with credentials _(web/src/app/login/page.tsx; web/tests/e2e/journey.spec.ts)_
 - [x] Register page creates account via API and redirects to login _(web/src/app/register/page.tsx pushes `/login?registered=1`)_

@@ -30,7 +30,7 @@
 - [x] Initial migration exists in `web/prisma/migrations/202603280001_init/migration.sql`
 - [x] Seed script creates or updates admin user _(web/prisma/seed.ts `prisma.user.upsert`; production needs `SEED_ADMIN_PASSWORD`)_
 - [x] Seed script inserts sample vehicles _(web/prisma/seed.ts `prisma.vehicle.upsert` loop)_
-- [ ] `npm run prisma:seed` executes successfully _(script exists in web/package.json; not run in this pass, needs a database)_
+- [ ] `npm run prisma:seed` executes successfully _(open: run attempted 2026-12-04 against cars_of_ceylon_test (localhost:5433) with throwaway SEED_ADMIN_* values; failed with ECONNREFUSED at prisma/seed.ts:27 because the Docker daemon / coc_db was not running. Re-run when the database is up)_
 
 ## Verification Commands
 

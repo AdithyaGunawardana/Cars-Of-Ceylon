@@ -209,17 +209,17 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ### Unit Tests
 
-- [ ] Auth token stored/retrieved correctly
-- [ ] Request/response parsing matches contracts
-- [ ] Validation logic replicates web rules (uniqueIdentifier format, year range, etc.)
-- [ ] Permission checks work (owner/mod/admin)
+- [x] Auth token stored/retrieved correctly _(mobile/src/lib/token-store.test.ts "round-trips saved auth")_
+- [x] Request/response parsing matches contracts _(mobile/src/lib/api-client.test.ts, mobile/src/lib/api.test.ts)_
+- [x] Validation logic replicates web rules (uniqueIdentifier format, year range, etc.) _(mobile/src/lib/vehicle-form.test.ts "accepts the boundary values the API accepts")_
+- [ ] Permission checks work (owner/mod/admin) _(open: mobile only gates the moderator tab by role in reports.tsx:23 and _layout.tsx:31, no jest test; server enforcement is covered by web integration tests)_
 
 ### Integration Tests
 
-- [ ] Full flow: Create account → Create vehicle → View vehicle → Delete vehicle
-- [ ] Full flow: Create vehicle → Submit report → (as moderator) View queue → Update status
-- [ ] Permission denied: Logged-in non-owner tries to edit another's vehicle → 403
-- [ ] Session persists: App killed and reopened → user still logged in
+- [ ] Full flow: Create account → Create vehicle → View vehicle → Delete vehicle _(open: web route steps are covered separately in web/tests/integration/vehicles.integration.test.ts, but no mobile end-to-end flow test)_
+- [ ] Full flow: Create vehicle → Submit report → (as moderator) View queue → Update status _(open: API lifecycle is covered by web/tests/integration/moderation-and-users.integration.test.ts "runs the full report lifecycle", no mobile end-to-end flow test)_
+- [x] Permission denied: Logged-in non-owner tries to edit another's vehicle → 403 _(web/tests/integration/vehicles.integration.test.ts:93, "blocks strangers" expects 403)_
+- [ ] Session persists: App killed and reopened → user still logged in _(open: restore logic is unit tested in mobile/src/lib/session-context.test.tsx "restores the cached user"; real kill and reopen needs a device)_
 
 ### Manual QA
 
@@ -233,6 +233,8 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 
 ## Tracking
 
+Checklist boxes (grep count, 2026-12-04): 84 ticked, 53 open, 137 total. Open items are listed with reasons above; most need a device or a user decision.
+
 | Feature | Status | Owner | Target Date |
 |---------|--------|-------|-------------|
 | Auth (Login/Register) | Implemented (token auth, secure store); phone test pending | TBD | |
@@ -243,16 +245,6 @@ This checklist ensures the React Native + Expo mobile app maintains feature and 
 | Moderator Queue | Implemented; no pagination control | TBD | |
 | Photo Management | Implemented (upload, caption, delete); phone test pending | TBD | |
 | Timeline Events | Implemented (add/edit/delete) | TBD | |
-
----------|--------|-------|-------------|
-| Auth (Login/Register) | Not Started | TBD | |
-| Vehicle CRUD | Not Started | TBD | |
-| Vehicle Listing | Not Started | TBD | |
-| Vehicle Detail | Not Started | TBD | |
-| Report Submission | Not Started | TBD | |
-| Moderator Queue | Not Started | TBD | |
-| Photo Management | Not Started | TBD | |
-| Timeline Events | Not Started | TBD | |
 
 ---
 
