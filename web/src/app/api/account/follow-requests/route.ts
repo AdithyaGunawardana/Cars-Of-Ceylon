@@ -3,8 +3,7 @@ import { apiError } from "@/lib/api-errors";
 import { requireSession } from "@/lib/api-auth";
 import { followRequestsQuerySchema } from "@/lib/contracts/user-contracts";
 import { followRequestListWireSchema } from "@/lib/contracts/response-schemas";
-import { prisma } from "@/lib/prisma";
-import { resolveNullableReadUrl } from "@/lib/read-url";
+import { listPendingFollowRequests } from "@/lib/follow-requests";
 
 // PENDING follow requests addressed to the signed-in user, newest first. Offset pagination like the other lists
 // (`page`, `pageSize` max 50, default 20) and a top-level `pendingCount` for badges. Suspended requesters are excluded
@@ -18,32 +17,7 @@ export async function GET(request: Request) {
   if (!parsedQuery.success) return apiError("Invalid query parameters", 400);
   const { page, pageSize } = parsedQuery.data;
 
-  const where = { followeeId: auth.userId, status: "PENDING" as const, follower: { bannedAt: null } };
-  const [rows, total] = await Promise.all([
-    prisma.follow.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { followerId: "desc" }],
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      select: { followerId: true, createdAt: true, follower: { select: { name: true, image: true, avatarKey: true } } },
-    }),
-    prisma.follow.count({ where }),
-  ]);
+  const result = await listPendingFollowRequests(auth.userId, page, pageSize);
 
-  const items = await Promise.all(
-    rows.map(async (row) => ({
-      followerId: row.followerId,
-      name: row.follower.name,
-      image: await resolveNullableReadUrl(row.follower.avatarKey, row.follower.image),
-      createdAt: row.createdAt.toISOString(),
-    })),
-  );
-
-  return NextResponse.json(
-    followRequestListWireSchema.parse({
-      items,
-      pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
-      pendingCount: total,
-    }),
-  );
+  return NextResponse.json(followRequestListWireSchema.parse(result));
 }
