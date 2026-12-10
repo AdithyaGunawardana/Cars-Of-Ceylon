@@ -60,6 +60,8 @@ export type VehiclePhoto = {
   id: string;
   url: string;
   storageKey?: string;
+  // Mirrors web response-schemas.ts photo `uploader` (publicUserRefSchema); optional so older servers still parse.
+  uploader?: { id: string; name: string | null } | null;
   caption?: string | null;
   hiddenAt?: string | null;
   createdAt?: string;
