@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Suspense } from "react";
 import { signIn } from "next-auth/react";
+import { signInErrorMessage } from "@/lib/sign-in-errors";
 
 function LoginPageContent() {
   const router = useRouter();
@@ -32,7 +33,7 @@ function LoginPageContent() {
     });
 
     if (!result || result.error) {
-      setError("Invalid email or password.");
+      setError(signInErrorMessage(result?.error));
       setLoading(false);
       return;
     }
