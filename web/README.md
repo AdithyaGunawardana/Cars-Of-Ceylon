@@ -160,6 +160,28 @@ Vehicle detail now includes owner/moderator/admin controls to update metadata an
 - Add or update API contracts before building cross-platform UI.
 - Use feature flags when a feature is not fully ready on both clients.
 
+### Read visibility: public and private profiles
+
+Who may see a vehicle (and, through it, its events and photos) is decided in one place, `src/lib/visibility.ts`.
+Accounts have `profileVisibility` (`PUBLIC` by default, or `PRIVATE`); follows have `status` (`PENDING` or
+`ACCEPTED`). The rule, strictest first: deleted vehicles are moderator/admin only; hidden and `PRIVATE` vehicles are
+owner + moderators/admins; a `PUBLIC` vehicle of a `PUBLIC` account is public; a `PUBLIC` vehicle of a `PRIVATE`
+account is visible to the owner, moderators/admins and ACCEPTED followers only. Anyone else gets the same answer as for a
+vehicle that does not exist (404, or simply absent from lists, counts, search, feed and sitemap).
+
+- Single records: `viewerCanSeeVehicle(viewer, vehicle)` (async) or `canViewVehicleWith(viewer, vehicle, access)` (pure,
+  when the owner's visibility and the follow status are already loaded). Load the viewer with `resolveViewer(userId)`.
+- Lists and counts: `listedVehicleWhere(viewer)` for vehicles, `listedContentWhere(viewer)` for events/photos, and
+  `listedVehicleSql(viewer)` for raw SQL (the full-text search). Combine the vehicle builder with other conditions via
+  `AND`, not by spreading, when they touch `createdBy`.
+- SEO (metadata, OG images, sitemap) always uses the signed-out view (`publiclyIndexable` in `src/lib/seo.ts`).
+- New read paths must use this module; owner-only or moderator-only reads carry a one-line comment saying why not.
+- Real-database leak tests: `tests/integration/private-profiles.integration.test.ts`.
+
+Limitation: in public bucket mode (`UPLOAD_S3_READ_MODE=public`) a photo URL is a plain bucket URL. The app never returns
+it to someone who may not see the vehicle, but a URL that was already shared (or seen while the account was public)
+keeps working. Signed read URLs (`UPLOAD_S3_READ_MODE=signed`, below) are the real fix.
+
 ### Content Security Policy: storage origins
 
 `default-src`, `img-src` and `connect-src` are derived at runtime (`src/lib/csp.ts`) from two env vars: the origin of
