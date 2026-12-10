@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  RATE_LIMIT_BREAKER_COOLDOWN_MS,
+  RATE_LIMIT_BREAKER_FAILURE_THRESHOLD,
   createRateLimitStore,
   getClientIp,
   getRateLimitStore,
@@ -144,5 +146,85 @@ describe("store selection", () => {
     expect((await rateLimit("fallback", 1, 1000)).allowed).toBe(true);
     expect((await rateLimit("fallback", 1, 1000)).allowed).toBe(false);
     await resetRateLimits();
+  });
+});
+
+describe("circuit breaker around a shared store", () => {
+  const silence = () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  };
+
+  beforeEach(async () => {
+    await resetRateLimits();
+    vi.useFakeTimers();
+    silence();
+  });
+
+  afterEach(() => {
+    setRateLimitStore(null);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function failingStore() {
+    const hit = vi.fn<RateLimitStore["hit"]>().mockRejectedValue(new Error("db down"));
+    setRateLimitStore({ hit, reset: vi.fn(), purgeExpired: vi.fn() });
+    return hit;
+  }
+
+  it("skips the store while open, keeps throttling and logs the outage once", async () => {
+    const hit = failingStore();
+    const errors = vi.mocked(console.error);
+
+    for (let i = 0; i < RATE_LIMIT_BREAKER_FAILURE_THRESHOLD; i += 1) await rateLimit("k", 100, 1000);
+    expect(hit).toHaveBeenCalledTimes(RATE_LIMIT_BREAKER_FAILURE_THRESHOLD);
+    expect(errors).toHaveBeenCalledTimes(1);
+
+    for (let i = 0; i < 20; i += 1) await rateLimit("k", 100, 1000);
+    expect(hit).toHaveBeenCalledTimes(RATE_LIMIT_BREAKER_FAILURE_THRESHOLD);
+    expect(errors).toHaveBeenCalledTimes(1);
+
+    // Throttling continues from the in-memory counters while the store is skipped.
+    await rateLimit("tight", 1, 60_000);
+    expect((await rateLimit("tight", 1, 60_000)).allowed).toBe(false);
+  });
+
+  it("probes after the cooldown and closes again on success", async () => {
+    const hit = failingStore();
+    for (let i = 0; i < RATE_LIMIT_BREAKER_FAILURE_THRESHOLD; i += 1) await rateLimit("k", 100, 1000);
+
+    vi.advanceTimersByTime(RATE_LIMIT_BREAKER_COOLDOWN_MS);
+    hit.mockResolvedValue({ count: 1, resetAt: Date.now() + 1000 });
+    const callsBefore = hit.mock.calls.length;
+
+    expect(await rateLimit("k", 100, 1000)).toEqual({ allowed: true, remaining: 99, retryAfterSeconds: 0 });
+    expect(hit).toHaveBeenCalledTimes(callsBefore + 1);
+    expect(vi.mocked(console.log)).toHaveBeenCalledTimes(1); // "recovered" logged once
+
+    await rateLimit("k", 100, 1000);
+    expect(hit).toHaveBeenCalledTimes(callsBefore + 2);
+    expect(vi.mocked(console.log)).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays open when the probe fails, without logging again", async () => {
+    const hit = failingStore();
+    for (let i = 0; i < RATE_LIMIT_BREAKER_FAILURE_THRESHOLD; i += 1) await rateLimit("k", 100, 1000);
+    const errorsBefore = vi.mocked(console.error).mock.calls.length;
+
+    vi.advanceTimersByTime(RATE_LIMIT_BREAKER_COOLDOWN_MS);
+    await rateLimit("k", 100, 1000); // probe, fails
+    expect(hit).toHaveBeenCalledTimes(RATE_LIMIT_BREAKER_FAILURE_THRESHOLD + 1);
+    await rateLimit("k", 100, 1000); // skipped again
+    expect(hit).toHaveBeenCalledTimes(RATE_LIMIT_BREAKER_FAILURE_THRESHOLD + 1);
+    expect(vi.mocked(console.error)).toHaveBeenCalledTimes(errorsBefore);
+  });
+
+  it("never applies to the memory store", async () => {
+    await resetRateLimits();
+    for (let i = 0; i < RATE_LIMIT_BREAKER_FAILURE_THRESHOLD * 2; i += 1) await rateLimit("m", 1000, 1000);
+    expect((await rateLimit("m", 1000, 1000)).allowed).toBe(true);
+    expect(vi.mocked(console.error)).not.toHaveBeenCalled();
   });
 });

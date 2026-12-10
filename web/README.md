@@ -267,6 +267,11 @@ Rate limits (login, register, password reset, reports, uploads, mobile refresh) 
 - `postgres`: counters in the app database (table `RateLimitBucket`, one atomic upsert per request), shared by every instance.
   Run `npx prisma migrate deploy` first. If the database errors, requests fall back to per-instance memory counters instead of failing.
 
+A circuit breaker (`src/lib/circuit-breaker.ts`) wraps non-memory stores so an outage does not make every request wait for the database.
+After `RATE_LIMIT_BREAKER_FAILURE_THRESHOLD` (5) consecutive failures the store is skipped for `RATE_LIMIT_BREAKER_COOLDOWN_MS` (30 s)
+and memory counters are used; then a single probe request tries the store again (success closes the breaker, failure re-opens it).
+Opening and recovery are each logged once. Both constants live in `src/lib/rate-limit.ts`; the memory store is never wrapped.
+
 Expired rows are deleted while serving requests (at most once a minute per instance) and by `npm run storage:cleanup -- --apply`.
 Unknown values are rejected at server start (`register` in `src/instrumentation.ts`), so a typo fails fast instead of on the first rate-limited request. To add another backend such as Redis, implement `RateLimitStore`
 (`src/lib/rate-limit-store.ts`) and add it to `createRateLimitStore` in `src/lib/rate-limit.ts`.

@@ -4,8 +4,10 @@
 //   memory   (default) per-process counters; state is not shared between server instances.
 //   postgres counters in the app's Postgres database, shared by every instance.
 // To add another backend (for example Redis), implement RateLimitStore and add a case to `createRateLimitStore`.
+import { CircuitBreaker } from "@/lib/circuit-breaker";
+import { logger } from "@/lib/logger";
 import { PostgresRateLimitStore } from "@/lib/rate-limit-postgres-store";
-import { MemoryRateLimitStore, type RateLimitStore } from "@/lib/rate-limit-store";
+import { MemoryRateLimitStore, type RateLimitHit, type RateLimitStore } from "@/lib/rate-limit-store";
 
 export type { RateLimitHit, RateLimitStore } from "@/lib/rate-limit-store";
 
@@ -37,6 +39,25 @@ export function resolveRateLimitStoreName(raw = process.env.RATE_LIMIT_STORE): R
   throw new Error(`Unknown RATE_LIMIT_STORE "${raw}". Use one of: ${RATE_LIMIT_STORE_NAMES.join(", ")}.`);
 }
 
+// Circuit breaker around shared stores. After this many consecutive failures the store is skipped (per-instance
+// memory counters are used) for the cooldown, then one probe request tries it again.
+export const RATE_LIMIT_BREAKER_FAILURE_THRESHOLD = 5;
+export const RATE_LIMIT_BREAKER_COOLDOWN_MS = 30_000;
+
+const breakers = new WeakMap<RateLimitStore, CircuitBreaker>();
+
+function breakerFor(store: RateLimitStore): CircuitBreaker {
+  let breaker = breakers.get(store);
+  if (!breaker) {
+    breaker = new CircuitBreaker({
+      failureThreshold: RATE_LIMIT_BREAKER_FAILURE_THRESHOLD,
+      cooldownMs: RATE_LIMIT_BREAKER_COOLDOWN_MS,
+    });
+    breakers.set(store, breaker);
+  }
+  return breaker;
+}
+
 let override: RateLimitStore | null = null;
 let active: { name: RateLimitStoreName; store: RateLimitStore } | null = null;
 
@@ -56,14 +77,31 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
   const store = getRateLimitStore();
   const now = Date.now();
 
-  let hit;
-  try {
+  let hit: RateLimitHit | undefined;
+  if (store === memoryStore) {
     hit = await store.hit(key, windowMs, now);
-  } catch (error) {
-    if (store === memoryStore) throw error;
-    // A broken shared store must not take the endpoint down or disable throttling: degrade to per-instance counters.
-    console.error("Rate limit store failed, falling back to in-memory counters", error);
-    hit = await memoryStore.hit(key, windowMs, now);
+  } else {
+    const breaker = breakerFor(store);
+    if (breaker.canAttempt()) {
+      try {
+        hit = await store.hit(key, windowMs, now);
+        if (breaker.recordSuccess() === "closed") {
+          logger.info("Rate limit store recovered, circuit closed");
+        }
+      } catch (error) {
+        // A broken shared store must not take the endpoint down or disable throttling: degrade to per-instance counters.
+        if (breaker.recordFailure() === "opened") {
+          logger.error(
+            `Rate limit store failed ${RATE_LIMIT_BREAKER_FAILURE_THRESHOLD} times in a row, circuit open: using in-memory counters for ${RATE_LIMIT_BREAKER_COOLDOWN_MS / 1000}s`,
+            { error },
+          );
+        } else {
+          logger.warn("Rate limit store failed, falling back to in-memory counters", { error });
+        }
+      }
+    }
+    // Breaker open (store skipped, nothing logged per request) or this attempt failed.
+    hit ??= await memoryStore.hit(key, windowMs, now);
   }
 
   if (hit.count === 1) return { allowed: true, remaining: limit - 1, retryAfterSeconds: 0 };
