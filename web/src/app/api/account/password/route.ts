@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
-import { validationError, parseJsonBody } from "@/lib/api-errors";
-import { errorResponse, requireSession } from "@/lib/api-auth";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
+import { requireSession } from "@/lib/api-auth";
 import { changePasswordSchema } from "@/lib/contracts/user-contracts";
 import { issueSession } from "@/lib/mobile-tokens";
 import { prisma } from "@/lib/prisma";
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   // Throttle guessing of the current password from a hijacked session.
   const limit = await rateLimit(`password-change:${auth.userId}`, 5, 15 * 60 * 1000);
   if (!limit.allowed) {
-    return errorResponse("Too many attempts. Please try again later.", 429, {
+    return apiError("Too many attempts. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },
     });
   }
@@ -26,13 +26,13 @@ export async function POST(request: Request) {
   }
 
   const user = await prisma.user.findUnique({ where: { id: auth.userId }, select: { passwordHash: true } });
-  if (!user) return errorResponse("Unauthorized", 401);
+  if (!user) return apiError("Unauthorized", 401);
   if (!user.passwordHash) {
-    return errorResponse("This account has no password set.", 400);
+    return apiError("This account has no password set.", 400);
   }
 
   const matches = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
-  if (!matches) return errorResponse("Current password is incorrect.", 403);
+  if (!matches) return apiError("Current password is incorrect.", 403);
 
   const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
   // Session issue times are whole seconds, so cut off at a whole second: a session started right after this
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   if (fromApp) {
     const session = await issueSession(auth.userId);
     // issueSession returns null when the account is banned: do not answer ok with no session.
-    if (!session) return errorResponse("Account suspended", 403);
+    if (!session) return apiError("Account suspended", 403);
     return NextResponse.json({ ok: true, email: account.email, session });
   }
   return NextResponse.json({ ok: true, email: account.email });

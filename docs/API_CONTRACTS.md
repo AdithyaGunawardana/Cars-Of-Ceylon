@@ -115,6 +115,14 @@ Export User-related schemas for profile and follow workflows.
 
 Export shared error contract and common response shapes.
 
+### Error helpers (`web/src/lib/api-errors.ts`)
+
+Every error response is `{ error: string, details?: unknown }`. New routes must build it with the shared helpers instead of an inline
+`NextResponse.json({ error })`: `apiError(message, status, { details?, headers? })`, `validationError(message, zodError)` for a failed
+zod parse (400, `details` is zod `flatten()`), `parseJsonBody(request)` to read the body (bad JSON becomes `null`, so schema
+validation answers 400 and never a 500) and `hasPrismaCode(error, "P2002" | "P2025")` to map unique-key races and vanished
+rows to 409/404. Add a route test for each such mapping.
+
 ---
 
 ## Endpoint Index

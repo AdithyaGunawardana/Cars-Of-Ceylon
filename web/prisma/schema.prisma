@@ -172,8 +172,9 @@ model Follow {
   // Social graph for profile following.
   followerId   String
   followeeId   String
-  // Defaults to ACCEPTED so rows written by older code paths stay valid; requests to PRIVATE accounts set PENDING.
-  status       FollowStatus @default(ACCEPTED)
+  // Defaults to PENDING so an insert that forgets the status can never skip follow approval; code always sets it
+  // explicitly (ACCEPTED for PUBLIC accounts, PENDING for PRIVATE ones).
+  status       FollowStatus @default(PENDING)
   createdAt    DateTime @default(now())
 
   follower     User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)

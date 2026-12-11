@@ -1,4 +1,4 @@
-import { parseJsonBody } from "@/lib/api-errors";
+import { apiError, hasPrismaCode, parseJsonBody, validationError } from "@/lib/api-errors";
 import { logger } from "@/lib/logger";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
@@ -18,7 +18,7 @@ async function authorize(context: RouteContext) {
 
   const parsedParams = photoIdParamsSchema.safeParse(await context.params);
   if (!parsedParams.success) {
-    return { error: NextResponse.json({ error: "Invalid photo id" }, { status: 400 }) };
+    return { error: apiError("Invalid photo id", 400) };
   }
 
   // Visibility (lib/visibility.ts): manager-only (resolveVehicleManager below); returns no photo data before that check.
@@ -29,13 +29,13 @@ async function authorize(context: RouteContext) {
 
   // Photo must belong to the vehicle in the URL, otherwise treat as missing.
   if (!photo || photo.vehicleId !== parsedParams.data.id) {
-    return { error: NextResponse.json({ error: "Photo not found" }, { status: 404 }) };
+    return { error: apiError("Photo not found", 404) };
   }
 
   const access = await resolveVehicleManager(photo.vehicleId, auth.userId);
   // A vehicle the caller may not see reads as "not found" (404); answer exactly like a missing photo.
   if (!access.ok && access.response.status === 404) {
-    return { error: NextResponse.json({ error: "Photo not found" }, { status: 404 }) };
+    return { error: apiError("Photo not found", 404) };
   }
   if (!access.ok) return { error: access.response };
 
@@ -50,16 +50,21 @@ export async function PATCH(request: Request, context: RouteContext) {
   const payload = await parseJsonBody(request);
   const parsedBody = updatePhotoRequestSchema.safeParse(payload);
   if (!parsedBody.success) {
-    return NextResponse.json({ error: "Invalid photo data", details: parsedBody.error.flatten() }, { status: 400 });
+    return validationError("Invalid photo data", parsedBody.error);
   }
 
-  const photo = await prisma.vehiclePhoto.update({
-    where: { id: auth.photo.id },
-    data: { caption: parsedBody.data.caption || null },
-    include: photoUploaderInclude,
-  });
-
-  return NextResponse.json({ photo: withUploader(photo) });
+  try {
+    const photo = await prisma.vehiclePhoto.update({
+      where: { id: auth.photo.id },
+      data: { caption: parsedBody.data.caption || null },
+      include: photoUploaderInclude,
+    });
+    return NextResponse.json({ photo: withUploader(photo) });
+  } catch (error) {
+    // Photo deleted between the lookup and the write.
+    if (hasPrismaCode(error, "P2025")) return apiError("Photo not found", 404);
+    throw error;
+  }
 }
 
 // Delete a photo record and, best-effort, its stored object (owner/moderator/admin).
@@ -67,7 +72,13 @@ export async function DELETE(_request: Request, context: RouteContext) {
   const auth = await authorize(context);
   if (auth.error) return auth.error;
 
-  await prisma.vehiclePhoto.delete({ where: { id: auth.photo.id } });
+  try {
+    await prisma.vehiclePhoto.delete({ where: { id: auth.photo.id } });
+  } catch (error) {
+    // Already deleted by a concurrent request.
+    if (hasPrismaCode(error, "P2025")) return apiError("Photo not found", 404);
+    throw error;
+  }
 
   // The DB row is the source of truth; a failed object delete only leaves an orphan to clean up later.
   const storageConfig = getUploadStorageConfig();

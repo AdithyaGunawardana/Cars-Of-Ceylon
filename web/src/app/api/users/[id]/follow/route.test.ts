@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 import { apiErrorSchema } from "@/lib/contracts/api-contracts";
 import { followMutationResponseSchema } from "@/lib/contracts/user-contracts";
 
@@ -13,6 +14,7 @@ vi.mock("@/lib/prisma", () => {
     },
     follow: {
       upsert: vi.fn(),
+      findUnique: vi.fn(),
       deleteMany: vi.fn(),
     },
     // POST reads the followee row with `SELECT ... FOR SHARE` inside a transaction; the mock answers it from
@@ -143,4 +145,30 @@ describe("/api/users/:id/follow route", () => {
       },
     });
   });
+  it("treats a lost first-follow race (P2002) as already following and returns the winner's row", async () => {
+    vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u1" } } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u2", profileVisibility: "PRIVATE" } as never);
+    vi.mocked(prisma.follow.upsert).mockRejectedValue(new Prisma.PrismaClientKnownRequestError("mock", { code: "P2002", clientVersion: "test" }));
+    vi.mocked(prisma.follow.findUnique).mockResolvedValue({ status: "PENDING" } as never);
+
+    const response = await post();
+    const payload = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(payload).toEqual({ following: false, status: "PENDING" });
+    expect(prisma.follow.findUnique).toHaveBeenCalledWith({
+      where: { followerId_followeeId: { followerId: "u1", followeeId: "u2" } },
+      select: { status: true },
+    });
+  });
+
+  it("rethrows a P2002 when the winning row cannot be read back", async () => {
+    vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u1" } } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "u2", profileVisibility: "PUBLIC" } as never);
+    vi.mocked(prisma.follow.upsert).mockRejectedValue(new Prisma.PrismaClientKnownRequestError("mock", { code: "P2002", clientVersion: "test" }));
+    vi.mocked(prisma.follow.findUnique).mockResolvedValue(null as never);
+
+    await expect(post()).rejects.toThrow();
+  });
+
 });

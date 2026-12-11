@@ -7,7 +7,6 @@ const send = vi.spyOn(S3Client.prototype, "send").mockResolvedValue({} as never)
 
 vi.mock("@/lib/api-auth", () => ({
   requireSession: vi.fn().mockResolvedValue({ ok: true, userId: "u1" }),
-  errorResponse: (message: string, status: number) => Response.json({ error: message }, { status }),
 }));
 
 const prismaTx = vi.hoisted(() => ({ user: { update: vi.fn() }, follow: { updateMany: vi.fn() } }));

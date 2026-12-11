@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api-errors";
-import { errorResponse, requireSession } from "@/lib/api-auth";
+import { requireSession } from "@/lib/api-auth";
 import { followRequestActionWireSchema } from "@/lib/contracts/response-schemas";
 import { followerIdParamsSchema } from "@/lib/contracts/user-contracts";
 import { prisma } from "@/lib/prisma";
@@ -14,7 +14,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ fol
 
   const limit = await rateLimit(`follow-manage:${auth.userId}`, 60, 60 * 1000);
   if (!limit.allowed) {
-    return errorResponse("Too many requests. Please try again later.", 429, {
+    return apiError("Too many requests. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },
     });
   }

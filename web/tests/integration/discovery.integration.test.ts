@@ -115,7 +115,7 @@ describe("follow feed (real Postgres)", () => {
     const me = await createUser();
     const friend = await createUser("USER", "Friend");
     const stranger = await createUser();
-    await db.follow.create({ data: { followerId: me.id, followeeId: friend.id } });
+    await db.follow.create({ data: { followerId: me.id, followeeId: friend.id, status: "ACCEPTED" } });
 
     const vehicle = await arrangeVehicle(friend, { manufacturer: "Austin", model: "Seven" });
     const privateVehicle = await arrangeVehicle(friend, { visibility: "PRIVATE" });

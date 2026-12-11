@@ -1,4 +1,4 @@
-import { parseJsonBody } from "@/lib/api-errors";
+import { apiError, parseJsonBody } from "@/lib/api-errors";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { revokeByRefreshToken } from "@/lib/mobile-tokens";
@@ -11,12 +11,12 @@ export async function POST(request: Request) {
   // Same limit as refresh, with its own counter so signing out never uses up refresh attempts.
   const limit = await rateLimit(`mobile-logout:${getClientIp(request.headers)}`, 120, 15 * 60 * 1000);
   if (!limit.allowed) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
+    return apiError("Too many requests", 429, { headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   }
 
   const parsed = logoutSchema.safeParse(await parseJsonBody(request));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid logout request" }, { status: 400 });
+    return apiError("Invalid logout request", 400);
   }
   await revokeByRefreshToken(parsed.data.refreshToken);
   return new NextResponse(null, { status: 204 });

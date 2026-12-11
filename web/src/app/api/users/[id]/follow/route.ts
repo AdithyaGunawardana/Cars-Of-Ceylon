@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { apiError } from "@/lib/api-errors";
-import { errorResponse, requireSession } from "@/lib/api-auth";
+import { apiError, hasPrismaCode } from "@/lib/api-errors";
+import { requireSession } from "@/lib/api-auth";
 import { followMutationResponseSchema, userIdParamsSchema } from "@/lib/contracts/user-contracts";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
@@ -19,7 +19,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
   const limit = await rateLimit(`follow:${auth.userId}`, 60, 60 * 1000);
   if (!limit.allowed) {
-    return errorResponse("Too many requests. Please try again later.", 429, {
+    return apiError("Too many requests. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },
     });
   }
@@ -41,17 +41,29 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   // The followee row is read FOR SHARE: a concurrent visibility switch (PATCH /api/account updates that row) either
   // finishes first, and we see the new visibility, or waits for us, and its PRIVATE -> PUBLIC auto-accept then sees
   // our PENDING row. Without the lock a request could stay PENDING on an account that has just gone PUBLIC.
-  const follow = await prisma.$transaction(async (tx) => {
-    const [target] = await tx.$queryRaw<{ profileVisibility: "PUBLIC" | "PRIVATE" }[]>`
-      SELECT "profileVisibility" FROM "User" WHERE "id" = ${followeeId} FOR SHARE`;
-    if (!target) return null;
-    return tx.follow.upsert({
-      where: { followerId_followeeId: { followerId, followeeId } },
-      create: { followerId, followeeId, status: target.profileVisibility === "PRIVATE" ? "PENDING" : "ACCEPTED" },
-      update: {},
-      select: { status: true },
+  // A concurrent first-time follow from the same viewer can lose the unique-key race (P2002): the winner's row is the
+  // result, so read it back and answer as for an existing follow instead of returning a 500.
+  const follow = await prisma
+    .$transaction(async (tx) => {
+      const [target] = await tx.$queryRaw<{ profileVisibility: "PUBLIC" | "PRIVATE" }[]>`
+        SELECT "profileVisibility" FROM "User" WHERE "id" = ${followeeId} FOR SHARE`;
+      if (!target) return null;
+      return tx.follow.upsert({
+        where: { followerId_followeeId: { followerId, followeeId } },
+        create: { followerId, followeeId, status: target.profileVisibility === "PRIVATE" ? "PENDING" : "ACCEPTED" },
+        update: {},
+        select: { status: true },
+      });
+    })
+    .catch(async (error: unknown) => {
+      if (!hasPrismaCode(error, "P2002")) throw error;
+      const existing = await prisma.follow.findUnique({
+        where: { followerId_followeeId: { followerId, followeeId } },
+        select: { status: true },
+      });
+      if (!existing) throw error;
+      return existing;
     });
-  });
   if (!follow) {
     return apiError("User not found", 404);
   }
@@ -68,7 +80,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
 
   const limit = await rateLimit(`follow:${auth.userId}`, 60, 60 * 1000);
   if (!limit.allowed) {
-    return errorResponse("Too many requests. Please try again later.", 429, {
+    return apiError("Too many requests. Please try again later.", 429, {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },
     });
   }

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 import { apiErrorSchema } from "@/lib/contracts/api-contracts";
 
 vi.mock("@/lib/prisma", () => ({
@@ -132,4 +133,23 @@ describe("POST /api/auth/register", () => {
     // A different IP is unaffected.
     expect((await POST(registerRequest("other@example.com", "8.8.8.8"))).status).toBe(409);
   });
+  it("returns 409 when a concurrent sign-up wins the unique-email race (P2002)", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null as never);
+    vi.mocked(prisma.user.create).mockRejectedValue(new Prisma.PrismaClientKnownRequestError("mock", { code: "P2002", clientVersion: "test" }));
+
+    const response = await POST(registerRequest("race@example.com", "8.8.8.8"));
+    const payload = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.safeParse(payload).success).toBe(true);
+    expect(payload.error).toBe("Email is already registered");
+  });
+
+  it("rethrows other database errors from the create", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null as never);
+    vi.mocked(prisma.user.create).mockRejectedValue(new Prisma.PrismaClientKnownRequestError("mock", { code: "P2003", clientVersion: "test" }));
+
+    await expect(POST(registerRequest("boom@example.com", "8.8.4.4"))).rejects.toThrow();
+  });
+
 });

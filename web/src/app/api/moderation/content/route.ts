@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { validationError, parseJsonBody } from "@/lib/api-errors";
-import { errorResponse, requireSession, resolveModerator } from "@/lib/api-auth";
+import { apiError, validationError, parseJsonBody } from "@/lib/api-errors";
+import { requireSession, resolveModerator } from "@/lib/api-auth";
 import { hideContentRequestSchema } from "@/lib/contracts/moderation-contracts";
 import { writeModerationLog } from "@/lib/moderation-log";
 import { prisma } from "@/lib/prisma";
@@ -55,8 +55,8 @@ export async function POST(request: Request) {
     return "ok" as const;
   });
 
-  if (result === "missing") return errorResponse("Content not found", 404);
-  if (result === "noop") return errorResponse(hidden ? "Content is already hidden." : "Content is not hidden.", 409);
+  if (result === "missing") return apiError("Content not found", 404);
+  if (result === "noop") return apiError(hidden ? "Content is already hidden." : "Content is not hidden.", 409);
 
   return NextResponse.json({ targetType, targetId, hidden });
 }

@@ -8,30 +8,26 @@ import { viewerCanSeeVehicle } from "@/lib/visibility";
 // Guard results: callers do `if (!guard.ok) return guard.response;` and then use the typed payload.
 export type Guard<T> = ({ ok: true } & T) | { ok: false; response: NextResponse };
 
-export function errorResponse(error: string, status: number, extra?: { headers?: HeadersInit }) {
-  return apiError(error, status, { headers: extra?.headers });
-}
-
 // Step 1 of every protected route: require a signed-in, non-suspended account (401 / 403 otherwise).
 // The ban flag is read from the database on every call so a ban takes effect immediately, even for live JWTs.
 export async function requireSession(): Promise<Guard<{ userId: string }>> {
   const session = await getAuthSession();
   if (!session?.user?.id) {
-    return { ok: false, response: errorResponse("Unauthorized", 401) };
+    return { ok: false, response: apiError("Unauthorized", 401) };
   }
   const account = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { bannedAt: true, sessionsValidAfter: true },
   });
   if (!account) {
-    return { ok: false, response: errorResponse("Unauthorized", 401) };
+    return { ok: false, response: apiError("Unauthorized", 401) };
   }
   // A password reset signs out every session that was issued before it.
   if (account.sessionsValidAfter && session.issuedAt !== undefined && session.issuedAt < account.sessionsValidAfter.getTime()) {
-    return { ok: false, response: errorResponse("Unauthorized", 401) };
+    return { ok: false, response: apiError("Unauthorized", 401) };
   }
   if (account.bannedAt) {
-    return { ok: false, response: errorResponse("Account suspended", 403) };
+    return { ok: false, response: apiError("Account suspended", 403) };
   }
   return { ok: true, userId: session.user.id };
 }
@@ -40,7 +36,7 @@ export async function requireSession(): Promise<Guard<{ userId: string }>> {
 export async function loadAuthzUser(userId: string): Promise<Guard<{ user: AuthzUser }>> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true } });
   if (!user) {
-    return { ok: false, response: errorResponse("Unauthorized", 401) };
+    return { ok: false, response: apiError("Unauthorized", 401) };
   }
   return { ok: true, user };
 }
@@ -50,7 +46,7 @@ export async function resolveModerator(userId: string): Promise<Guard<{ user: Au
   const loaded = await loadAuthzUser(userId);
   if (!loaded.ok) return loaded;
   if (!isModerator(loaded.user)) {
-    return { ok: false, response: errorResponse("Forbidden", 403) };
+    return { ok: false, response: apiError("Forbidden", 403) };
   }
   return loaded;
 }
@@ -80,16 +76,16 @@ export async function resolveVehicleManager(
   ]);
 
   if (!vehicle || (vehicle.deletedAt && !options.includeDeleted)) {
-    return { ok: false, response: errorResponse("Vehicle not found", 404) };
+    return { ok: false, response: apiError("Vehicle not found", 404) };
   }
   if (!user) {
-    return { ok: false, response: errorResponse("Unauthorized", 401) };
+    return { ok: false, response: apiError("Unauthorized", 401) };
   }
   if (!canManageVehicle(user, vehicle)) {
     if (!vehicle.deletedAt && !(await viewerCanSeeVehicle(user, vehicle))) {
-      return { ok: false, response: errorResponse("Vehicle not found", 404) };
+      return { ok: false, response: apiError("Vehicle not found", 404) };
     }
-    return { ok: false, response: errorResponse("Forbidden", 403) };
+    return { ok: false, response: apiError("Forbidden", 403) };
   }
   return {
     ok: true,
